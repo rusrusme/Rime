@@ -65,7 +65,8 @@ namespace engine {
             *window_,
             asset_manager_,
             scene_manager_,
-            audio_system_
+            audio_system_,
+            render_context_
         );
 
         // Hook for derived applications

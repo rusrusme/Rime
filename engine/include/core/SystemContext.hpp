@@ -16,21 +16,25 @@ namespace engine {
     class AssetManager;
     class SceneManager;
     class AudioSystem;
+    class RenderContext;
 
     struct SystemContext {
         Window& window;
         AssetManager& assets;
         SceneManager& scenes;
         AudioSystem& audio;
+        RenderContext& render_context;
 
         SystemContext(Window& window,
                       AssetManager& assets,
                       SceneManager& scenes,
-                      AudioSystem& audio)
+                      AudioSystem& audio,
+                      RenderContext& render_context)
             : window(window),
               assets(assets),
               scenes(scenes),
-              audio(audio) {}
+              audio(audio),
+              render_context(render_context) {}
 
         /// Dynamic user-application services
         template<typename T, typename... Args>

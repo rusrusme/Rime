@@ -13,13 +13,34 @@
 #include "render/Buffer.hpp"
 #include "render/BufferLayout.hpp"
 #include "render/Framebuffer.hpp"
+#include "render/RenderContext.hpp"
 #include "render/VertexArray.hpp"
+#include "render/shader/Shader.hpp"
 
 using namespace engine;
 
 class RenderTestLayer final : public Layer {
 public:
-    void on_attach(SystemContext& ctx) override {
+    void on_attach(SystemContext& context) override {
+        shader_ = Shader("Triangle", R"(
+            #vert
+            layout(location = 0) in vec3 a_Pos;
+            layout(location = 1) in vec3 a_Color;
+            out vec3 v_Color;
+            void main() {
+                v_Color = a_Color;
+                gl_Position = vec4(a_Pos, 1.0);
+            }
+
+            #frag
+            in vec3 v_Color;
+            out vec4 o_Color;
+            void main() {
+                o_Color = vec4(v_Color, 1.0);
+            }
+        )", "");
+        CORE_ASSERT(shader_.valid(), "Shader failed to compile");
+
         // 1. Buffer (static, dynamic, move semantics)
         constexpr float vertices[] = {
             -0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 0.0f,
@@ -65,22 +86,31 @@ public:
         });
         CORE_ASSERT(fbo_.valid() && fbo_.color_attachment_count() == 1 && fbo_.depth_attachment_id() != 0);
 
-        fbo_.resize(ctx.window.width(), ctx.window.height());
-        CORE_ASSERT(fbo_.valid() && fbo_.width() == ctx.window.width() && fbo_.height() == ctx.window.height(),
+        fbo_.resize(context.window.width(), context.window.height());
+        CORE_ASSERT(fbo_.valid() && fbo_.width() == context.window.width() && fbo_.height() == context.window.height(),
                     "Framebuffer resize failed");
 
         CORE_INFO("Render smoke test passed (VBO={}, IBO={}, UBO={}, VAO={}, FBO={})",
                   vbo_.renderer_id(), ibo_.renderer_id(), ubo_.renderer_id(), vao_.renderer_id(), fbo_.renderer_id());
     }
 
-    void on_render(SystemContext& ctx, float /*dt*/) override {
-        fbo_.resize(ctx.window.width(), ctx.window.height());
+    void on_render(SystemContext& context, float dt) override {
+        if (context.window.width() == 0 || context.window.height() == 0) return;
+
+        fbo_.resize(context.window.width(), context.window.height());
+        fbo_.bind();
         fbo_.clear_color(0, 0.12f, 0.25f, 0.35f, 1.0f);
         fbo_.clear_depth(1.0f);
-        fbo_.blit_to_screen(ctx.window.width(), ctx.window.height());
+
+        shader_.bind();
+        vao_.bind();
+        context.render_context.draw_indexed(3);
+
+        Framebuffer::unbind();
+        fbo_.blit_to_screen(context.window.width(), context.window.height());
     }
 
-    void on_detach(SystemContext&) override {
+    void on_detach(SystemContext& context) override {
         // Destroy GPU objects while the GL context is still alive
         fbo_ = {};
         vao_ = {};
@@ -95,4 +125,5 @@ private:
     Buffer ubo_;
     VertexArray vao_;
     Framebuffer fbo_;
+    Shader shader_;
 };

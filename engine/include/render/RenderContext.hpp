@@ -17,5 +17,7 @@ namespace engine {
 
         void set_viewport(uint32_t width, uint32_t height) const;
         void clear(float r = 0.0f, float g = 0.0f, float b = 0.0f, float a = 1.0f) const;
+
+        void draw_indexed(uint32_t index_count);
     };
 }
