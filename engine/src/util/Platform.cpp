@@ -3,13 +3,15 @@
 // All rights reserved.
 //
 
-#include "PlatformEnvironment.hpp"
+#include "util/Platform.hpp"
 
 #if defined(_WIN32)
+#include "Win32Platform.hpp"
 #include <windows.h>
-
 #include <array>
 #include <memory>
+#elif defined(__linux__)
+#include "LinuxPlatform.hpp"
 #endif
 
 #include "core/Log.hpp"
@@ -30,7 +32,7 @@ namespace engine::platform {
             "call \"%i\\VC\\Auxiliary\\Build\\vcvars64.bat\" >nul 2>&1 && set"
             ")\"";
 
-        std::array < char, 512 > buffer{};
+        std::array<char, 512> buffer{};
         std::string result;
 
         std::unique_ptr<FILE, decltype(&_pclose)> pipe(_popen(cmd, "r"), _pclose);
@@ -64,11 +66,41 @@ namespace engine::platform {
         CORE_INFO("[PlatformEnvironment] Successfully imported {} environment variables", count);
         #elif defined(__linux__)
         if (std::system("which cmake > /dev/null 2>&1") != 0) {
-            CORE_WARN("[PlatformEnvironment] 'cmake' not found in PATH! Script hot-reload may fail.");
+            CORE_WARN("[PlatformEnvironment] 'cmake' not found in PATH!");
         }
         else {
             CORE_INFO("[PlatformEnvironment] Linux build environment verified.");
         }
+        #endif
+    }
+
+    std::string file::open_file(const char* filter) {
+        #if defined(_WIN32)
+        return win32::open_file(filter);
+        #elif defined(__linux__)
+        // return linux_platform::open_file(filter);
+        return "";
+        #else
+        return "";
+        #endif
+    }
+
+    std::string file::save_file(const char* filter, const char* extension) {
+        #if defined(_WIN32)
+        return win32::save_file(filter, extension);
+        #elif defined(__linux__)
+        // return linux_platform::save_file(filter, extension);
+        return "";
+        #else
+        return "";
+        #endif
+    }
+
+    void shell::open_url(const std::string& url) {
+        #if defined(_WIN32)
+        win32::open_url(url);
+        #elif defined(__linux__)
+        // TODO: xdg-open
         #endif
     }
 }

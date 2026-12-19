@@ -3,14 +3,15 @@
 // All rights reserved.
 //
 
-#include "Win32FileDialog.hpp"
+#include "Win32Platform.hpp"
 
-#ifdef _WIN32
+#if defined(_WIN32)
 #include <windows.h>
-
 #include <commdlg.h>
+#include <shellapi.h>
+#endif
 
-namespace win32 {
+namespace engine::platform::win32 {
     std::string open_file(const char* filter) {
         OPENFILENAMEA ofn;
         char sz_file[260] = {};
@@ -49,5 +50,8 @@ namespace win32 {
         }
         return "";
     }
+
+    void open_url(const std::string& url) {
+        ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    }
 }
-#endif

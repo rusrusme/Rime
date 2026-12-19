@@ -5,6 +5,6 @@
 
 #pragma once
 
-namespace engine::platform {
-    void init_build_environment();
+namespace engine::platform::linux {
+
 }
