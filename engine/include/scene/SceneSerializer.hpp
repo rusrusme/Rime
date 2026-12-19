@@ -17,7 +17,7 @@ namespace engine {
     class SceneSerializer {
     public:
         // Disk file
-        static static void serialize(const std::string& filepath, SystemContext& context);
+        static void serialize(const std::string& filepath, SystemContext& context);
         static bool deserialize(const std::string& filepath, SystemContext& context);
 
         // In-memory Entity serialization API
@@ -29,7 +29,6 @@ namespace engine {
         static json serialize_vec4(const glm::vec4& v);
 
         static glm::vec3 deserialize_vec3(const json& j);
-
         static glm::vec4 deserialize_vec4(const json& j);
     };
 }

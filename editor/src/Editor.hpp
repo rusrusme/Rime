@@ -13,13 +13,12 @@ namespace editor {
     class Editor : public RimeApplication {
     public:
         Editor() : RimeApplication(config::ENGINE_TITLE) {
-
         }
+
         ~Editor() override = default;
 
     protected:
         void init(SystemContext& context) override {
-
         }
     };
 }

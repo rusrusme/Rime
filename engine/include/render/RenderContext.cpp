@@ -1,0 +1,69 @@
+//
+// Copyright (c) 2026 rusrusme 
+// All rights reserved.
+//
+
+#include "RenderContext.hpp"
+
+#include <glad/glad.h>
+
+#include "core/Log.hpp"
+
+namespace engine {
+    namespace {
+        void APIENTRY gl_debug_callback(
+            GLenum /*source*/, GLenum type, GLuint id, GLenum severity,
+            GLsizei /*length*/, const GLchar* message, const void* /*user_param*/) {
+            if (severity == GL_DEBUG_SEVERITY_NOTIFICATION) return;
+
+            switch (severity) {
+                case GL_DEBUG_SEVERITY_HIGH :
+                    CORE_ERROR("[OpenGL] ({}) {}", id, message);
+                    break;
+                case GL_DEBUG_SEVERITY_MEDIUM :
+                    CORE_WARN("[OpenGL] ({}) {}", id, message);
+                    break;
+                default :
+                    CORE_TRACE("[OpenGL] ({}) {}", id, message);
+                    break;
+            }
+            (void)type;
+        }
+    }
+
+    bool RenderContext::init(ProcAddressFn get_proc_address) {
+        if (!gladLoadGLLoader(get_proc_address)) {
+            CORE_CRITICAL("Failed to initialize GLAD");
+            return false;
+        }
+
+        CORE_INFO("OpenGL Info:");
+        CORE_INFO("  Vendor:   {}", reinterpret_cast<const char*>(glGetString(GL_VENDOR)));
+        CORE_INFO("  Renderer: {}", reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
+        CORE_INFO("  Version:  {}", reinterpret_cast<const char*>(glGetString(GL_VERSION)));
+
+        #if defined(DEBUG) || defined(_DEBUG)
+        glEnable(GL_DEBUG_OUTPUT);
+        glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
+        glDebugMessageCallback(gl_debug_callback, nullptr);
+        glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DEBUG_SEVERITY_NOTIFICATION, 0, nullptr, GL_FALSE);
+        #endif
+
+        glEnable(GL_DEPTH_TEST);
+        return true;
+    }
+
+    void RenderContext::shutdown() {
+        // Nothing to free for GLAD; kept for symmetry with other subsystems
+    }
+
+    void RenderContext::set_viewport(const uint32_t width, const uint32_t height) const {
+        if (width == 0 || height == 0) return;
+        glViewport(0, 0, static_cast<GLsizei>(width), static_cast<GLsizei>(height));
+    }
+
+    void RenderContext::clear(const float r, const float g, const float b, const float a) const {
+        glClearColor(r, g, b, a);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    }
+}

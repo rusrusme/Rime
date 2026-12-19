@@ -49,9 +49,23 @@ namespace engine {
         window_->set_event_callback([this](Event& event) { on_event(event); });
         bool window_shown = false;
 
+        if (!render_context_.init(window::proc_address)) {
+            CORE_CRITICAL("Application initialization failed: Could not initialize RenderContext");
+            window_.reset();
+            window::shutdown();
+            return 1;
+        }
+        render_context_.set_viewport(window_->width(), window_->height());
+
         // Initialize core systems
+        audio_system_.init();
+        // asset_manager_.init(shader_library_, audio_system_);
+
         context_ = std::make_unique<SystemContext>(
-            *window_
+            *window_,
+            asset_manager_,
+            scene_manager_,
+            audio_system_
         );
 
         // Hook for derived applications
@@ -118,9 +132,9 @@ namespace engine {
             return true;
         });
 
-        dispatcher.dispatch<WindowResizedEvent>([](const WindowResizedEvent& e) {
+        dispatcher.dispatch<WindowResizedEvent>([this](const WindowResizedEvent& e) {
             CORE_TRACE("Event received: {} ({}x{})", e.name(), e.width(), e.height());
-            // render_context_.on_window_resize(e.width(), e.height());
+            render_context_.set_viewport(e.width(), e.height());
             return false; // Forward to layer
         });
 
@@ -143,6 +157,10 @@ namespace engine {
 
     void RimeApplication::shutdown() {
         CORE_INFO("Shutting down...");
+
+        scene_manager_.shutdown();
+        audio_system_.shutdown(*context_);
+        render_context_.shutdown();
 
         context_.reset();
         window_.reset();

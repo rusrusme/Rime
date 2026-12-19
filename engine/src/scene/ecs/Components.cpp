@@ -5,6 +5,8 @@
 
 #include "scene/ecs/Components.hpp"
 
+#include "glm/gtx/quaternion.hpp"
+
 namespace engine {
     TransformComponent::TransformComponent(const glm::vec3& pos, const glm::vec3& rot, const glm::vec3& scl)
         : position(pos), rotation(rot), scale(scl) {}

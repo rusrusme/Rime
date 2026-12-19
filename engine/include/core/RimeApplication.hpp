@@ -10,8 +10,12 @@
 #include <string_view>
 
 #include "Config.hpp"
+#include "asset/AssetManager.hpp"
+#include "audio/AudioSystem.hpp"
 #include "core/SystemContext.hpp"
 #include "core/Window.hpp"
+#include "render/RenderContext.hpp"
+#include "scene/SceneManager.hpp"
 
 namespace engine {
     class Event;
@@ -47,7 +51,10 @@ namespace engine {
         std::unique_ptr<SystemContext> context_;
 
         // Core Subsystems
-        // TODO
+        AudioSystem audio_system_;
+        AssetManager asset_manager_;
+        SceneManager scene_manager_;
+        RenderContext render_context_;
 
         bool running_ = true;
         static RimeApplication* instance_;

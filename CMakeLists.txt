@@ -4,8 +4,8 @@ project(RimeEngine
         DESCRIPTION "Game Engine in OpenGL"
 )
 
-option(ENABLE_SANDBOX "Build Sandbox Demo Project" OFF)
-option(ENABLE_TESTS "Build Engine Tests" OFF)
+option(ENABLE_SANDBOX "Build Sandbox Demo Project" ON)
+option(ENABLE_TESTS "Build Engine Tests" ON)
 option(NO_EDITOR "Disable Engine Editor" OFF)
 
 set(CMAKE_CXX_STANDARD 20)
