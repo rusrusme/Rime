@@ -17,6 +17,9 @@ target_include_directories(Engine
 
 find_package(OpenGL REQUIRED)
 target_compile_definitions(Engine PUBLIC GLFW_INCLUDE_NONE)
+target_link_libraries(Engine PRIVATE
+                      DEPENDENCY::GLAD
+)
 target_link_libraries(Engine PUBLIC
                       DEPENDENCY::STB_IMAGE
                       DEPENDENCY::GLM
@@ -26,7 +29,6 @@ target_link_libraries(Engine PUBLIC
                       DEPENDENCY::NLOHMANN
                       DEPENDENCY::IMGUI
                       DEPENDENCY::GLFW
-                      DEPENDENCY::GLAD
                       OpenGL::GL
 )
 

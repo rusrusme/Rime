@@ -5,19 +5,32 @@
 
 #pragma once
 
-#include <cassert>
 #include <memory>
 #include <typeindex>
 #include <unordered_map>
 
+#include "core/Assertions.hpp"
+
 namespace engine {
     class Window;
+    class AssetManager;
+    class SceneManager;
+    class AudioSystem;
 
     struct SystemContext {
         Window& window;
+        AssetManager& assets;
+        SceneManager& scenes;
+        AudioSystem& audio;
 
-        SystemContext(Window& window)
-            : window(window) {}
+        SystemContext(Window& window,
+                      AssetManager& assets,
+                      SceneManager& scenes,
+                      AudioSystem& audio)
+            : window(window),
+              assets(assets),
+              scenes(scenes),
+              audio(audio) {}
 
         /// Dynamic user-application services
         template<typename T, typename... Args>
@@ -31,7 +44,7 @@ namespace engine {
         template<typename T>
         [[nodiscard]] T& get() {
             const auto it = user_systems_.find(std::type_index(typeid(T)));
-            assert(it != user_systems_.end() && "Requested service was not registered");
+            CORE_ASSERT(it != user_systems_.end(), "Requested service was not registered");
             return *static_cast<T*>(it->second.get());
         }
 
