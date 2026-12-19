@@ -126,6 +126,9 @@ namespace engine {
         // TODO Material, Font, Audio
     }
 
+    void AssetManager::shutdown() {
+    }
+
     void AssetManager::scan_directory(const std::filesystem::path& asset_directory, bool generate_meta) {
         CORE_INFO("Scanning asset directory: '{0}'", asset_directory.string());
 

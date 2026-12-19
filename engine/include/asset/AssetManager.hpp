@@ -25,6 +25,7 @@ namespace engine {
         using Loader = std::function<std::shared_ptr<T>(AssetManager&, const AssetMetadata&)>;
 
         void init(ShaderLibrary& shaders, AudioSystem& audio);
+        void shutdown();
 
         void scan_directory(const std::filesystem::path& asset_directory, bool generate_meta = true);
 

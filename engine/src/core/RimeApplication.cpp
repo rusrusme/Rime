@@ -159,7 +159,13 @@ namespace engine {
     void RimeApplication::shutdown() {
         CORE_INFO("Shutting down...");
 
+        layers_.reset();
+
+        context_->clear_user_systems();
+
         scene_manager_.shutdown();
+        asset_manager_.shutdown();
+        // shader_library.clear();
         audio_system_.shutdown(*context_);
         render_context_.shutdown();
 

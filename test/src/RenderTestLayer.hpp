@@ -110,14 +110,7 @@ public:
         fbo_.blit_to_screen(context.window.width(), context.window.height());
     }
 
-    void on_detach(SystemContext& context) override {
-        // Destroy GPU objects while the GL context is still alive
-        fbo_ = {};
-        vao_ = {};
-        ubo_ = {};
-        ibo_ = {};
-        vbo_ = {};
-    }
+    void on_detach(SystemContext& context) override {}
 
 private:
     Buffer vbo_;

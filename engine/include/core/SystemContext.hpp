@@ -6,7 +6,9 @@
 #pragma once
 
 #include <memory>
+#include <ranges>
 #include <typeindex>
+#include <vector>
 #include <unordered_map>
 
 #include "core/Assertions.hpp"
@@ -41,6 +43,9 @@ namespace engine {
         T& emplace(Args&&... args) {
             const auto type = std::type_index(typeid(T));
             auto instance = std::make_shared<T>(std::forward<Args>(args)...);
+            if (!user_systems_.contains(type)) {
+                registration_order_.push_back(type);
+            }
             user_systems_[type] = instance;
             return *instance;
         }
@@ -57,7 +62,15 @@ namespace engine {
             return user_systems_.contains(std::type_index(typeid(T)));
         }
 
+        void clear_user_systems() {
+            for (const auto& type : std::views::reverse(registration_order_)) {
+                user_systems_.erase(type);
+            }
+            registration_order_.clear();
+        }
+
     private:
+        std::vector<std::type_index> registration_order_;
         std::unordered_map<std::type_index, std::shared_ptr<void>> user_systems_;
     };
 }
