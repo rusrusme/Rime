@@ -13,6 +13,4 @@ namespace engine {
     static std::uniform_int_distribution<uint64_t> uniform_distribution;
 
     UUID::UUID() : uuid_(uniform_distribution(engine)) {}
-
-    UUID::UUID(const uint64_t uuid) : uuid_(uuid) {}
 }

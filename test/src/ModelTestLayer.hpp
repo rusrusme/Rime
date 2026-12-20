@@ -29,11 +29,11 @@ using namespace engine;
 class ModelTestLayer final : public Layer {
 public:
     void on_attach(SystemContext& context) override {
-        shader_ = context.assets.get<Shader>("assets/shaders/model.test.shader");
-        CORE_ASSERT(shader_ && shader_->valid(), "Failed to load assets/shaders/model.test.shader");
+        shader_ = context.assets.get<Shader>("engine://shaders/model.test.shader");
+        CORE_ASSERT(shader_ && shader_->valid(), "Failed to load model.test.shader");
 
-        mesh_ = context.assets.get<Mesh>("assets/models/rusty.glb");
-        CORE_ASSERT(mesh_ && mesh_->index_count() > 0, "Failed to load assets/models/rusty.glb");
+        mesh_ = context.assets.get<Mesh>("assets://models/rusty.glb");
+        CORE_ASSERT(mesh_ && mesh_->index_count() > 0, "Failed to load models/rusty.glb");
 
         // Compute normalization transform from local AABB so any model scale fits the viewport
         if (mesh_->bounds().valid()) {

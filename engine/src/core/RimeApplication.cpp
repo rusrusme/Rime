@@ -60,6 +60,8 @@ namespace engine {
         // Initialize core systems
         audio_system_.init();
         asset_manager_.init(shader_library_, audio_system_);
+        asset_manager_.mount("engine", ENGINE_DATA_DIRECTORY, false);
+        shader_library_.set_include_root(asset_manager_.resolve_path("engine://shaders"));
 
         context_ = std::make_unique<SystemContext>(
             *window_,
@@ -73,8 +75,9 @@ namespace engine {
         // Hook for derived applications
         init(*context_);
 
-        PROFILE_START("Application::run - Scan Assets");
-        asset_manager_.scan_directory("assets");
+        // TODO Remove hardcoded assets folder. Add this to the Editor (File -> Open Project)
+        PROFILE_START("Application::run - Assets");
+        asset_manager_.mount("assets", "assets", true);
         PROFILE_END();
 
         CORE_INFO("Attaching layers...");

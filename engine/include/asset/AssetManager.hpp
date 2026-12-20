@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2026 rusrusme 
+// Copyright (c) 2026 rusrusme
 // All rights reserved.
 //
 
@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <typeindex>
 #include <unordered_map>
@@ -27,7 +28,11 @@ namespace engine {
         void init(ShaderLibrary& shaders, AudioSystem& audio);
         void shutdown();
 
-        void scan_directory(const std::filesystem::path& asset_directory, bool generate_meta = true);
+        /** @brief Mounts a physical directory under a virtual scheme (e.g. "engine", "assets") and scans it. */
+        void mount(std::string_view scheme, const std::filesystem::path& directory, bool generate_meta = true);
+
+        /** @brief Resolves a virtual path (e.g. "engine://shaders") to its physical path on disk. */
+        [[nodiscard]] std::filesystem::path resolve_path(std::string_view virtual_path) const;
 
         void register_extension(std::string_view extension, AssetType type, std::string_view type_name);
 
@@ -42,20 +47,22 @@ namespace engine {
         template<typename T>
         AssetHandle emplace(std::shared_ptr<T> asset,
                             AssetType type = AssetType(typeid(T).name()),
-                            const std::filesystem::path& virtual_path = {}) {
+                            std::string_view virtual_path = {}) {
             if (!asset) return {0};
 
+            const std::string normalized = normalize_virtual_path(virtual_path);
             AssetHandle handle;
             AssetMetadata meta{
                 .handle       = handle,
                 .type         = type.valid() ? type : AssetType(typeid(T).name()),
-                .filepath     = virtual_path.empty() ? std::filesystem::path{} : normalize_path(virtual_path),
+                .filepath     = {},
+                .virtual_path = normalized,
                 .runtime_only = true
             };
 
             asset_registry_[handle] = meta;
-            if (!meta.filepath.empty()) {
-                path_to_handle_map_[meta.filepath] = handle;
+            if (!normalized.empty()) {
+                path_to_handle_map_[normalized] = handle;
             }
 
             pool<T>().items[handle] = std::move(asset);
@@ -78,7 +85,7 @@ namespace engine {
 
             auto loader_it = loaders_.find(std::type_index(typeid(T)));
             if (loader_it == loaders_.end()) {
-                CORE_ERROR("[AssetManager] No loader registered for asset '{0}'", meta.filepath.string());
+                CORE_ERROR("[AssetManager] No loader registered for asset '{}'", meta.virtual_path);
                 return nullptr;
             }
 
@@ -90,8 +97,8 @@ namespace engine {
         }
 
         template<typename T>
-        std::shared_ptr<T> get(const std::filesystem::path& filepath) {
-            return get<T>(handle(filepath));
+        std::shared_ptr<T> get(std::string_view virtual_path) {
+            return get<T>(handle(virtual_path));
         }
 
         template<typename T>
@@ -108,8 +115,8 @@ namespace engine {
         [[nodiscard]] AudioSystem* audio() const { return audio_; }
         [[nodiscard]] bool contains(AssetHandle handle) const { return asset_registry_.contains(handle); }
         [[nodiscard]] const AssetMetadata& metadata(AssetHandle handle) const;
-        [[nodiscard]] const AssetMetadata& metadata(const std::filesystem::path& filepath) const;
-        [[nodiscard]] AssetHandle handle(const std::filesystem::path& filepath) const;
+        [[nodiscard]] const AssetMetadata& metadata(std::string_view virtual_path) const;
+        [[nodiscard]] AssetHandle handle(std::string_view virtual_path) const;
         [[nodiscard]] std::filesystem::path path(AssetHandle handle) const;
         [[nodiscard]] const std::unordered_map<AssetHandle, AssetMetadata>& registry() const { return asset_registry_; }
 
@@ -148,7 +155,8 @@ namespace engine {
             return static_cast<const TypedAssetPool<T>*>(it->second.get());
         }
 
-        static std::filesystem::path normalize_path(const std::filesystem::path& filepath);
+        static std::string normalize_scheme(std::string_view scheme);
+        static std::string normalize_virtual_path(std::string_view virtual_path);
         void register_primitives();
 
         using ErasedLoader = std::function<std::shared_ptr<void>(AssetManager&, const AssetMetadata&)>;
@@ -157,8 +165,9 @@ namespace engine {
         AudioSystem* audio_{nullptr};
         bool primitives_registered_{false};
 
+        std::unordered_map<std::string, std::filesystem::path> mounts_;
         std::unordered_map<AssetHandle, AssetMetadata> asset_registry_;
-        std::unordered_map<std::filesystem::path, AssetHandle> path_to_handle_map_;
+        std::unordered_map<std::string, AssetHandle> path_to_handle_map_;
         std::unordered_map<std::type_index, std::unique_ptr<AssetPool>> pools_;
         std::unordered_map<std::type_index, ErasedLoader> loaders_;
 

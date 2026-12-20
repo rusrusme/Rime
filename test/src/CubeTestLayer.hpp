@@ -29,8 +29,8 @@ class CubeTestLayer final : public Layer {
 public:
     void on_attach(SystemContext& context) override {
         // 1. Shader via AssetManager -> ShaderLibrary -> ShaderPreprocessor
-        shader_ = context.assets.get<Shader>("assets/shaders/cube.test.shader");
-        CORE_ASSERT(shader_ && shader_->valid(), "Failed to load assets/shaders/cube.test.shader");
+        shader_ = context.assets.get<Shader>("engine://shaders/cube.test.shader");
+        CORE_ASSERT(shader_ && shader_->valid(), "Failed to load cube.test.shader");
 
         // 2. Mesh via AssetManager (swap path to "assets/models/your_model.glb" to test glTF + materials)
         mesh_ = context.assets.get<Mesh>("primitive://cube");

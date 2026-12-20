@@ -53,6 +53,7 @@ namespace engine {
         AssetHandle handle{0};
         AssetType type = Asset::NONE;
         std::filesystem::path filepath;
+        std::string virtual_path;
         bool runtime_only{false};
 
         [[nodiscard]] bool valid() const { return handle != 0 && type.valid(); }
