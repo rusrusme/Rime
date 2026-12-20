@@ -18,6 +18,7 @@ namespace engine {
     class AssetManager;
     class SceneManager;
     class AudioSystem;
+    class ShaderLibrary;
     class RenderContext;
 
     struct SystemContext {
@@ -25,17 +26,20 @@ namespace engine {
         AssetManager& assets;
         SceneManager& scenes;
         AudioSystem& audio;
+        ShaderLibrary& shaders;
         RenderContext& render_context;
 
         SystemContext(Window& window,
                       AssetManager& assets,
                       SceneManager& scenes,
                       AudioSystem& audio,
+                      ShaderLibrary& shaders,
                       RenderContext& render_context)
             : window(window),
               assets(assets),
               scenes(scenes),
               audio(audio),
+              shaders(shaders),
               render_context(render_context) {}
 
         /// Dynamic user-application services

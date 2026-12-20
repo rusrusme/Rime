@@ -59,13 +59,14 @@ namespace engine {
 
         // Initialize core systems
         audio_system_.init();
-        // asset_manager_.init(shader_library_, audio_system_);
+        asset_manager_.init(shader_library_, audio_system_);
 
         context_ = std::make_unique<SystemContext>(
             *window_,
             asset_manager_,
             scene_manager_,
             audio_system_,
+            shader_library_,
             render_context_
         );
 
@@ -73,7 +74,7 @@ namespace engine {
         init(*context_);
 
         PROFILE_START("Application::run - Scan Assets");
-        // asset_manager_.scan_directory("assets");
+        asset_manager_.scan_directory("assets");
         PROFILE_END();
 
         CORE_INFO("Attaching layers...");
@@ -165,7 +166,7 @@ namespace engine {
 
         scene_manager_.shutdown();
         asset_manager_.shutdown();
-        // shader_library.clear();
+        shader_library_.clear();
         audio_system_.shutdown(*context_);
         render_context_.shutdown();
 

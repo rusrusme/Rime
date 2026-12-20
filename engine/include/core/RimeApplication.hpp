@@ -15,6 +15,7 @@
 #include "core/SystemContext.hpp"
 #include "core/Window.hpp"
 #include "render/RenderContext.hpp"
+#include "render/shader/ShaderLibrary.hpp"
 #include "scene/SceneManager.hpp"
 
 namespace engine {
@@ -51,9 +52,10 @@ namespace engine {
         std::unique_ptr<SystemContext> context_;
 
         // Core Subsystems
-        AudioSystem audio_system_;
         AssetManager asset_manager_;
         SceneManager scene_manager_;
+        AudioSystem audio_system_;
+        ShaderLibrary shader_library_;
         RenderContext render_context_;
 
         bool running_ = true;
