@@ -26,6 +26,9 @@ namespace engine {
                 case TextureFormat::R32_UINT : return GL_R32UI;
                 case TextureFormat::Depth24Stencil8 : return GL_DEPTH24_STENCIL8;
                 case TextureFormat::Depth32F : return GL_DEPTH_COMPONENT32F;
+                case TextureFormat::R8 : return GL_R8;
+                case TextureFormat::SRGBA8 : return GL_SRGB8_ALPHA8;
+                case TextureFormat::R32F : return GL_R32F;
                 case TextureFormat::None : break;
             }
             CORE_ASSERT(false, "Unsupported TextureFormat for Framebuffer");

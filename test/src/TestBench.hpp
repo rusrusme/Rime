@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "CubeTestLayer.hpp"
+#include "ModelTestLayer.hpp"
 #include "RenderTestLayer.hpp"
 #include "core/RimeApplication.hpp"
 
@@ -14,6 +16,8 @@ class TestBench : public RimeApplication {
 public:
     TestBench() : RimeApplication(config::ENGINE_TITLE) {
         push_layer(std::make_unique<RenderTestLayer>());
+        push_layer(std::make_unique<CubeTestLayer>());
+        push_layer(std::make_unique<ModelTestLayer>());
     }
 
     ~TestBench()

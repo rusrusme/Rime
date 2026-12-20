@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2026 rusrusme 
+// Copyright (c) 2026 rusrusme
 // All rights reserved.
 //
 
@@ -17,19 +17,15 @@ namespace engine {
         if (defaults_registered) return;
         defaults_registered = true;
 
-        register_extension(".png", Asset::TEXTURE, "Texture2D");
-        register_extension(".jpg", Asset::TEXTURE, "Texture2D");
-        register_extension(".jpeg", Asset::TEXTURE, "Texture2D");
+        register_extension(".png", Asset::TEXTURE, "Texture");
+        register_extension(".jpg", Asset::TEXTURE, "Texture");
+        register_extension(".jpeg", Asset::TEXTURE, "Texture");
 
         register_extension(".glb", Asset::MESH, "Mesh");
         register_extension(".gltf", Asset::MESH, "Mesh");
 
-        register_extension(".glsl", Asset::SHADER, "Shader");
-        register_extension(".vert", Asset::SHADER, "Shader");
-        register_extension(".frag", Asset::SHADER, "Shader");
-        // TODO Add simple preprocessor in render/ combining vert and frag shader into one file
-        //      with small quality of life improvements (e.g. #include "...", #define, ...)
         register_extension(".shader", Asset::SHADER, "Shader");
+        register_extension(".glsl", Asset::SHADER, "Shader");
 
         register_extension(".mat", Asset::MATERIAL, "Material");
 
@@ -43,7 +39,7 @@ namespace engine {
         register_extension(".scene", Asset::SCENE, "Scene");
     }
 
-    void MetafileHandler::register_extension(std::string_view extension, AssetType type, std::string_view type_name) {
+    void MetafileHandler::register_extension(const std::string_view extension, const AssetType type, const std::string_view type_name) {
         std::string key = util::to_lowercase(std::string(extension));
         if (!key.empty() && key[0] != '.') {
             key.insert(key.begin(), '.');
@@ -62,18 +58,13 @@ namespace engine {
         return std::filesystem::exists(filepath.string() + ".meta", ec);
     }
 
-    AssetMetadata MetafileHandler::resolve(const std::filesystem::path& asset_path, bool generate_missing) {
+    AssetMetadata MetafileHandler::resolve(const std::filesystem::path& asset_path, const bool generate_missing) {
         AssetMetadata meta;
         meta.filepath = asset_path.lexically_normal();
 
         const ExtensionEntry* ext_entry = find_extension(meta.filepath);
         if (ext_entry) {
             meta.type = ext_entry->type;
-        }
-
-        const bool is_gshader = util::to_lowercase(meta.filepath.extension().string()) == ".gshader";
-        if (is_gshader) {
-            meta.compiled_filepath = find_compiled_shader(meta.filepath);
         }
 
         const std::filesystem::path meta_path = meta.filepath.string() + ".meta";
@@ -93,7 +84,7 @@ namespace engine {
                     return meta;
                 }
                 catch (const std::exception& e) {
-                    CORE_ERROR("Failed to parse metafile: {0} ({1})", meta_path.string(), e.what());
+                    CORE_ERROR("Failed to parse metafile: {} ({})", meta_path.string(), e.what());
                 }
             }
         }
@@ -116,11 +107,11 @@ namespace engine {
 
         if (std::ofstream out(meta_path); out.is_open()) {
             out << root.dump(4);
-            CORE_TRACE("Created/Updated metadata for {0} asset from {1}",
+            CORE_TRACE("Created/Updated metadata for {} asset from {}",
                        util::to_lowercase(type_name), meta.filepath.string());
         }
         else {
-            CORE_ERROR("Failed to write metadata file to disk: '{0}'", meta_path.string());
+            CORE_ERROR("Failed to write metadata file to disk: '{}'", meta_path.string());
         }
 
         return meta;
@@ -135,30 +126,5 @@ namespace engine {
             return &it->second;
         }
         return nullptr;
-    }
-
-    std::filesystem::path MetafileHandler::find_compiled_shader(const std::filesystem::path& source_path) {
-        if (util::to_lowercase(source_path.extension().string()) != ".gshader") {
-            return {};
-        }
-
-        std::filesystem::path sibling = source_path;
-        sibling.replace_extension(".gsb");
-        if (std::filesystem::exists(sibling)) {
-            return sibling.lexically_normal();
-        }
-
-        std::string path_str = sibling.generic_string();
-        constexpr std::string_view shaders_segment = "shaders/";
-        if (const size_t pos = path_str.find(shaders_segment);
-            pos != std::string::npos && (pos == 0 || path_str[pos - 1] == '/')) {
-            path_str.insert(pos + shaders_segment.length(), "compiled/");
-
-            if (std::filesystem::path candidate(path_str); std::filesystem::exists(candidate)) {
-                return candidate.lexically_normal();
-            }
-        }
-
-        return {};
     }
 }

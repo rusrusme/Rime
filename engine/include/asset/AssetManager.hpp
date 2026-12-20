@@ -111,7 +111,6 @@ namespace engine {
         [[nodiscard]] const AssetMetadata& metadata(const std::filesystem::path& filepath) const;
         [[nodiscard]] AssetHandle handle(const std::filesystem::path& filepath) const;
         [[nodiscard]] std::filesystem::path path(AssetHandle handle) const;
-        [[nodiscard]] std::filesystem::path compiled_path(AssetHandle handle) const;
         [[nodiscard]] const std::unordered_map<AssetHandle, AssetMetadata>& registry() const { return asset_registry_; }
 
     private:

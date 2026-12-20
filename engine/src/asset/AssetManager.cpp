@@ -1,132 +1,80 @@
 //
-// Copyright (c) 2026 rusrusme 
+// Copyright (c) 2026 rusrusme
 // All rights reserved.
 //
 
 #include "asset/AssetManager.hpp"
 
 #include <ranges>
-#include <stb_image.h>
 
 #include "asset/MetafileHandler.hpp"
 #include "audio/AudioSystem.hpp"
 #include "core/Log.hpp"
-// #include "render/Mesh.hpp"
-// #include "render/ShaderLibrary.hpp"
-// #include "render/mesh/MeshLoader.hpp"
-// #include "render/rhi/Texture.hpp"
+#include "render/Mesh.hpp"
+#include "render/MeshLoader.hpp"
+#include "render/Texture.hpp"
+#include "render/shader/ShaderLibrary.hpp"
 
 namespace engine {
     void AssetManager::init(ShaderLibrary& shaders, AudioSystem& audio) {
-        // device_ = &device;
         shaders_ = &shaders;
         audio_ = &audio;
         MetafileHandler::register_defaults();
         register_primitives();
 
-        // register_loader<Mesh>([](const AssetManager& assets, const AssetMetadata& meta) -> std::shared_ptr<Mesh> {
-        //     if (meta.type != Asset::MESH) return nullptr;
-        //
-        //     RHIDevice* dev = assets.device();
-        //     if (!dev) {
-        //         CORE_ERROR("[AssetManager] Cannot load Mesh: RHIDevice is not initialized!");
-        //         return nullptr;
-        //     }
-        //
-        //     const std::string path_str = meta.filepath.generic_string();
-        //     if (path_str.starts_with("primitive://")) {
-        //         if (path_str == "primitive://cube") return Mesh::create_cube(*dev);
-        //         if (path_str == "primitive://plane") return Mesh::create_plane(*dev);
-        //         if (path_str == "primitive://circle") return Mesh::create_circle(*dev);
-        //         if (path_str == "primitive://sphere") return Mesh::create_sphere(*dev);
-        //         if (path_str == "primitive://cylinder") return Mesh::create_cylinder(*dev);
-        //         if (path_str == "primitive://pyramid") return Mesh::create_pyramid(*dev);
-        //
-        //         CORE_ERROR("[AssetManager] Unknown primitive type: '{0}'", path_str);
-        //         return nullptr;
-        //     }
-        //
-        //     auto loaded_mesh = MeshLoader::load(*dev, meta.filepath);
-        //     if (!loaded_mesh) {
-        //         CORE_ERROR("[AssetManager] Failed to load mesh from '{0}'", meta.filepath.string());
-        //     }
-        //     return loaded_mesh;
-        // });
+        register_loader<Mesh>([](AssetManager&, const AssetMetadata& meta) -> std::shared_ptr<Mesh> {
+            if (meta.type != Asset::MESH) return nullptr;
 
-        // register_loader<Texture>([](const AssetManager& assets, const AssetMetadata& meta) -> std::shared_ptr<Texture> {
-        //     if (meta.type != Asset::TEXTURE) return nullptr;
-        //
-        //     RHIDevice* dev = assets.device();
-        //     if (!dev) {
-        //         CORE_ERROR("[AssetManager] Cannot create Texture: RHIDevice not initialized!");
-        //         return nullptr;
-        //     }
-        //
-        //     int width = 0, height = 0, channels = 0;
-        //     stbi_set_flip_vertically_on_load(1);
-        //     stbi_uc* data = stbi_load(meta.filepath.string().c_str(), &width, &height, &channels, 4);
-        //     if (!data) {
-        //         CORE_ERROR("[AssetManager] Failed to load image file: '{0}'", meta.filepath.string());
-        //         return nullptr;
-        //     }
-        //
-        //     TextureSpecification spec{};
-        //     spec.width = static_cast<uint32_t>(width);
-        //     spec.height = static_cast<uint32_t>(height);
-        //     spec.format = TextureFormat::RGBA8;
-        //     spec.generate_mipmaps = true;
-        //
-        //     auto texture = dev->create_texture_2d(spec, data);
-        //     stbi_image_free(data);
-        //
-        //     if (!texture || texture->renderer_id() == 0) {
-        //         CORE_ERROR("[AssetManager] Failed to allocate GPU texture for '{0}'", meta.filepath.string());
-        //         return nullptr;
-        //     }
-        //
-        //     return texture;
-        // });
+            const std::string path_str = meta.filepath.generic_string();
+            if (path_str.starts_with("primitive://")) {
+                if (path_str == "primitive://cube") return Mesh::create_cube();
+                if (path_str == "primitive://plane") return Mesh::create_plane();
+                if (path_str == "primitive://circle") return Mesh::create_circle();
+                if (path_str == "primitive://sphere") return Mesh::create_sphere();
+                if (path_str == "primitive://cylinder") return Mesh::create_cylinder();
+                if (path_str == "primitive://pyramid") return Mesh::create_pyramid();
 
-        // register_loader<Shader>([](const AssetManager& assets, const AssetMetadata& meta) -> std::shared_ptr<Shader> {
-        //     if (meta.type != Asset::SHADER) return nullptr;
-        //
-        //     ShaderLibrary* shader_lib = assets.shaders();
-        //     if (!shader_lib) {
-        //         CORE_ERROR("[AssetManager] Cannot load Shader: ShaderLibrary is not initialized");
-        //         return nullptr;
-        //     }
-        //
-        //     std::filesystem::path binary_path = meta.compiled_filepath;
-        //     if (binary_path.empty()) {
-        //         binary_path = meta.filepath;
-        //         binary_path.replace_extension(".gsb");
-        //     }
-        //
-        //     // Optional: compile on demand if .gsb is missing or stale
-        //     std::error_code ec;
-        //     const bool needs_compile = !std::filesystem::exists(binary_path, ec) ||
-        //         std::filesystem::last_write_time(meta.filepath, ec) > std::filesystem::last_write_time(binary_path, ec);
-        //
-        //     if (needs_compile) {
-        //         // TODO
-        //     }
-        //
-        //     if (!std::filesystem::exists(binary_path, ec)) {
-        //         CORE_WARN("[AssetManager] Compiled shader binary not found for '{0}'", meta.filepath.string());
-        //         return nullptr;
-        //     }
-        //
-        //     auto shader = shader_lib->load(meta.filepath.generic_string(), binary_path.string());
-        //     if (!shader) {
-        //         CORE_ERROR("[AssetManager] Failed to load shader from '{0}'", binary_path.string());
-        //     }
-        //     return shader;
-        // });
+                CORE_ERROR("[AssetManager] Unknown primitive type: '{}'", path_str);
+                return nullptr;
+            }
 
-        // TODO Material, Font, Audio
+            auto loaded_mesh = MeshLoader::load(meta.filepath);
+            if (!loaded_mesh) {
+                CORE_ERROR("[AssetManager] Failed to load mesh from '{}'", meta.filepath.string());
+            }
+            return loaded_mesh;
+        });
+
+        register_loader<Texture2D>([](AssetManager&, const AssetMetadata& meta) -> std::shared_ptr<Texture2D> {
+            if (meta.type != Asset::TEXTURE) return nullptr;
+
+            auto texture = std::make_shared<Texture2D>(meta.filepath);
+            if (!texture->valid()) {
+                CORE_ERROR("[AssetManager] Failed to load texture from '{}'", meta.filepath.string());
+                return nullptr;
+            }
+            return texture;
+        });
+
+        register_loader<Shader>([](AssetManager& assets, const AssetMetadata& meta) -> std::shared_ptr<Shader> {
+            if (meta.type != Asset::SHADER) return nullptr;
+
+            ShaderLibrary* shader_lib = assets.shaders();
+            if (!shader_lib) {
+                CORE_ERROR("[AssetManager] Cannot load Shader: ShaderLibrary is not initialized");
+                return nullptr;
+            }
+
+            return shader_lib->load(meta.filepath.generic_string(), meta.filepath);
+        });
     }
 
     void AssetManager::shutdown() {
+        clear();
+        pools_.clear();
+        loaders_.clear();
+        shaders_ = nullptr;
+        audio_ = nullptr;
     }
 
     void AssetManager::scan_directory(const std::filesystem::path& asset_directory, bool generate_meta) {
@@ -223,11 +171,6 @@ namespace engine {
     std::filesystem::path AssetManager::path(AssetHandle handle) const {
         const auto& meta = metadata(handle);
         return meta.valid() ? meta.filepath : std::filesystem::path{};
-    }
-
-    std::filesystem::path AssetManager::compiled_path(AssetHandle handle) const {
-        const auto& meta = metadata(handle);
-        return meta.valid() ? meta.compiled_filepath : std::filesystem::path{};
     }
 
     std::filesystem::path AssetManager::normalize_path(const std::filesystem::path& filepath) {

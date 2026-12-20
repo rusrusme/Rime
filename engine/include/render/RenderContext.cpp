@@ -67,7 +67,8 @@ namespace engine {
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     }
 
-    void RenderContext::draw_indexed(uint32_t index_count) const {
-        glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(index_count), GL_UNSIGNED_INT, nullptr);
+    void RenderContext::draw_indexed(const uint32_t index_count, const uint32_t first_index, const int32_t vertex_offset) const {
+        const auto* index_offset = reinterpret_cast<const void*>(static_cast<uintptr_t>(first_index) * sizeof(uint32_t));
+        glDrawElementsBaseVertex(GL_TRIANGLES, static_cast<GLsizei>(index_count), GL_UNSIGNED_INT, index_offset, vertex_offset);
     }
 }
