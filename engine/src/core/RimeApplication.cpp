@@ -59,7 +59,7 @@ namespace engine {
 
         // Initialize core systems
         audio_system_.init();
-        asset_manager_.init(shader_library_, audio_system_);
+        asset_manager_.init(shader_library_);
         asset_manager_.mount("engine", ENGINE_DATA_DIRECTORY, false);
         shader_library_.set_include_root(asset_manager_.resolve_path("engine://shaders"));
 

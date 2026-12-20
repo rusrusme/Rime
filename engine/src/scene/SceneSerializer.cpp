@@ -140,10 +140,9 @@ namespace engine {
         // MeshComponent
         if (entity.has_component<MeshComponent>()) {
             auto& mc = entity.get_component<MeshComponent>();
-            std::string path = assets.path(mc.handle).generic_string();
             entity_json["mesh"] = {
                 {"handle", static_cast<uint64_t>(mc.handle)},
-                {"path", path}
+                {"path", assets.metadata(mc.handle).virtual_path}
             };
         }
 
@@ -212,7 +211,7 @@ namespace engine {
             if (m.contains("handle")) {
                 handle = AssetHandle(m["handle"].get<uint64_t>());
             }
-            if (!assets.contains(handle) && m.contains("path")) {
+            if (!assets.metadata(handle).valid() && m.contains("path")) {
                 handle = assets.handle(m["path"].get<std::string>());
             }
             entity.add_component<MeshComponent>(handle);

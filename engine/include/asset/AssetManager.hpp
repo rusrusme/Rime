@@ -17,158 +17,102 @@
 #include "core/Log.hpp"
 
 namespace engine {
-    class AudioSystem;
     class ShaderLibrary;
 
     class AssetManager {
     public:
         template<typename T>
-        using Loader = std::function<std::shared_ptr<T>(AssetManager&, const AssetMetadata&)>;
+        using Loader = std::function<std::shared_ptr<T>(const AssetMetadata&)>;
 
-        void init(ShaderLibrary& shaders, AudioSystem& audio);
+        void init(ShaderLibrary& shaders);
         void shutdown();
 
-        /** @brief Mounts a physical directory under a virtual scheme (e.g. "engine", "assets") and scans it. */
         void mount(std::string_view scheme, const std::filesystem::path& directory, bool generate_meta = true);
-
-        /** @brief Resolves a virtual path (e.g. "engine://shaders") to its physical path on disk. */
         [[nodiscard]] std::filesystem::path resolve_path(std::string_view virtual_path) const;
-
-        void register_extension(std::string_view extension, AssetType type, std::string_view type_name);
 
         template<typename T>
         void register_loader(Loader<T> loader) {
             loaders_[std::type_index(typeid(T))] =
-                [fn = std::move(loader)](AssetManager& assets, const AssetMetadata& meta) -> std::shared_ptr<void> {
-                    return fn(assets, meta);
+                [fn = std::move(loader)](const AssetMetadata& meta) -> std::shared_ptr<void> {
+                    return fn(meta);
                 };
         }
 
         template<typename T>
-        AssetHandle emplace(std::shared_ptr<T> asset,
-                            AssetType type = AssetType(typeid(T).name()),
-                            std::string_view virtual_path = {}) {
+        AssetHandle emplace(std::shared_ptr<T> asset, AssetType type, std::string_view virtual_path = {}) {
             if (!asset) return {0};
 
-            const std::string normalized = normalize_virtual_path(virtual_path);
-            AssetHandle handle;
-            AssetMetadata meta{
+            const std::string v_path = normalize_virtual_path(virtual_path);
+            const AssetHandle handle;
+            registry_[handle] = AssetMetadata{
                 .handle       = handle,
-                .type         = type.valid() ? type : AssetType(typeid(T).name()),
+                .type         = type,
                 .filepath     = {},
-                .virtual_path = normalized,
+                .virtual_path = v_path,
                 .runtime_only = true
             };
-
-            asset_registry_[handle] = meta;
-            if (!normalized.empty()) {
-                path_to_handle_map_[normalized] = handle;
+            if (!v_path.empty()) {
+                path_to_handle_[v_path] = handle;
             }
 
-            pool<T>().items[handle] = std::move(asset);
+            cache_.insert_or_assign(handle, CachedAsset{std::type_index(typeid(T)), std::move(asset)});
             return handle;
         }
 
         template<typename T>
-        std::shared_ptr<T> get(AssetHandle handle) {
+        std::shared_ptr<T> get(const AssetHandle handle) {
             if (handle == 0) return nullptr;
 
-            auto& typed_pool = pool<T>();
-            if (auto it = typed_pool.items.find(handle); it != typed_pool.items.end()) {
-                return it->second;
+            const std::type_index requested_type(typeid(T));
+            if (const auto it = cache_.find(handle); it != cache_.end()) {
+                return it->second.type == requested_type
+                           ? std::static_pointer_cast<T>(it->second.data)
+                           : nullptr;
             }
 
             const auto& meta = metadata(handle);
-            if (!meta.valid() || meta.runtime_only) {
-                return nullptr;
-            }
+            if (!meta.valid() || meta.runtime_only) return nullptr;
 
-            auto loader_it = loaders_.find(std::type_index(typeid(T)));
+            const auto loader_it = loaders_.find(requested_type);
             if (loader_it == loaders_.end()) {
-                CORE_ERROR("[AssetManager] No loader registered for asset '{}'", meta.virtual_path);
+                CORE_ERROR("[AssetManager] No loader registered for '{}'", meta.virtual_path);
                 return nullptr;
             }
 
-            auto loaded = std::static_pointer_cast<T>(loader_it->second(*this, meta));
+            auto loaded = loader_it->second(meta);
             if (loaded) {
-                typed_pool.items[handle] = loaded;
+                cache_.emplace(handle, CachedAsset{requested_type, loaded});
             }
-            return loaded;
+            return std::static_pointer_cast<T>(loaded);
         }
 
         template<typename T>
-        std::shared_ptr<T> get(std::string_view virtual_path) {
+        std::shared_ptr<T> get(const std::string_view virtual_path) {
             return get<T>(handle(virtual_path));
         }
 
-        template<typename T>
-        [[nodiscard]] bool has(AssetHandle handle) const {
-            const auto* typed_pool = find_pool<T>();
-            return typed_pool && typed_pool->items.contains(handle);
-        }
-
         void unload(AssetHandle handle);
-        void clear_cache();
-        void clear();
+        void clear_cache() { cache_.clear(); }
 
-        [[nodiscard]] ShaderLibrary* shaders() const { return shaders_; }
-        [[nodiscard]] AudioSystem* audio() const { return audio_; }
-        [[nodiscard]] bool contains(AssetHandle handle) const { return asset_registry_.contains(handle); }
-        [[nodiscard]] const AssetMetadata& metadata(AssetHandle handle) const;
-        [[nodiscard]] const AssetMetadata& metadata(std::string_view virtual_path) const;
         [[nodiscard]] AssetHandle handle(std::string_view virtual_path) const;
-        [[nodiscard]] std::filesystem::path path(AssetHandle handle) const;
-        [[nodiscard]] const std::unordered_map<AssetHandle, AssetMetadata>& registry() const { return asset_registry_; }
+        [[nodiscard]] const AssetMetadata& metadata(AssetHandle handle) const;
+        [[nodiscard]] const std::unordered_map<AssetHandle, AssetMetadata>& registry() const { return registry_; }
 
     private:
-        struct AssetPool {
-            virtual ~AssetPool() = default;
-            virtual void remove(AssetHandle handle) = 0;
-            virtual void clear() = 0;
+        struct CachedAsset {
+            std::type_index type;
+            std::shared_ptr<void> data;
         };
 
-        template<typename T>
-        struct TypedAssetPool : AssetPool {
-            std::unordered_map<AssetHandle, std::shared_ptr<T>> items;
+        using ErasedLoader = std::function<std::shared_ptr<void>(const AssetMetadata&)>;
 
-            void remove(AssetHandle handle) override { items.erase(handle); }
-            void clear() override { items.clear(); }
-        };
-
-        template<typename T>
-        TypedAssetPool<T>& pool() {
-            const std::type_index key(typeid(T));
-            auto it = pools_.find(key);
-            if (it == pools_.end()) {
-                auto created = std::make_unique<TypedAssetPool<T>>();
-                auto* ptr = created.get();
-                pools_[key] = std::move(created);
-                return *ptr;
-            }
-            return static_cast<TypedAssetPool<T>&>(*it->second);
-        }
-
-        template<typename T>
-        const TypedAssetPool<T>* find_pool() const {
-            auto it = pools_.find(std::type_index(typeid(T)));
-            if (it == pools_.end()) return nullptr;
-            return static_cast<const TypedAssetPool<T>*>(it->second.get());
-        }
-
-        static std::string normalize_scheme(std::string_view scheme);
         static std::string normalize_virtual_path(std::string_view virtual_path);
         void register_primitives();
 
-        using ErasedLoader = std::function<std::shared_ptr<void>(AssetManager&, const AssetMetadata&)>;
-
-        ShaderLibrary* shaders_{nullptr};
-        AudioSystem* audio_{nullptr};
-        bool primitives_registered_{false};
-
         std::unordered_map<std::string, std::filesystem::path> mounts_;
-        std::unordered_map<AssetHandle, AssetMetadata> asset_registry_;
-        std::unordered_map<std::string, AssetHandle> path_to_handle_map_;
-        std::unordered_map<std::type_index, std::unique_ptr<AssetPool>> pools_;
+        std::unordered_map<AssetHandle, AssetMetadata> registry_;
+        std::unordered_map<std::string, AssetHandle> path_to_handle_;
+        std::unordered_map<AssetHandle, CachedAsset> cache_;
         std::unordered_map<std::type_index, ErasedLoader> loaders_;
 
         inline static AssetMetadata null_metadata_{};
