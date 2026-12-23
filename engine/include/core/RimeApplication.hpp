@@ -15,7 +15,7 @@
 #include "core/SystemContext.hpp"
 #include "core/Window.hpp"
 #include "render/RenderContext.hpp"
-#include "render/shader/ShaderLibrary.hpp"
+#include "render/ShaderLibrary.hpp"
 #include "scene/SceneManager.hpp"
 
 namespace engine {

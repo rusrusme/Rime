@@ -3,7 +3,7 @@
 // All rights reserved.
 //
 
-#include "ShaderLibrary.hpp"
+#include "render/ShaderLibrary.hpp"
 
 #include <ranges>
 #include <utility>

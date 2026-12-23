@@ -12,7 +12,7 @@
 #include <string_view>
 #include <unordered_map>
 
-#include "render/shader/Shader.hpp"
+#include "Shader.hpp"
 
 namespace engine {
     class ShaderLibrary {

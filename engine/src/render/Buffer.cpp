@@ -3,7 +3,7 @@
 // All rights reserved.
 //
 
-#include "Buffer.hpp"
+#include "render/Buffer.hpp"
 
 #include <utility>
 #include <glad/glad.h>

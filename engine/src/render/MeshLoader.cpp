@@ -6,7 +6,7 @@
 #define CGLTF_IMPLEMENTATION
 #include <cgltf.h>
 
-#include "render/MeshLoader.hpp"
+#include "MeshLoader.hpp"
 
 #include <algorithm>
 #include <string>

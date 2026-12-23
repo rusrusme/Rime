@@ -21,7 +21,7 @@
 #include "render/RenderContext.hpp"
 #include "render/Texture.hpp"
 #include "render/VertexArray.hpp"
-#include "render/shader/Shader.hpp"
+#include "render/Shader.hpp"
 
 using namespace engine;
 
