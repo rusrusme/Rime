@@ -15,6 +15,7 @@
 #include "core/SystemContext.hpp"
 #include "core/Window.hpp"
 #include "render/RenderContext.hpp"
+#include "render/SceneRenderer.hpp"
 #include "render/ShaderLibrary.hpp"
 #include "scene/SceneManager.hpp"
 
@@ -57,6 +58,7 @@ namespace engine {
         AudioSystem audio_system_;
         ShaderLibrary shader_library_;
         RenderContext render_context_;
+        SceneRenderer scene_renderer_;
 
         bool running_ = true;
         static RimeApplication* instance_;

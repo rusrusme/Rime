@@ -14,6 +14,7 @@
 #include "core/Assertions.hpp"
 
 namespace engine {
+    class SceneRenderer;
     class Window;
     class AssetManager;
     class SceneManager;
@@ -28,19 +29,22 @@ namespace engine {
         AudioSystem& audio;
         ShaderLibrary& shaders;
         RenderContext& render_context;
+        SceneRenderer& renderer;
 
         SystemContext(Window& window,
                       AssetManager& assets,
                       SceneManager& scenes,
                       AudioSystem& audio,
                       ShaderLibrary& shaders,
-                      RenderContext& render_context)
+                      RenderContext& render_context,
+                      SceneRenderer& renderer)
             : window(window),
               assets(assets),
               scenes(scenes),
               audio(audio),
               shaders(shaders),
-              render_context(render_context) {}
+              render_context(render_context),
+              renderer(renderer) {}
 
         /// Dynamic user-application services
         template<typename T, typename... Args>

@@ -1,6 +1,7 @@
 /.idea/
 /build/
 
+*.ini
 *.meta
 *.config
 *.glb

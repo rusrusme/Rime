@@ -62,6 +62,7 @@ namespace engine {
         asset_manager_.init(shader_library_);
         asset_manager_.mount("engine", ENGINE_DATA_DIRECTORY, false);
         shader_library_.set_include_root(asset_manager_.resolve_path("engine://shaders"));
+        scene_renderer_.init(render_context_, shader_library_);
 
         context_ = std::make_unique<SystemContext>(
             *window_,
@@ -69,7 +70,8 @@ namespace engine {
             scene_manager_,
             audio_system_,
             shader_library_,
-            render_context_
+            render_context_,
+            scene_renderer_
         );
 
         // Hook for derived applications
@@ -171,6 +173,7 @@ namespace engine {
         asset_manager_.shutdown();
         shader_library_.clear();
         audio_system_.shutdown(*context_);
+        scene_renderer_.shutdown();
         render_context_.shutdown();
 
         context_.reset();

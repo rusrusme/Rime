@@ -15,13 +15,29 @@
 #include "event/Shortcuts.hpp"
 #include "event/WindowEvents.hpp"
 #include "input/Input.hpp"
+#include "input/MouseCodes.hpp"
 #include "scene/SceneManager.hpp"
+#include "render/Camera.hpp"
+#include "render/CameraController.hpp"
+#include "render/SceneRenderer.hpp"
+#include "ui/panel/ViewportPanel.hpp"
 
 namespace editor {
     void CoreLayer::on_attach(SystemContext& context) {
         context.scenes.create();
         config::load();
         context.get<EditorSettings>().load_all();
+
+        FramebufferSpec spec{};
+        spec.width = 1280;
+        spec.height = 720;
+        spec.attachments = {TextureFormat::RGBA8, TextureFormat::Depth24Stencil8};
+
+        viewport_fb_ = std::make_unique<Framebuffer>(spec);
+        context.get<SceneViewport>().framebuffer = viewport_fb_.get();
+
+        auto& cam = context.get<Camera>();
+        cam.set_viewport_size(1280, 720);
 
         // Keybindings
         Shortcuts::bind(Action::NewScene, "Ctrl+N", Key::N, Ctrl);
@@ -65,12 +81,45 @@ namespace editor {
     }
 
     void CoreLayer::on_detach(SystemContext& context) {
+        context.get<SceneViewport>().framebuffer = nullptr;
+        viewport_fb_.reset();
+
         context.get<EditorSettings>().save_all();
         config::save();
     }
 
     void CoreLayer::on_update(SystemContext& context, float dt) {
         PROFILE_FUNCTION();
+
+        auto& cam = context.get<Camera>();
+        auto& cam_controller = context.get<CameraController>();
+        const auto& viewport = context.get<SceneViewport>();
+
+        const bool rmb = Input::mouse_button_pressed(Mouse::MOUSE_BUTTON_RIGHT);
+        const bool mmb = Input::mouse_button_pressed(Mouse::MOUSE_BUTTON_MIDDLE);
+        const bool is_nav_button_down = rmb || mmb;
+
+        // Continue active drag until button is released
+        if (controlling_cam_) {
+            if (!is_nav_button_down) {
+                controlling_cam_ = false;
+                cam_controller.reset();
+            }
+        }
+        // Only start a drag if the click began inside the viewport
+        else {
+            if (is_nav_button_down && viewport.hovered) {
+                controlling_cam_ = true;
+                cam_controller.reset();
+            }
+        }
+
+        if (controlling_cam_) {
+            cam_controller.on_update(cam);
+        }
+        else {
+            cam_controller.reset();
+        }
 
         auto scene = context.scenes.active_scene();
         if (!scene) return;
@@ -81,10 +130,42 @@ namespace editor {
     void CoreLayer::on_render(SystemContext& context, float dt) {
         PROFILE_FUNCTION();
 
+        auto& cam = context.get<Camera>();
+        const auto& viewport = context.get<SceneViewport>();
+
+        const auto width = static_cast<uint32_t>(viewport.size.x);
+        const auto height = static_cast<uint32_t>(viewport.size.y);
+
+        if (width > 0 && height > 0 &&
+            (width != viewport_fb_->width() || height != viewport_fb_->height())) {
+            viewport_fb_->resize(width, height);
+            cam.set_viewport_size(width, height);
+        }
+
+        const Camera* active_cam = context.scenes.scene_state() == SceneState::Edit ? &cam : nullptr;
+        context.renderer.render_scene(
+            context.scenes.active_scene(),
+            context,
+            dt,
+            active_cam,
+            viewport_fb_.get()
+        );
     }
 
     void CoreLayer::on_event(SystemContext& context, Event& event) {
         PROFILE_FUNCTION();
+
+        auto& cam = context.get<Camera>();
+        auto& cam_controller = context.get<CameraController>();
+
+        const auto& viewport = context.get<SceneViewport>();
+        if (event.event_type() == engine::EventType::MouseScrolled) {
+            if (viewport.hovered) {
+                cam_controller.on_event(cam, event);
+            }
+            event.handled = true;
+            return;
+        }
 
         if (!event.handled) {
             context.scenes.on_event(event);
@@ -93,12 +174,12 @@ namespace editor {
         if (event.handled) return;
 
         EventDispatcher dispatcher(event);
-        // dispatcher.dispatch<WindowResizedEvent>([&cam](const WindowResizedEvent& e) {
-            // if (e.height() > 0) {
-                // cam.set_aspect_ratio(static_cast<float>(e.width()) / static_cast<float>(e.height()));
-            // }
-            // return false;
-        // });
+        dispatcher.dispatch<WindowResizedEvent>([&cam](const WindowResizedEvent& e) {
+            if (e.height() > 0) {
+                cam.set_aspect_ratio(static_cast<float>(e.width()) / static_cast<float>(e.height()));
+            }
+            return false;
+        });
 
         dispatcher.dispatch<KeyPressedEvent>([&context](const KeyPressedEvent& e) {
             KeyModifier active_modifier = None;
@@ -114,13 +195,13 @@ namespace editor {
 
             // const auto& viewport = context.get<SceneViewport>();
             // ShortcutContext current_context = (viewport.hovered || viewport.focused)
-                                                  // ? ShortcutContext::Viewport
-                                                  // : Shortcuts::active_context();
+            // ? ShortcutContext::Viewport
+            // : Shortcuts::active_context();
 
             // auto action = Shortcuts::find_action(e.key_code(), active_modifier, current_context);
             // if (action.has_value()) {
-                // EventQueue::submit<EditorActionEvent>(action.value());
-                // return true;
+            // EventQueue::submit<EditorActionEvent>(action.value());
+            // return true;
             // }
             return false;
         });

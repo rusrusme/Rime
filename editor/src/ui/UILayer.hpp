@@ -11,6 +11,7 @@
 #include "UIComponent.hpp"
 #include "ui/layout/DockspaceLayout.hpp"
 #include "ui/layout/Titlebar.hpp"
+#include "ui/panel/ViewportPanel.hpp"
 
 namespace editor {
     using namespace engine;
@@ -26,9 +27,10 @@ namespace editor {
         void on_imgui_render(SystemContext& context, float delta_time) override;
 
     private:
-        std::array<UIComponent*, 2> components_{};
+        std::array<UIComponent*, 3> components_{};
 
         DockspaceLayout layout_;
         Titlebar titlebar_;
+        ViewportPanel viewport_;
     };
 }

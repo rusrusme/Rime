@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2026 rusrusme 
+// Copyright (c) 2026 rusrusme
 // All rights reserved.
 //
 
@@ -9,6 +9,9 @@
 #include "EditorSettings.hpp"
 #include "core/RimeApplication.hpp"
 #include "ui/UILayer.hpp"
+#include "render/Camera.hpp"
+#include "render/CameraController.hpp"
+#include "ui/panel/ViewportPanel.hpp"
 
 namespace editor {
     using namespace engine;
@@ -25,6 +28,10 @@ namespace editor {
     protected:
         void init(SystemContext& context) override {
             auto& settings = context.emplace<EditorSettings>();
+
+            context.emplace<SceneViewport>();
+            context.emplace<Camera>();
+            context.emplace<CameraController>();
         }
     };
 }
