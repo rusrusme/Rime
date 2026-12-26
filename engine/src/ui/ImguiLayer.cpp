@@ -7,6 +7,7 @@
 
 #include "ImguiSystem.hpp"
 #include "core/Window.hpp"
+#include "render/RenderContext.hpp"
 // TODO
 // #include "render/rhi/RenderContext.hpp"
 
@@ -24,8 +25,8 @@ namespace engine {
         // Only clear if explicitly requested (e.g. Editor UI root)
         // Overlays sitting on top of a 3D scene must not clear the backbuffer
         if (clear_depth_and_color_) {
-            glClearColor(0.10f, 0.10f, 0.11f, 1.0f);
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            context.render_context.bind_default_framebuffer();
+            context.render_context.clear(clear_color_.r, clear_color_.g, clear_color_.b, clear_color_.a);
         }
 
         ImguiSystem::begin_frame();

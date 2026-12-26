@@ -117,7 +117,7 @@ namespace editor {
     void Titlebar::help_menu(SystemContext& context) {
         if (ImGui::BeginMenu("Help")) {
             if (ImGui::MenuItem("Documentation")) {
-                platform::shell::open_url("https://github.com/rusrusme/BasisEngine/wiki");
+                platform::shell::open_url("https://github.com/rusrusme/Rime/wiki");
             }
             ImGui::Separator();
             if (ImGui::MenuItem("About")) {
