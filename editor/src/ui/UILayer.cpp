@@ -28,7 +28,9 @@ namespace editor {
         components_ = {
             &layout_,
             &titlebar_,
-            &viewport_
+            &viewport_,
+            &hierarchy_,
+            &inspector_
         };
 
         for (auto* component : components_) {
@@ -153,8 +155,8 @@ namespace editor {
         // toolbar_.on_render_ui(context);
         // asset_browser_panel_.on_render_ui(context);
         // console_panel_.on_render_ui(context);
-        // hierarchy_panel_.on_render_ui(context);
-        // inspector_panel_.on_render_ui(context);
+        hierarchy_.on_render_ui(context);
+        inspector_.on_render_ui(context);
 
         // history_panel_.on_render_ui(context);
     }

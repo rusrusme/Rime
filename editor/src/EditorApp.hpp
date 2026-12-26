@@ -7,6 +7,7 @@
 
 #include "CoreLayer.hpp"
 #include "EditorSettings.hpp"
+#include "command/CommandHistory.hpp"
 #include "core/RimeApplication.hpp"
 #include "ui/UILayer.hpp"
 #include "render/Camera.hpp"
@@ -29,6 +30,9 @@ namespace editor {
         void init(SystemContext& context) override {
             auto& settings = context.emplace<EditorSettings>();
 
+            context.emplace<SelectionContext>();
+            context.emplace<SceneViewport>();
+            context.emplace<CommandHistory>();
             context.emplace<SceneViewport>();
             context.emplace<Camera>();
             context.emplace<CameraController>();
