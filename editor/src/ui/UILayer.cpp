@@ -57,44 +57,45 @@ namespace editor {
         if (event.handled) return;
 
         EventDispatcher dispatcher(event);
-        dispatcher.dispatch<EditorActionEvent>([](const EditorActionEvent& action) {
+        dispatcher.dispatch<EditorActionEvent>([&](const EditorActionEvent& action) {
             switch (action.action()) {
-                // case Action::GizmoSelect :
-                //     viewport_panel_.gizmo().set_enabled(false);
-                //     return true;
-                // case Action::GizmoTranslate :
-                //     viewport_panel_.gizmo().set_operation(ImGuizmo::TRANSLATE);
-                //     return true;
-                // case Action::GizmoRotate :
-                //     viewport_panel_.gizmo().set_operation(ImGuizmo::ROTATE);
-                //     return true;
-                // case Action::GizmoScale :
-                //     viewport_panel_.gizmo().set_operation(ImGuizmo::SCALE);
-                //     return true;
-                //
-                // case Action::ToggleGrid : {
-                //     viewport.show_grid = !viewport.show_grid;
-                //     return true;
-                // }
-                // case Action::ResetLayout : {
-                //     layout_.reset_layout();
-                //     return true;
-                // }
+                case Action::GizmoSelect :
+                    viewport_.gizmo().set_enabled(false);
+                    return true;
+                case Action::GizmoTranslate :
+                    viewport_.gizmo().set_operation(ImGuizmo::TRANSLATE);
+                    return true;
+                case Action::GizmoRotate :
+                    viewport_.gizmo().set_operation(ImGuizmo::ROTATE);
+                    return true;
+                case Action::GizmoScale :
+                    viewport_.gizmo().set_operation(ImGuizmo::SCALE);
+                    return true;
+
+                case Action::ToggleGrid : {
+                    auto& viewport = context.get<SceneViewport>();
+                    viewport.show_grid = !viewport.show_grid;
+                    return true;
+                }
+                case Action::ResetLayout : {
+                    layout_.reset_layout();
+                    return true;
+                }
                 // case Action::ToggleDebug :
                 //     debug_panel_.toggle_visible();
                 //     return true;
                 // case Action::ToggleConsole :
                 //     console_panel_.toggle_visible();
                 //     return true;
-                // case Action::ToggleInspector :
-                //     inspector_panel_.toggle_visible();
-                //     return true;
-                // case Action::ToggleHierarchy :
-                //     hierarchy_panel_.toggle_visible();
-                //     return true;
-                // case Action::ToggleViewport :
-                //     viewport_panel_.toggle_visible();
-                //     return true;
+                case Action::ToggleInspector :
+                    inspector_.toggle_visible();
+                    return true;
+                case Action::ToggleHierarchy :
+                    hierarchy_.toggle_visible();
+                    return true;
+                case Action::ToggleViewport :
+                    viewport_.toggle_visible();
+                    return true;
                 // case Action::ToggleAssetBrowser :
                 //     asset_browser_panel_.toggle_visible();
                 //     return true;
@@ -104,31 +105,31 @@ namespace editor {
                 // case Action::ToggleSettings :
                 //     settings_window_.toggle_visible();
                 //     return true;
-                // case Action::CreateEntity : {
-                //     hierarchy_panel_.create_entity();
-                //     return true;
-                // }
-                // case Action::DeleteEntity : {
-                //     hierarchy_panel_.delete_entity(context);
-                //     return true;
-                // }
-                // case Action::RenameEntity : {
-                //     hierarchy_panel_.rename_entity(context);
-                //     return true;
-                // }
-                // case Action::DuplicateEntity : {
-                //     hierarchy_panel_.duplicate_entity(context);
-                //     return true;
-                // }
-                // case Action::DeselectEntity : {
-                //     if (viewport_panel_.gizmo().is_using()) {
-                //         viewport_panel_.gizmo().cancel_drag(context);
-                //     }
-                //     else {
-                //         context.get<SelectionContext>().clear();
-                //     }
-                //     return true;
-                // }
+                case Action::CreateEntity : {
+                    hierarchy_.create_entity();
+                    return true;
+                }
+                case Action::DeleteEntity : {
+                    hierarchy_.delete_entity(context);
+                    return true;
+                }
+                case Action::RenameEntity : {
+                    hierarchy_.rename_entity(context);
+                    return true;
+                }
+                case Action::DuplicateEntity : {
+                    hierarchy_.duplicate_entity(context);
+                    return true;
+                }
+                case Action::DeselectEntity : {
+                    if (viewport_.gizmo().is_using()) {
+                        viewport_.gizmo().cancel_drag(context);
+                    }
+                    else {
+                        context.get<SelectionContext>().clear();
+                    }
+                    return true;
+                }
                 case Action::Exit :
                     RimeApplication::get().close();
                     return true;

@@ -157,31 +157,27 @@ namespace editor {
 
         auto& cam = context.get<Camera>();
         auto& cam_controller = context.get<CameraController>();
-
-        const auto& viewport = context.get<SceneViewport>();
-        if (event.event_type() == engine::EventType::MouseScrolled) {
-            if (viewport.hovered) {
-                cam_controller.on_event(cam, event);
-            }
-            event.handled = true;
-            return;
-        }
-
-        if (!event.handled) {
-            context.scenes.on_event(event);
-        }
-
-        if (event.handled) return;
+        auto& viewport = context.get<SceneViewport>();
 
         EventDispatcher dispatcher(event);
-        dispatcher.dispatch<WindowResizedEvent>([&cam](const WindowResizedEvent& e) {
+        dispatcher.dispatch<MouseScrolledEvent>([&](const MouseScrolledEvent& e) {
+            if (!viewport.hovered) return false;
+            cam_controller.on_event(cam, event);
+            return true;
+        });
+
+        if (event.handled) return;
+        context.scenes.on_event(event);
+        if (event.handled) return;
+
+        dispatcher.dispatch<WindowResizedEvent>([&](const WindowResizedEvent& e) {
             if (e.height() > 0) {
                 cam.set_aspect_ratio(static_cast<float>(e.width()) / static_cast<float>(e.height()));
             }
             return false;
         });
 
-        dispatcher.dispatch<KeyPressedEvent>([&context](const KeyPressedEvent& e) {
+        dispatcher.dispatch<KeyPressedEvent>([&](const KeyPressedEvent& e) {
             KeyModifier active_modifier = None;
             if (Input::key_pressed(Key::LEFT_CONTROL) || Input::key_pressed(Key::RIGHT_CONTROL)) {
                 active_modifier |= Ctrl;
@@ -193,16 +189,15 @@ namespace editor {
                 active_modifier |= Alt;
             }
 
-            // const auto& viewport = context.get<SceneViewport>();
-            // ShortcutContext current_context = (viewport.hovered || viewport.focused)
-            // ? ShortcutContext::Viewport
-            // : Shortcuts::active_context();
+            ShortcutContext current_context = viewport.hovered || viewport.focused
+                                                  ? ShortcutContext::Viewport
+                                                  : Shortcuts::active_context();
 
-            // auto action = Shortcuts::find_action(e.key_code(), active_modifier, current_context);
-            // if (action.has_value()) {
-            // EventQueue::submit<EditorActionEvent>(action.value());
-            // return true;
-            // }
+            auto action = Shortcuts::find_action(e.key_code(), active_modifier, current_context);
+            if (action.has_value()) {
+                EventQueue::submit<EditorActionEvent>(action.value());
+                return true;
+            }
             return false;
         });
     }
