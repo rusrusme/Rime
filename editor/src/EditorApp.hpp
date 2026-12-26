@@ -28,8 +28,7 @@ namespace editor {
 
     protected:
         void init(SystemContext& context) override {
-            auto& settings = context.emplace<EditorSettings>();
-
+            context.emplace<EditorSettings>();
             context.emplace<SelectionContext>();
             context.emplace<SceneViewport>();
             context.emplace<CommandHistory>();
