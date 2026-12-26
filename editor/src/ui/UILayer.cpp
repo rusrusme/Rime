@@ -147,7 +147,6 @@ namespace editor {
 
         layout_.on_render_ui(context);
         titlebar_.on_render_ui(context);
-        viewport_.on_render_ui(context);
 
         // debug_panel_.on_render_ui(context);
         // settings_window_.on_render_ui(context);
@@ -157,6 +156,8 @@ namespace editor {
         // console_panel_.on_render_ui(context);
         hierarchy_.on_render_ui(context);
         inspector_.on_render_ui(context);
+
+        viewport_.on_render_ui(context);
 
         // history_panel_.on_render_ui(context);
     }

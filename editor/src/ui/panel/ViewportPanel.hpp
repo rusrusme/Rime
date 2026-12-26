@@ -9,7 +9,7 @@
 
 #include "render/Framebuffer.hpp"
 #include "ui/UIComponent.hpp"
-// #include "ui/overlay/GizmoOverlay.hpp"
+#include "ui/overlay/GizmoOverlay.hpp"
 
 namespace editor {
     using namespace engine;
@@ -34,9 +34,9 @@ namespace editor {
 
         [[nodiscard]] ShortcutContext shortcut_context() const override { return ShortcutContext::Viewport; }
 
-        // [[nodiscard]] GizmoOverlay& gizmo() { return gizmo_; }
+        [[nodiscard]] GizmoOverlay& gizmo() { return gizmo_; }
 
     private:
-        // GizmoOverlay gizmo_;
+        GizmoOverlay gizmo_;
     };
 }

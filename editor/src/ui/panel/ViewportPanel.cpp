@@ -61,7 +61,7 @@ namespace editor {
         }
         viewport.hovered = ImGui::IsItemHovered();
 
-        // gizmo_.on_render_overlay(context);
+        gizmo_.on_render_overlay(context);
 
         ImGui::End();
         ImGui::PopStyleVar();
