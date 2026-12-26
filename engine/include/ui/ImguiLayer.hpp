@@ -25,7 +25,7 @@ namespace engine {
         void on_detach(SystemContext& context) override;
 
         void on_update(SystemContext& context, float delta_time) override {}
-        void on_render(SystemContext& context, float delta_time) override;
+        void on_render(SystemContext& context, float delta_time) final;
         void on_event(SystemContext& context, Event& event) override;
 
         void set_clear_backbuffer(bool enable) { clear_depth_and_color_ = enable; }

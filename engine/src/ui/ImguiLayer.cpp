@@ -12,7 +12,7 @@
 
 namespace engine {
     void ImguiLayer::on_attach(SystemContext& context) {
-        ImguiSystem::on_attach(context.window.native());
+        ImguiSystem::on_attach(context);
         s_font = static_cast<ImFont*>(ImguiSystem::s_font);
     }
 

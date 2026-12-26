@@ -10,7 +10,7 @@
 #include "asset/MetafileHandler.hpp"
 #include "core/Log.hpp"
 #include "render/Mesh.hpp"
-#include "../render/MeshLoader.hpp"
+#include "render/MeshLoader.hpp"
 #include "render/Texture.hpp"
 #include "render/ShaderLibrary.hpp"
 

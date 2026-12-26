@@ -18,7 +18,9 @@
 #include "input/KeyCodes.hpp"
 
 namespace engine {
-    void ImguiSystem::on_attach(void* window, const char* glsl_version) {
+    void ImguiSystem::on_attach(SystemContext& context, const char* glsl_version) {
+        void* window = context.window.native();
+
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
 
@@ -32,12 +34,14 @@ namespace engine {
 
         const float dpiScale = RimeApplication::get().window().monitor_dpi_scale();
 
-        s_font = io.Fonts->AddFontFromFileTTF(
-            "assets/fonts/Inter-VariableFont.ttf",
-            16.0f * dpiScale,
-            &config
-        );
-
+        if (const auto font_path = context.assets.resolve_path("engine://fonts/Inter-VariableFont.ttf");
+            !font_path.empty() && std::filesystem::exists(font_path)) {
+            s_font = io.Fonts->AddFontFromFileTTF(
+                font_path.string().c_str(),
+                16.0f * dpiScale,
+                &config
+            );
+        }
         ImGui::GetStyle().ScaleAllSizes(dpiScale);
 
         // -----------------------------------------
@@ -144,55 +148,21 @@ namespace engine {
     }
 
     void ImguiSystem::on_detach() {
-        #ifdef ENABLE_IMGUI
-
-        #if defined(RENDER_API_OPENGL)
         ImGui_ImplOpenGL3_Shutdown();
-        #elif defined(RENDER_API_VULKAN)
-        // ImGui_ImplVulkan_Shutdown();
-        #endif
-
-        #if defined(WINDOW_BACKEND_GLFW)
-        ui::shutdown_platform_backend(GraphicsFramework::GLFW);
-        #elif defined(WINDOW_BACKEND_SDL)
-        ui::shutdown_platform_backend(GraphicsFramework::SDL);
-        #endif
-
+        ui::shutdown_platform_backend();
         ImGui::DestroyContext();
-
-        #endif
     }
 
     void ImguiSystem::begin_frame() {
-        #ifdef ENABLE_IMGUI
-
-        #if defined(RENDER_API_OPENGL)
         ImGui_ImplOpenGL3_NewFrame();
-        #elif defined(RENDER_API_VULKAN)
-        // Imgui_ImplVulkan_NewFrame()...
-        #endif
-
-        #if defined(WINDOW_BACKEND_GLFW)
-        ui::new_frame_platform_backend(GraphicsFramework::GLFW);
-        #elif defined(WINDOW_BACKEND_SDL)
-        ui::new_frame_platform_backend(GraphicsFramework::SDL);
-        #endif
-
+        ui::new_frame_platform_backend();
         ImGui::NewFrame();
-
-        #endif
     }
 
     void ImguiSystem::end_frame() {
-        #ifdef ENABLE_IMGUI
-
         ImGui::Render();
 
-        #if defined(RENDER_API_OPENGL)
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-        #elif defined(RENDER_API_VULKAN)
-        // ...
-        #endif
 
         const ImGuiIO& io = ImGui::GetIO();
         if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
@@ -201,13 +171,9 @@ namespace engine {
             ImGui::RenderPlatformWindowsDefault();
             window::make_context_current(current_context);
         }
-
-        #endif
     }
 
     void ImguiSystem::on_event(SystemContext& context, Event& event) {
-        #ifdef ENABLE_IMGUI
-
         ImGuiIO& io = ImGui::GetIO();
         EventDispatcher dispatcher(event);
 
@@ -241,7 +207,5 @@ namespace engine {
         dispatcher.dispatch<KeyReleasedEvent>([&io](const KeyReleasedEvent&) {
             return io.WantTextInput;
         });
-
-        #endif
     }
 }

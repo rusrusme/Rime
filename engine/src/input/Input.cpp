@@ -11,17 +11,13 @@
 namespace engine {
     bool Input::mouse_captured() {
         // TODO
-        // #ifdef ENABLE_IMGUI
         // return ImGui::GetIO().WantCaptureMouse;
-        // #endif
         return false;
     }
 
     bool Input::keyboard_captured() {
         // TODO
-        // #ifdef ENABLE_IMGUI
         // return ImGui::GetIO().WantTextInput;
-        // #endif
         return false;
     }
 

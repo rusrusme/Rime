@@ -3,9 +3,9 @@
 // All rights reserved.
 //
 
-#include "Editor.hpp"
+#include "EditorApp.hpp"
 
 int main() {
-    editor::Editor instance;
+    editor::EditorApp instance;
     return instance.run();
 }

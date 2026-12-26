@@ -11,7 +11,7 @@
 namespace engine {
     class ImguiSystem {
     public:
-        static void on_attach(void* window, const char* glsl_version = "#version 450");
+        static void on_attach(SystemContext& context, const char* glsl_version = "#version 450");
         static void on_detach();
 
         static void begin_frame();
