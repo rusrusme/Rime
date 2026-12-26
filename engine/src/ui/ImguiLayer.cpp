@@ -24,9 +24,8 @@ namespace engine {
         // Only clear if explicitly requested (e.g. Editor UI root)
         // Overlays sitting on top of a 3D scene must not clear the backbuffer
         if (clear_depth_and_color_) {
-            // auto& cb = context.render_context.active_command_buffer();
-            // cb.begin_render_pass(context.render_context.swapchain().backbuffer(), clear_color_);
-            // cb.end_render_pass();
+            glClearColor(0.10f, 0.10f, 0.11f, 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         }
 
         ImguiSystem::begin_frame();

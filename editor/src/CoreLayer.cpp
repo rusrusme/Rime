@@ -5,19 +5,124 @@
 
 #include "CoreLayer.hpp"
 
+#include "Config.hpp"
+#include "EditorSettings.hpp"
+#include "core/Instrumentor.hpp"
+#include "core/SystemContext.hpp"
+#include "event/EditorEvents.hpp"
+#include "event/EventQueue.hpp"
+#include "event/KeyEvents.hpp"
+#include "event/Shortcuts.hpp"
+#include "event/WindowEvents.hpp"
+#include "input/Input.hpp"
+#include "scene/SceneManager.hpp"
+
 namespace editor {
     void CoreLayer::on_attach(SystemContext& context) {
+        context.scenes.create();
+        config::load();
+        context.get<EditorSettings>().load_all();
+
+        // Keybindings
+        Shortcuts::bind(Action::NewScene, "Ctrl+N", Key::N, Ctrl);
+        Shortcuts::bind(Action::OpenScene, "Ctrl+O", Key::O, Ctrl);
+        Shortcuts::bind(Action::SaveScene, "Ctrl+S", Key::S, Ctrl);
+        Shortcuts::bind(Action::SaveSceneAs,
+                        "Ctrl+Shift+S",
+                        Key::S, Ctrl | Shift);
+        Shortcuts::bind(Action::Undo, "Ctrl+Z", Key::Z, Ctrl);
+        Shortcuts::bind(Action::Redo, "Ctrl+Y", Key::Y, Ctrl);
+        Shortcuts::bind(Action::Copy, "Ctrl+C", Key::C, Ctrl);
+        Shortcuts::bind(Action::Paste, "Ctrl+V", Key::V, Ctrl);
+        Shortcuts::bind(Action::DuplicateEntity, "Ctrl+D",
+                        Key::D, Ctrl, ShortcutContext::Hierarchy);
+        Shortcuts::bind(Action::DeleteEntity, "Delete",
+                        Key::DELETE, None, ShortcutContext::Hierarchy);
+        Shortcuts::bind(Action::RenameEntity, "F2",
+                        Key::F2, None, ShortcutContext::Hierarchy);
+        Shortcuts::bind(Action::DeselectEntity, "Escape",
+                        Key::ESCAPE, None, ShortcutContext::Hierarchy);
+        Shortcuts::bind(Action::DeselectEntity, "Escape",
+                        Key::ESCAPE, None, ShortcutContext::Viewport);
+        Shortcuts::bind(Action::TogglePlay, "Space", Key::SPACE);
+        Shortcuts::bind(Action::StopPlay, "Shift+Space", Key::SPACE, Shift);
+        Shortcuts::bind(Action::GizmoSelect, "Q", Key::Q, None, ShortcutContext::Viewport);
+        Shortcuts::bind(Action::GizmoTranslate, "W", Key::W, None, ShortcutContext::Viewport);
+        Shortcuts::bind(Action::GizmoRotate, "E", Key::E, None, ShortcutContext::Viewport);
+        Shortcuts::bind(Action::GizmoScale, "R", Key::R, None, ShortcutContext::Viewport);
+        Shortcuts::bind(Action::ToggleHierarchy, "Alt+1", Key::NUM_1, Alt);
+        Shortcuts::bind(Action::ToggleInspector, "Alt+2", Key::NUM_2, Alt);
+        Shortcuts::bind(Action::ToggleViewport, "Alt+3", Key::NUM_3, Alt);
+        Shortcuts::bind(Action::ToggleAssetBrowser, "Alt+4", Key::NUM_4, Alt);
+        Shortcuts::bind(Action::ToggleConsole, "Alt+6", Key::NUM_6, Alt);
+        Shortcuts::bind(Action::ToggleConsole, // Alternative binding
+                        "Ctrl+Shift+`",
+                        Key::GRAVE_ACCENT, Ctrl | Shift);
+        Shortcuts::bind(Action::ToggleHistory, "Alt+7", Key::NUM_7, Alt);
+        Shortcuts::bind(Action::ToggleSettings, "Ctrl+,", Key::COMMA, Ctrl);
+        Shortcuts::bind(Action::ToggleDebug, "F3", Key::F3);
+        Shortcuts::bind(Action::ToggleGrid, "G", Key::G, None, ShortcutContext::Viewport);
     }
 
     void CoreLayer::on_detach(SystemContext& context) {
+        context.get<EditorSettings>().save_all();
+        config::save();
     }
 
     void CoreLayer::on_update(SystemContext& context, float dt) {
+        PROFILE_FUNCTION();
+
+        auto scene = context.scenes.active_scene();
+        if (!scene) return;
+
+        context.scenes.on_update(dt);
     }
 
     void CoreLayer::on_render(SystemContext& context, float dt) {
+        PROFILE_FUNCTION();
+
     }
 
     void CoreLayer::on_event(SystemContext& context, Event& event) {
+        PROFILE_FUNCTION();
+
+        if (!event.handled) {
+            context.scenes.on_event(event);
+        }
+
+        if (event.handled) return;
+
+        EventDispatcher dispatcher(event);
+        // dispatcher.dispatch<WindowResizedEvent>([&cam](const WindowResizedEvent& e) {
+            // if (e.height() > 0) {
+                // cam.set_aspect_ratio(static_cast<float>(e.width()) / static_cast<float>(e.height()));
+            // }
+            // return false;
+        // });
+
+        dispatcher.dispatch<KeyPressedEvent>([&context](const KeyPressedEvent& e) {
+            KeyModifier active_modifier = None;
+            if (Input::key_pressed(Key::LEFT_CONTROL) || Input::key_pressed(Key::RIGHT_CONTROL)) {
+                active_modifier |= Ctrl;
+            }
+            if (Input::key_pressed(Key::LEFT_SHIFT) || Input::key_pressed(Key::RIGHT_SHIFT)) {
+                active_modifier |= Shift;
+            }
+            if (Input::key_pressed(Key::LEFT_ALT) || Input::key_pressed(Key::RIGHT_ALT)) {
+                active_modifier |= Alt;
+            }
+
+            // const auto& viewport = context.get<SceneViewport>();
+            // ShortcutContext current_context = (viewport.hovered || viewport.focused)
+                                                  // ? ShortcutContext::Viewport
+                                                  // : Shortcuts::active_context();
+
+            // auto action = Shortcuts::find_action(e.key_code(), active_modifier, current_context);
+            // if (action.has_value()) {
+                // EventQueue::submit<EditorActionEvent>(action.value());
+                // return true;
+            // }
+            return false;
+        });
     }
 }

@@ -26,7 +26,8 @@ namespace editor {
         style.HatchedAxisLineThickness = 0.0f;
 
         components_ = {
-            &layout_
+            &layout_,
+            &titlebar_
         };
 
         for (auto* component : components_) {
@@ -142,11 +143,11 @@ namespace editor {
         }
 
         layout_.on_render_ui(context);
+        titlebar_.on_render_ui(context);
 
         // debug_panel_.on_render_ui(context);
         // settings_window_.on_render_ui(context);
 
-        // titlebar_.on_render_ui(context);
         // toolbar_.on_render_ui(context);
         // asset_browser_panel_.on_render_ui(context);
         // console_panel_.on_render_ui(context);

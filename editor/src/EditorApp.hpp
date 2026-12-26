@@ -6,6 +6,7 @@
 #pragma once
 
 #include "CoreLayer.hpp"
+#include "EditorSettings.hpp"
 #include "core/RimeApplication.hpp"
 #include "ui/UILayer.hpp"
 
@@ -23,6 +24,7 @@ namespace editor {
 
     protected:
         void init(SystemContext& context) override {
+            auto& settings = context.emplace<EditorSettings>();
         }
     };
 }
