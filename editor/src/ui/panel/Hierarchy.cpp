@@ -206,7 +206,6 @@ namespace editor {
                 if (menu_item_with_icon(filename.c_str(), EntityType::Mesh3D)) {
                     auto entity = scene->create_entity(meta.filepath.stem().string());
                     entity.add_component<MeshComponent>(handle);
-                    entity.add_component<MaterialComponent>(glm::vec4{1.0f, 1.0f, 1.0f, 1.0f});
                     record_entity_creation(entity, context);
                 }
                 ImGui::PopID();
