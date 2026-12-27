@@ -5,8 +5,6 @@
 
 #pragma once
 
-#pragma once
-
 #include <cstdint>
 #include <glm/glm.hpp>
 
@@ -14,12 +12,15 @@ namespace engine {
     constexpr uint32_t CAMERA_UBO_BINDING   = 0;
     constexpr uint32_t FRAME_UBO_BINDING    = 1;
     constexpr uint32_t MATERIAL_UBO_BINDING = 2;
+    constexpr uint32_t LIGHT_UBO_BINDING    = 3;
 
     constexpr uint32_t MATERIAL_SLOT_ALBEDO             = 0;
     constexpr uint32_t MATERIAL_SLOT_NORMAL             = 1;
     constexpr uint32_t MATERIAL_SLOT_METALLIC_ROUGHNESS = 2;
     constexpr uint32_t MATERIAL_SLOT_AO                 = 3;
     constexpr uint32_t MATERIAL_SLOT_EMISSIVE           = 4;
+
+    constexpr uint32_t MAX_POINT_LIGHTS = 16;
 
     struct alignas(16) CameraUniformData {
         glm::mat4 view{1.0f};
@@ -48,4 +49,30 @@ namespace engine {
     };
 
     static_assert(sizeof(MaterialUniformData) == 64, "MaterialUniformData must match std140 64-byte layout");
+
+    struct alignas(16) DirectionalLightGPU {
+        glm::vec4 direction_intensity{0.4f, 0.8f, 0.6f, 2.5f}; // xyz = dir toward light, w = intensity
+        glm::vec4 color_pad{1.0f, 1.0f, 1.0f, 0.0f};           // rgb = linear color
+    };
+
+    static_assert(sizeof(DirectionalLightGPU) == 32, "DirectionalLightGPU must match std140 32-byte layout");
+
+    struct alignas(16) PointLightGPU {
+        glm::vec4 position_radius{0.0f, 0.0f, 0.0f, 10.0f}; // xyz = world position, w = radius
+        glm::vec4 color_intensity{1.0f, 1.0f, 1.0f, 1.0f};  // rgb = linear color, w = intensity
+    };
+
+    static_assert(sizeof(PointLightGPU) == 32, "PointLightGPU must match std140 32-byte layout");
+
+    struct alignas(16) LightUniformData {
+        DirectionalLightGPU directional{};
+        glm::vec4 ambient_color_intensity{1.0f, 1.0f, 1.0f, 0.12f}; // rgb = color, w = intensity
+        uint32_t point_light_count{0};
+        uint32_t _pad0{0};
+        uint32_t _pad1{0};
+        uint32_t _pad2{0};
+        PointLightGPU point_lights[MAX_POINT_LIGHTS]{};
+    };
+
+    static_assert(sizeof(LightUniformData) == 576, "LightUniformData must match std140 576-byte layout");
 }

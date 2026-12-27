@@ -5,12 +5,14 @@
 
 #pragma once
 
+#include <cstdint>
 #include <deque>
 #include <memory>
 #include <vector>
 #include <glm/glm.hpp>
 
 #include "render/Buffer.hpp"
+#include "render/Frustum.hpp"
 #include "render/Material.hpp"
 #include "render/RenderObject.hpp"
 #include "render/ShaderData.hpp"
@@ -27,6 +29,38 @@ namespace engine {
     class Texture2D;
     struct SystemContext;
 
+    struct DirectionalLight {
+        glm::vec3 direction{0.4f, 0.8f, 0.6f}; // Direction toward the light source
+        glm::vec3 color{1.0f, 1.0f, 1.0f};
+        float intensity{2.5f};
+    };
+
+    struct PointLight {
+        glm::vec3 position{0.0f};
+        glm::vec3 color{1.0f, 1.0f, 1.0f};
+        float intensity{1.0f};
+        float radius{10.0f};
+    };
+
+    struct SceneRenderSettings {
+        glm::vec4 clear_color{0.1f, 0.1f, 0.12f, 1.0f};
+        bool frustum_culling{true};
+        bool wireframe{false};
+    };
+
+    struct RenderStats {
+        uint32_t submitted_objects{0};
+        uint32_t submitted_submeshes{0};
+        uint32_t culled_submeshes{0};
+        uint32_t opaque_draws{0};
+        uint32_t transparent_draws{0};
+        uint32_t draw_calls{0};
+        uint32_t triangle_count{0};
+        uint32_t material_binds{0};
+        uint32_t mesh_binds{0};
+        uint32_t point_light_count{0};
+    };
+
     class SceneRenderer {
     public:
         SceneRenderer() = default;
@@ -40,15 +74,26 @@ namespace engine {
         void init(RenderContext& render_context, ShaderLibrary& shader_library);
         void shutdown();
 
+        void set_settings(const SceneRenderSettings& settings) noexcept { settings_ = settings; }
+        [[nodiscard]] const SceneRenderSettings& settings() const noexcept { return settings_; }
+        [[nodiscard]] const RenderStats& stats() const noexcept { return stats_; }
+
         void begin_scene(const CameraUniformData& camera_data, const FrameUniformData& frame_data);
         void end_scene(Framebuffer* target_framebuffer = nullptr,
                        uint32_t default_fb_width       = 0,
                        uint32_t default_fb_height      = 0);
 
+        // Lighting submission (valid between begin_scene and end_scene)
+        void set_directional_light(const DirectionalLight& light);
+        void set_ambient_light(const glm::vec3& color, float intensity);
+        void submit_point_light(const PointLight& light);
+
+        // Geometry submission
         void submit(const RenderObject& object);
         void submit(const Mesh* mesh, const glm::mat4& transform, const Material* material_override = nullptr);
         void submit(const Mesh* mesh, const glm::mat4& transform, Material material_override);
 
+        // ECS convenience adapter (delegates to begin_scene / submit / end_scene)
         void render_scene(const std::shared_ptr<Scene>& scene,
                           SystemContext& context,
                           float delta_time,
@@ -59,8 +104,18 @@ namespace engine {
         [[nodiscard]] const Texture2D& flat_normal_texture() const noexcept { return *flat_normal_texture_; }
 
     private:
-        void execute_opaque_pass();
+        struct DrawCommand {
+            const Mesh* mesh{nullptr};
+            const Material* material{nullptr};
+            uint32_t transform_index{0};
+            uint32_t submesh_index{0};
+            float distance_sq{0.0f};
+        };
+
+        void upload_lights();
+        void execute_pass(std::vector<DrawCommand>& queue, const RenderState& state, std::string_view debug_label);
         void bind_material(const Material& material);
+        void bind_mesh(const Mesh& mesh);
 
         RenderContext* render_context_{nullptr};
         ShaderLibrary* shader_library_{nullptr};
@@ -68,15 +123,27 @@ namespace engine {
         std::unique_ptr<Buffer> camera_ubo_;
         std::unique_ptr<Buffer> frame_ubo_;
         std::unique_ptr<Buffer> material_ubo_;
+        std::unique_ptr<Buffer> light_ubo_;
         std::unique_ptr<VertexArray> mesh_vao_;
         std::shared_ptr<Shader> mesh_shader_;
 
         std::unique_ptr<Texture2D> white_texture_;
         std::unique_ptr<Texture2D> flat_normal_texture_;
 
-        std::vector<RenderObject> opaque_queue_;
-        std::deque<Material> transient_materials_; // Pointer-stable storage for per-frame overrides
+        SceneRenderSettings settings_{};
+        RenderStats stats_{};
+
+        Frustum frustum_{};
+        glm::vec3 camera_position_{0.0f};
+        LightUniformData light_data_{};
+
+        std::vector<glm::mat4> transforms_;
+        std::vector<DrawCommand> opaque_queue_;
+        std::vector<DrawCommand> transparent_queue_;
+        std::deque<Material> transient_materials_;
+
         const Material* last_bound_material_{nullptr};
+        const Mesh* last_bound_mesh_{nullptr};
         float total_time_{0.0f};
     };
 }

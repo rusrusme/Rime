@@ -30,6 +30,7 @@ void main() {
 
 #frag
 #include "common/material.glsl"
+#include "common/lighting.glsl"
 
 const float PI = 3.14159265359;
 
@@ -37,12 +38,6 @@ in vec3 v_WorldPos;
 in vec3 v_Normal;
 in vec2 v_UV;
 in vec4 v_Tangent;
-
-// Simple directional light (can later be moved to a Light UBO in common/)
-uniform vec3  u_LightDir = normalize(vec3(0.4, 0.8, 0.6));
-uniform vec3  u_LightColor = vec3(1.0);
-uniform float u_LightIntensity = 2.5;
-uniform float u_AmbientStrength = 0.12;
 
 out vec4 o_Color;
 
@@ -91,44 +86,69 @@ vec3 fresnel_schlick(float cos_theta, vec3 f0) {
     return f0 + (1.0 - f0) * pow(clamp(1.0 - cos_theta, 0.0, 1.0), 5.0);
 }
 
-void main() {
-    // Albedo (albedo_map is loaded as SRGBA8, so hardware decodes it to linear)
-    vec4 base_color = u_BaseColor * texture(u_AlbedoMap, v_UV);
-    if (base_color.a < u_AlphaCutoff) {
-        discard;
+vec3 evaluate_pbr(vec3 N, vec3 V, vec3 L, vec3 albedo, float metallic, float roughness, vec3 f0) {
+    float ndotl = max(dot(N, L), 0.0);
+    if (ndotl <= 0.0) {
+        return vec3(0.0);
     }
 
-    // glTF packs roughness in G and metallic in B (fallback white_texture_ yields 1.0)
-    vec4 mr = texture(u_MetallicRoughnessMap, v_UV);
-    float roughness = clamp(u_RoughnessFactor * mr.g, 0.04, 1.0);
-    float metallic  = clamp(u_MetallicFactor * mr.b, 0.0, 1.0);
-
-    float ao = mix(1.0, texture(u_AOMap, v_UV).r, u_AOStrength);
-    vec3 emissive = texture(u_EmissiveMap, v_UV).rgb * u_EmissiveFactor.rgb;
-
-    vec3 N = compute_normal();
-    vec3 V = camera_view_dir(v_WorldPos);
-    vec3 L = normalize(u_LightDir);
     vec3 H = normalize(V + L);
-
-    float ndotl = max(dot(N, L), 0.0);
     float ndotv = max(dot(N, V), 1e-4);
     float ndoth = max(dot(N, H), 0.0);
     float hdotv = max(dot(H, V), 0.0);
 
-    vec3 f0 = mix(vec3(0.04), base_color.rgb, metallic);
     vec3 F  = fresnel_schlick(hdotv, f0);
     float D = distribution_ggx(ndoth, roughness);
     float G = geometry_smith(ndotv, ndotl, roughness);
 
     vec3 specular = (D * G * F) / max(4.0 * ndotv * ndotl, 1e-4);
     vec3 kD = (vec3(1.0) - F) * (1.0 - metallic);
-    vec3 diffuse = kD * base_color.rgb / PI;
+    vec3 diffuse = kD * albedo / PI;
 
-    vec3 radiance = u_LightColor * u_LightIntensity;
-    vec3 direct = (diffuse + specular) * radiance * ndotl;
-    vec3 ambient = base_color.rgb * u_AmbientStrength * ao;
+    return (diffuse + specular) * ndotl;
+}
 
-    vec3 color = ambient + direct + emissive;
-    o_Color = vec4(color, base_color.a);
+void main() {
+    vec4 base_color = u_BaseColor * texture(u_AlbedoMap, v_UV);
+    if (base_color.a < u_AlphaCutoff) {
+        discard;
+    }
+
+    vec4 mr = texture(u_MetallicRoughnessMap, v_UV);
+    float roughness = clamp(u_RoughnessFactor * mr.g, 0.04, 1.0);
+    float metallic  = clamp(u_MetallicFactor * mr.b, 0.0, 1.0);
+
+    float ao      = mix(1.0, texture(u_AOMap, v_UV).r, u_AOStrength);
+    vec3 emissive = texture(u_EmissiveMap, v_UV).rgb * u_EmissiveFactor.rgb;
+
+    vec3 N  = compute_normal();
+    vec3 V  = camera_view_dir(v_WorldPos);
+    vec3 f0 = mix(vec3(0.04), base_color.rgb, metallic);
+
+    // Directional light
+    vec3 dir_L        = normalize(u_DirectionalLight.direction_intensity.xyz);
+    vec3 dir_radiance = u_DirectionalLight.color_pad.rgb * u_DirectionalLight.direction_intensity.w;
+    vec3 direct       = evaluate_pbr(N, V, dir_L, base_color.rgb, metallic, roughness, f0) * dir_radiance;
+
+    // Point lights (smooth windowed inverse-square attenuation)
+    uint count = min(u_PointLightCount, MAX_POINT_LIGHTS);
+    for (uint i = 0u; i < count; ++i) {
+        vec3 to_light = u_PointLights[i].position_radius.xyz - v_WorldPos;
+        float dist    = length(to_light);
+        float radius  = max(u_PointLights[i].position_radius.w, 1e-4);
+
+        if (dist < radius) {
+            vec3 L            = to_light / max(dist, 1e-4);
+            float ratio       = dist / radius;
+            float falloff     = clamp(1.0 - ratio * ratio * ratio * ratio, 0.0, 1.0);
+            float attenuation = (falloff * falloff) / (dist * dist + 1.0);
+            vec3 radiance     = u_PointLights[i].color_intensity.rgb * u_PointLights[i].color_intensity.w * attenuation;
+
+            direct += evaluate_pbr(N, V, L, base_color.rgb, metallic, roughness, f0) * radiance;
+        }
+    }
+
+    vec3 ambient = base_color.rgb * u_Ambient.rgb * u_Ambient.w * ao;
+    vec3 color   = ambient + direct + emissive;
+    o_Color      = vec4(color, base_color.a);
 }
