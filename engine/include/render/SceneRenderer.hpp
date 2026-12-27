@@ -5,11 +5,13 @@
 
 #pragma once
 
+#include <deque>
 #include <memory>
 #include <vector>
 #include <glm/glm.hpp>
 
 #include "render/Buffer.hpp"
+#include "render/Material.hpp"
 #include "render/RenderObject.hpp"
 #include "render/ShaderData.hpp"
 #include "render/VertexArray.hpp"
@@ -23,7 +25,6 @@ namespace engine {
     class Shader;
     class ShaderLibrary;
     class Texture2D;
-    struct Material;
     struct SystemContext;
 
     class SceneRenderer {
@@ -45,15 +46,8 @@ namespace engine {
                        uint32_t default_fb_height      = 0);
 
         void submit(const RenderObject& object);
-        void submit(const Mesh* mesh, const glm::mat4& transform);
-        void submit(const Mesh* mesh,
-                    const glm::mat4& transform,
-                    const Texture2D* albedo_texture,
-                    const Texture2D* normal_texture             = nullptr,
-                    const Texture2D* metallic_roughness_texture = nullptr,
-                    const glm::vec4& albedo_color               = glm::vec4(1.0f),
-                    float metallic                              = 0.0f,
-                    float roughness                             = 1.0f);
+        void submit(const Mesh* mesh, const glm::mat4& transform, const Material* material_override = nullptr);
+        void submit(const Mesh* mesh, const glm::mat4& transform, Material material_override);
 
         void render_scene(const std::shared_ptr<Scene>& scene,
                           SystemContext& context,
@@ -61,25 +55,28 @@ namespace engine {
                           const Camera* override_camera   = nullptr,
                           Framebuffer* target_framebuffer = nullptr);
 
+        [[nodiscard]] const Texture2D& white_texture() const noexcept { return *white_texture_; }
+        [[nodiscard]] const Texture2D& flat_normal_texture() const noexcept { return *flat_normal_texture_; }
+
     private:
         void execute_opaque_pass();
-        void bind_material(const Shader& shader,
-                           const glm::vec4& base_color,
-                           float metallic,
-                           float roughness,
-                           const Texture2D* albedo_map,
-                           const Texture2D* normal_map,
-                           const Texture2D* metallic_roughness_map) const;
+        void bind_material(const Material& material);
 
         RenderContext* render_context_{nullptr};
         ShaderLibrary* shader_library_{nullptr};
 
         std::unique_ptr<Buffer> camera_ubo_;
         std::unique_ptr<Buffer> frame_ubo_;
+        std::unique_ptr<Buffer> material_ubo_;
         std::unique_ptr<VertexArray> mesh_vao_;
         std::shared_ptr<Shader> mesh_shader_;
 
+        std::unique_ptr<Texture2D> white_texture_;
+        std::unique_ptr<Texture2D> flat_normal_texture_;
+
         std::vector<RenderObject> opaque_queue_;
+        std::deque<Material> transient_materials_; // Pointer-stable storage for per-frame overrides
+        const Material* last_bound_material_{nullptr};
         float total_time_{0.0f};
     };
 }

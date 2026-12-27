@@ -7,6 +7,7 @@
 
 #include "BufferVertexArrayTestLayer.hpp"
 #include "CubeTestLayer.hpp"
+#include "MaterialTestLayer.hpp"
 #include "FramebufferTextureTestLayer.hpp"
 #include "ModelTestLayer.hpp"
 #include "RenderContextTestLayer.hpp"
@@ -23,7 +24,8 @@ public:
         // push_layer(std::make_unique<ModelTestLayer>());
         // push_layer(std::make_unique<RenderContextTestLayer>());
         // push_layer(std::make_unique<FramebufferTextureTestLayer>());
-        push_layer(std::make_unique<BufferVertexArrayTestLayer>());
+        // push_layer(std::make_unique<BufferVertexArrayTestLayer>());
+        push_layer(std::make_unique<MaterialTestLayer>());
     }
 
     ~TestBench()

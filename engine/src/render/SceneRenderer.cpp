@@ -5,6 +5,8 @@
 
 #include "render/SceneRenderer.hpp"
 
+#include <utility>
+
 #include "asset/AssetManager.hpp"
 #include "core/Assertions.hpp"
 #include "core/Instrumentor.hpp"
@@ -12,7 +14,6 @@
 #include "core/Window.hpp"
 #include "render/Camera.hpp"
 #include "render/Framebuffer.hpp"
-#include "render/Material.hpp"
 #include "render/Mesh.hpp"
 #include "render/RenderContext.hpp"
 #include "render/Shader.hpp"
@@ -30,18 +31,31 @@ namespace engine {
         render_context_ = &render_context;
         shader_library_ = &shader_library;
 
-        camera_ubo_ = std::make_unique<Buffer>(sizeof(CameraUniformData), nullptr, BufferUsage::Dynamic);
-        frame_ubo_  = std::make_unique<Buffer>(sizeof(FrameUniformData), nullptr, BufferUsage::Dynamic);
+        camera_ubo_   = std::make_unique<Buffer>(sizeof(CameraUniformData), nullptr, BufferUsage::Dynamic);
+        frame_ubo_    = std::make_unique<Buffer>(sizeof(FrameUniformData), nullptr, BufferUsage::Dynamic);
+        material_ubo_ = std::make_unique<Buffer>(sizeof(MaterialUniformData), nullptr, BufferUsage::Dynamic);
 
         camera_ubo_->bind_uniform(CAMERA_UBO_BINDING);
         frame_ubo_->bind_uniform(FRAME_UBO_BINDING);
+        material_ubo_->bind_uniform(MATERIAL_UBO_BINDING);
 
-        mesh_vao_ = std::make_unique<VertexArray>(BufferLayout{
-            {ShaderDataType::Float3, "a_Position"},
-            {ShaderDataType::Float3, "a_Normal"},
-            {ShaderDataType::Float2, "a_UV"},
-            {ShaderDataType::Float4, "a_Tangent"}
-        });
+        constexpr uint8_t white_px[4]       = {255, 255, 255, 255};
+        constexpr uint8_t flat_normal_px[4] = {128, 128, 255, 255};
+        constexpr TextureSpec fallback_spec{
+            .width            = 1,
+            .height           = 1,
+            .format           = TextureFormat::RGBA8,
+            .min_filter       = TextureFilter::Nearest,
+            .mag_filter       = TextureFilter::Nearest,
+            .wrap_s           = TextureWrap::Repeat,
+            .wrap_t           = TextureWrap::Repeat,
+            .generate_mipmaps = false,
+            .max_anisotropy   = 1.0f
+        };
+        white_texture_       = std::make_unique<Texture2D>(fallback_spec, white_px, sizeof(white_px));
+        flat_normal_texture_ = std::make_unique<Texture2D>(fallback_spec, flat_normal_px, sizeof(flat_normal_px));
+
+        mesh_vao_ = std::make_unique<VertexArray>(Vertex::layout());
 
         mesh_shader_ = shader_library_->load("mesh", "engine://shaders/mesh.shader");
         opaque_queue_.reserve(1024);
@@ -49,8 +63,13 @@ namespace engine {
 
     void SceneRenderer::shutdown() {
         opaque_queue_.clear();
+        transient_materials_.clear();
+        last_bound_material_ = nullptr;
         mesh_shader_.reset();
         mesh_vao_.reset();
+        flat_normal_texture_.reset();
+        white_texture_.reset();
+        material_ubo_.reset();
         frame_ubo_.reset();
         camera_ubo_.reset();
         shader_library_ = nullptr;
@@ -61,12 +80,16 @@ namespace engine {
         CORE_ASSERT(render_context_ != nullptr, "SceneRenderer::init() must be called first");
 
         opaque_queue_.clear();
+        transient_materials_.clear();
+        last_bound_material_ = nullptr;
 
         camera_ubo_->bind_uniform(CAMERA_UBO_BINDING);
         camera_ubo_->set_data(&camera_data, sizeof(CameraUniformData), 0);
 
         frame_ubo_->bind_uniform(FRAME_UBO_BINDING);
         frame_ubo_->set_data(&frame_data, sizeof(FrameUniformData), 0);
+
+        material_ubo_->bind_uniform(MATERIAL_UBO_BINDING);
     }
 
     void SceneRenderer::end_scene(Framebuffer* target_framebuffer,
@@ -97,35 +120,23 @@ namespace engine {
         opaque_queue_.push_back(object);
     }
 
-    void SceneRenderer::submit(const Mesh* mesh, const glm::mat4& transform) {
+    void SceneRenderer::submit(const Mesh* mesh, const glm::mat4& transform, const Material* material_override) {
         if (!mesh) return;
         opaque_queue_.push_back(RenderObject{
-            .mesh                  = mesh,
-            .transform             = transform,
-            .use_material_override = false
-        });
+                                    .mesh              = mesh,
+                                    .transform         = transform,
+                                    .material_override = material_override
+                                });
     }
 
-    void SceneRenderer::submit(const Mesh* mesh,
-                               const glm::mat4& transform,
-                               const Texture2D* albedo_texture,
-                               const Texture2D* normal_texture,
-                               const Texture2D* metallic_roughness_texture,
-                               const glm::vec4& albedo_color,
-                               const float metallic,
-                               const float roughness) {
+    void SceneRenderer::submit(const Mesh* mesh, const glm::mat4& transform, Material material_override) {
         if (!mesh) return;
+        const Material& stored = transient_materials_.emplace_back(std::move(material_override));
         opaque_queue_.push_back(RenderObject{
-            .mesh                       = mesh,
-            .transform                  = transform,
-            .use_material_override      = true,
-            .albedo_color               = albedo_color,
-            .albedo_texture             = albedo_texture,
-            .normal_texture             = normal_texture,
-            .metallic_roughness_texture = metallic_roughness_texture,
-            .metallic                   = metallic,
-            .roughness                  = roughness
-        });
+                                    .mesh              = mesh,
+                                    .transform         = transform,
+                                    .material_override = &stored
+                                });
     }
 
     void SceneRenderer::render_scene(const std::shared_ptr<Scene>& scene,
@@ -136,10 +147,9 @@ namespace engine {
         PROFILE_FUNCTION();
         if (!scene) return;
 
-        CORE_ASSERT(render_context_ != nullptr);
+        CORE_ASSERT(render_context_ != nullptr, "SceneRenderer::init() must be called first");
         ScopedDebugGroup debug_group(*render_context_, "Scene Render");
 
-        // Match these accessors to your Framebuffer.hpp and SystemContext.hpp / Window.hpp
         const uint32_t fb_width  = target_framebuffer ? target_framebuffer->spec().width : context.window.width();
         const uint32_t fb_height = target_framebuffer ? target_framebuffer->spec().height : context.window.height();
         if (fb_width == 0 || fb_height == 0) return;
@@ -193,21 +203,16 @@ namespace engine {
 
             Entity entity{entity_handle, scene.get()};
             if (entity.has_component<MaterialComponent>()) {
-                const auto& material    = entity.get_component<MaterialComponent>();
-                const auto albedo_asset = context.assets.get<Texture2D>(material.texture_handle);
-                const auto normal_asset = context.assets.get<Texture2D>(material.normal_texture_handle);
-                const auto mr_asset     = context.assets.get<Texture2D>(material.metallic_roughness_texture_handle);
-
-                submit(
-                    mesh_asset.get(),
-                    transform.get_matrix(),
-                    albedo_asset.get(),
-                    normal_asset.get(),
-                    mr_asset.get(),
-                    material.color,
-                    material.metallic,
-                    material.roughness
-                );
+                const auto& mat_comp = entity.get_component<MaterialComponent>();
+                Material override_mat{
+                    .albedo_map             = context.assets.get<Texture2D>(mat_comp.texture_handle),
+                    .normal_map             = context.assets.get<Texture2D>(mat_comp.normal_texture_handle),
+                    .metallic_roughness_map = context.assets.get<Texture2D>(mat_comp.metallic_roughness_texture_handle),
+                    .base_color_factor      = mat_comp.color,
+                    .metallic_factor        = mat_comp.metallic,
+                    .roughness_factor       = mat_comp.roughness
+                };
+                submit(mesh_asset.get(), transform.get_matrix(), std::move(override_mat));
             }
             else {
                 submit(mesh_asset.get(), transform.get_matrix());
@@ -224,13 +229,14 @@ namespace engine {
 
         ScopedDebugGroup debug_group(*render_context_, "Opaque Pass");
         render_context_->apply_state(RenderState{
-            .depth_test  = true,
-            .depth_write = true,
-            .blend_mode  = BlendMode::None,
-        });
+                                         .depth_test  = true,
+                                         .depth_write = true,
+                                         .blend_mode  = BlendMode::None
+                                     });
 
         mesh_shader_->bind();
         mesh_vao_->bind();
+        last_bound_material_ = nullptr;
 
         static const Material default_material{};
 
@@ -243,35 +249,14 @@ namespace engine {
 
             const auto& materials = mesh.materials();
             for (const auto& submesh : mesh.submeshes()) {
-                if (obj.use_material_override) {
-                    bind_material(
-                        *mesh_shader_,
-                        obj.albedo_color,
-                        obj.metallic,
-                        obj.roughness,
-                        obj.albedo_texture,
-                        obj.normal_texture,
-                        obj.metallic_roughness_texture
-                    );
-                    render_context_->set_cull_mode(CullMode::Back);
-                }
-                else {
-                    const Material& mat = submesh.material_index < materials.size()
-                                              ? materials[submesh.material_index]
-                                              : default_material;
+                const Material& mat = obj.material_override
+                                          ? *obj.material_override
+                                          : (submesh.material_index < materials.size()
+                                                 ? materials[submesh.material_index]
+                                                 : default_material);
 
-                    bind_material(
-                        *mesh_shader_,
-                        mat.base_color_factor,
-                        mat.metallic_factor,
-                        mat.roughness_factor,
-                        mat.albedo_map.get(),
-                        mat.normal_map.get(),
-                        mat.metallic_roughness_map.get()
-                    );
-                    render_context_->set_cull_mode(mat.double_sided ? CullMode::None : CullMode::Back);
-                }
-
+                bind_material(mat);
+                render_context_->set_cull_mode(mat.double_sided ? CullMode::None : CullMode::Back);
                 render_context_->draw_indexed(submesh.index_count, submesh.first_index, submesh.vertex_offset);
             }
         }
@@ -279,39 +264,25 @@ namespace engine {
         Shader::unbind();
     }
 
-    void SceneRenderer::bind_material(const Shader& shader,
-                                      const glm::vec4& base_color,
-                                      const float metallic,
-                                      const float roughness,
-                                      const Texture2D* albedo_map,
-                                      const Texture2D* normal_map,
-                                      const Texture2D* metallic_roughness_map) const {
-        shader.set_vec4("u_BaseColor", base_color);
-        shader.set_float("u_MetallicFactor", metallic);
-        shader.set_float("u_RoughnessFactor", roughness);
+    void SceneRenderer::bind_material(const Material& material) {
+        if (last_bound_material_ == &material) {
+            return;
+        }
+        last_bound_material_ = &material;
 
-        if (albedo_map) {
-            albedo_map->bind(0);
-            shader.set_int("u_HasAlbedoMap", 1);
-        }
-        else {
-            shader.set_int("u_HasAlbedoMap", 0);
-        }
+        const MaterialUniformData data = material.to_uniform_data();
+        material_ubo_->set_data(&data, sizeof(MaterialUniformData), 0);
 
-        if (normal_map) {
-            normal_map->bind(1);
-            shader.set_int("u_HasNormalMap", 1);
-        }
-        else {
-            shader.set_int("u_HasNormalMap", 0);
-        }
+        const Texture2D& albedo = material.albedo_map ? *material.albedo_map : *white_texture_;
+        const Texture2D& normal = material.normal_map ? *material.normal_map : *flat_normal_texture_;
+        const Texture2D& mr     = material.metallic_roughness_map ? *material.metallic_roughness_map : *white_texture_;
+        const Texture2D& ao     = material.ao_map ? *material.ao_map : *white_texture_;
+        const Texture2D& emiss  = material.emissive_map ? *material.emissive_map : *white_texture_;
 
-        if (metallic_roughness_map) {
-            metallic_roughness_map->bind(2);
-            shader.set_int("u_HasMetallicRoughnessMap", 1);
-        }
-        else {
-            shader.set_int("u_HasMetallicRoughnessMap", 0);
-        }
+        albedo.bind(MATERIAL_SLOT_ALBEDO);
+        normal.bind(MATERIAL_SLOT_NORMAL);
+        mr.bind(MATERIAL_SLOT_METALLIC_ROUGHNESS);
+        ao.bind(MATERIAL_SLOT_AO);
+        emiss.bind(MATERIAL_SLOT_EMISSIVE);
     }
 }

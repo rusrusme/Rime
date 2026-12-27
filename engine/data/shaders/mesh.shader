@@ -22,32 +22,21 @@ void main() {
 
     mat3 normal_matrix = mat3(transpose(inverse(u_Model)));
     v_Normal = normalize(normal_matrix * a_Normal);
-    v_Tangent = vec4(normalize(mat3(u_Model) * a_Tangent.xyz), a_Tangent.w);
+    v_Tangent = vec4(mat3(u_Model) * a_Tangent.xyz, a_Tangent.w);
     v_UV = a_UV;
 
     gl_Position = u_ViewProjection * world_pos;
 }
 
 #frag
+#include "common/material.glsl"
+
 const float PI = 3.14159265359;
 
 in vec3 v_WorldPos;
 in vec3 v_Normal;
 in vec2 v_UV;
 in vec4 v_Tangent;
-
-// Material uniforms (matches engine::Material / glTF 2.0)
-uniform vec4  u_BaseColor = vec4(1.0);
-uniform float u_MetallicFactor = 0.0;
-uniform float u_RoughnessFactor = 1.0;
-
-uniform int u_HasAlbedoMap = 0;
-uniform int u_HasNormalMap = 0;
-uniform int u_HasMetallicRoughnessMap = 0;
-
-layout(binding = 0) uniform sampler2D u_AlbedoMap;
-layout(binding = 1) uniform sampler2D u_NormalMap;
-layout(binding = 2) uniform sampler2D u_MetallicRoughnessMap;
 
 // Simple directional light (can later be moved to a Light UBO in common/)
 uniform vec3  u_LightDir = normalize(vec3(0.4, 0.8, 0.6));
@@ -63,17 +52,22 @@ vec3 compute_normal() {
         N = -N;
     }
 
-    if (u_HasNormalMap == 0) {
+    if (u_NormalScale <= 0.0) {
         return N;
     }
 
-    // Gram-Schmidt orthogonalization for TBN
-    vec3 T = normalize(v_Tangent.xyz - dot(v_Tangent.xyz, N) * N);
+    vec3 t_ortho = v_Tangent.xyz - dot(v_Tangent.xyz, N) * N;
+    if (dot(t_ortho, t_ortho) < 1e-8) {
+        return N;
+    }
+
+    vec3 T = normalize(t_ortho);
     vec3 B = cross(N, T) * v_Tangent.w;
     mat3 TBN = mat3(T, B, N);
 
     vec3 tangent_normal = texture(u_NormalMap, v_UV).xyz * 2.0 - 1.0;
-    return normalize(TBN * tangent_normal);
+    tangent_normal.xy *= u_NormalScale;
+    return normalize(TBN * normalize(tangent_normal));
 }
 
 float distribution_ggx(float ndoth, float roughness) {
@@ -99,21 +93,18 @@ vec3 fresnel_schlick(float cos_theta, vec3 f0) {
 
 void main() {
     // Albedo (albedo_map is loaded as SRGBA8, so hardware decodes it to linear)
-    vec4 base_color = u_BaseColor;
-    if (u_HasAlbedoMap != 0) {
-        base_color *= texture(u_AlbedoMap, v_UV);
+    vec4 base_color = u_BaseColor * texture(u_AlbedoMap, v_UV);
+    if (base_color.a < u_AlphaCutoff) {
+        discard;
     }
 
-    // glTF packs roughness in G and metallic in B
-    float roughness = u_RoughnessFactor;
-    float metallic  = u_MetallicFactor;
-    if (u_HasMetallicRoughnessMap != 0) {
-        vec4 mr = texture(u_MetallicRoughnessMap, v_UV);
-        roughness *= mr.g;
-        metallic  *= mr.b;
-    }
-    roughness = clamp(roughness, 0.04, 1.0);
-    metallic  = clamp(metallic, 0.0, 1.0);
+    // glTF packs roughness in G and metallic in B (fallback white_texture_ yields 1.0)
+    vec4 mr = texture(u_MetallicRoughnessMap, v_UV);
+    float roughness = clamp(u_RoughnessFactor * mr.g, 0.04, 1.0);
+    float metallic  = clamp(u_MetallicFactor * mr.b, 0.0, 1.0);
+
+    float ao = mix(1.0, texture(u_AOMap, v_UV).r, u_AOStrength);
+    vec3 emissive = texture(u_EmissiveMap, v_UV).rgb * u_EmissiveFactor.rgb;
 
     vec3 N = compute_normal();
     vec3 V = camera_view_dir(v_WorldPos);
@@ -136,8 +127,8 @@ void main() {
 
     vec3 radiance = u_LightColor * u_LightIntensity;
     vec3 direct = (diffuse + specular) * radiance * ndotl;
-    vec3 ambient = base_color.rgb * u_AmbientStrength;
+    vec3 ambient = base_color.rgb * u_AmbientStrength * ao;
 
-    vec3 color = ambient + direct;
+    vec3 color = ambient + direct + emissive;
     o_Color = vec4(color, base_color.a);
 }
