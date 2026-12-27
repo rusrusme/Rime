@@ -30,8 +30,9 @@ target_link_libraries(Engine PUBLIC
                       OpenGL::GL
 )
 
-target_compile_definitions(Engine PRIVATE
-                           ENGINE_DATA_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/data"
-)
+target_compile_definitions(Engine PRIVATE ENGINE_DATA_DIRECTORY="data")
 
 #target_precompile_headers(Engine PRIVATE src/core/core_pch.hpp)
+
+include(SyncData.cmake)
+
