@@ -19,17 +19,17 @@ namespace engine {
 
         GLenum to_gl_internal_format(const TextureFormat format) {
             switch (format) {
-                case TextureFormat::RGBA8 : return GL_RGBA8;
-                case TextureFormat::RGB8 : return GL_RGB8;
-                case TextureFormat::RGBA16F : return GL_RGBA16F;
-                case TextureFormat::RGBA32F : return GL_RGBA32F;
-                case TextureFormat::R32_UINT : return GL_R32UI;
-                case TextureFormat::Depth24Stencil8 : return GL_DEPTH24_STENCIL8;
-                case TextureFormat::Depth32F : return GL_DEPTH_COMPONENT32F;
-                case TextureFormat::R8 : return GL_R8;
-                case TextureFormat::SRGBA8 : return GL_SRGB8_ALPHA8;
-                case TextureFormat::R32F : return GL_R32F;
-                case TextureFormat::None : break;
+                case TextureFormat::RGBA8: return GL_RGBA8;
+                case TextureFormat::RGB8: return GL_RGB8;
+                case TextureFormat::RGBA16F: return GL_RGBA16F;
+                case TextureFormat::RGBA32F: return GL_RGBA32F;
+                case TextureFormat::R32_UINT: return GL_R32UI;
+                case TextureFormat::Depth24Stencil8: return GL_DEPTH24_STENCIL8;
+                case TextureFormat::Depth32F: return GL_DEPTH_COMPONENT32F;
+                case TextureFormat::R8: return GL_R8;
+                case TextureFormat::SRGBA8: return GL_SRGB8_ALPHA8;
+                case TextureFormat::R32F: return GL_R32F;
+                case TextureFormat::None: break;
             }
             CORE_ASSERT(false, "Unsupported TextureFormat for Framebuffer");
             return 0;
@@ -54,10 +54,10 @@ namespace engine {
     Framebuffer& Framebuffer::operator=(Framebuffer&& other) noexcept {
         if (this != &other) {
             release();
-            renderer_id_ = std::exchange(other.renderer_id_, 0);
-            spec_ = std::move(other.spec_);
+            renderer_id_       = std::exchange(other.renderer_id_, 0);
+            spec_              = std::move(other.spec_);
             color_attachments_ = std::move(other.color_attachments_);
-            depth_attachment_ = std::exchange(other.depth_attachment_, 0);
+            depth_attachment_  = std::exchange(other.depth_attachment_, 0);
         }
         return *this;
     }
@@ -76,7 +76,7 @@ namespace engine {
         if (width == 0 || height == 0 || (spec_.width == width && spec_.height == height)) {
             return;
         }
-        spec_.width = width;
+        spec_.width  = width;
         spec_.height = height;
         invalidate();
     }
@@ -133,7 +133,7 @@ namespace engine {
         glCreateFramebuffers(1, &renderer_id_);
 
         const bool multisampled = spec_.samples > 1;
-        const GLenum target = multisampled ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D;
+        const GLenum target     = multisampled ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D;
 
         if (!color_formats.empty()) {
             color_attachments_.resize(color_formats.size());

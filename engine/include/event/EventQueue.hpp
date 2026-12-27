@@ -25,6 +25,6 @@ namespace engine {
 
         static void dispatch_all();
 
-        static std::vector<std::unique_ptr<Event>> s_queue;
+        static std::vector<std::unique_ptr<Event> > s_queue;
     };
 }

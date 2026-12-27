@@ -16,7 +16,7 @@ namespace engine {
 
     class SimulationState {
     public:
-        SimulationState() = default;;
+        SimulationState()  = default;;
         ~SimulationState() = default;;
 
         void on_update(float delta_time);
@@ -59,7 +59,7 @@ namespace engine {
         [[nodiscard]] float simulation_time() const;
 
     private:
-        std::shared_ptr<Scene> scene_ = nullptr;
+        std::shared_ptr<Scene> scene_            = nullptr;
         std::shared_ptr<Scene> simulation_scene_ = nullptr;
 
         SimulationState simulation_state_{};

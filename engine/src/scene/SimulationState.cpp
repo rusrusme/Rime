@@ -17,7 +17,7 @@ namespace engine {
             state_ = SceneState::Play;
             return;
         }
-        state_ = SceneState::Play;
+        state_           = SceneState::Play;
         simulation_time_ = 0.0f;
     }
 
@@ -30,7 +30,7 @@ namespace engine {
     void SimulationState::stop() {
         if (state_ == SceneState::Edit) return;
 
-        state_ = SceneState::Edit;
+        state_           = SceneState::Edit;
         simulation_time_ = 0.0f;
     }
 

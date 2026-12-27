@@ -33,7 +33,7 @@ namespace editor {
         template<typename T, typename... Args>
         T& register_category(Args&&... args) {
             const auto type = std::type_index(typeid(T));
-            auto instance = std::make_shared<T>(std::forward<Args>(args)...);
+            auto instance   = std::make_shared<T>(std::forward<Args>(args)...);
             settings_[type] = instance;
             categories_.push_back(instance);
             instance->load();
@@ -60,12 +60,12 @@ namespace editor {
             for (auto& cat : categories_) cat->save();
         }
 
-        [[nodiscard]] const std::vector<std::shared_ptr<SettingsCategory>>& categories() const noexcept {
+        [[nodiscard]] const std::vector<std::shared_ptr<SettingsCategory> >& categories() const noexcept {
             return categories_;
         }
 
     private:
-        std::unordered_map<std::type_index, std::shared_ptr<SettingsCategory>> settings_;
-        std::vector<std::shared_ptr<SettingsCategory>> categories_;
+        std::unordered_map<std::type_index, std::shared_ptr<SettingsCategory> > settings_;
+        std::vector<std::shared_ptr<SettingsCategory> > categories_;
     };
 }

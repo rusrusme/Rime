@@ -19,8 +19,8 @@ namespace editor {
         glm::vec2 size{0.0f, 0.0f};
         glm::vec2 bounds_min{0.0f, 0.0f};
         glm::vec2 bounds_max{0.0f, 0.0f};
-        bool hovered = false;
-        bool focused = false;
+        bool hovered   = false;
+        bool focused   = false;
         bool show_grid = true;
     };
 

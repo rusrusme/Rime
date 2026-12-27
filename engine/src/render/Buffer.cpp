@@ -41,8 +41,8 @@ namespace engine {
                 glDeleteBuffers(1, &renderer_id_);
             }
             renderer_id_ = std::exchange(other.renderer_id_, 0);
-            size_ = std::exchange(other.size_, 0);
-            usage_ = other.usage_;
+            size_        = std::exchange(other.size_, 0);
+            usage_       = other.usage_;
         }
         return *this;
     }

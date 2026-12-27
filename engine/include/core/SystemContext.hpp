@@ -50,7 +50,7 @@ namespace engine {
         template<typename T, typename... Args>
         T& emplace(Args&&... args) {
             const auto type = std::type_index(typeid(T));
-            auto instance = std::make_shared<T>(std::forward<Args>(args)...);
+            auto instance   = std::make_shared<T>(std::forward<Args>(args)...);
             if (!user_systems_.contains(type)) {
                 registration_order_.push_back(type);
             }
@@ -79,6 +79,6 @@ namespace engine {
 
     private:
         std::vector<std::type_index> registration_order_;
-        std::unordered_map<std::type_index, std::shared_ptr<void>> user_systems_;
+        std::unordered_map<std::type_index, std::shared_ptr<void> > user_systems_;
     };
 }

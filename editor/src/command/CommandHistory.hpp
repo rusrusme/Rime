@@ -19,9 +19,9 @@ namespace editor {
         explicit CommandHistory(size_t capacity = 100);
         ~CommandHistory() = default;
 
-        CommandHistory(const CommandHistory&) = delete;
-        CommandHistory& operator=(const CommandHistory&) = delete;
-        CommandHistory(CommandHistory&&) noexcept = default;
+        CommandHistory(const CommandHistory&)                = delete;
+        CommandHistory& operator=(const CommandHistory&)     = delete;
+        CommandHistory(CommandHistory&&) noexcept            = default;
         CommandHistory& operator=(CommandHistory&&) noexcept = default;
 
         void begin_transaction(std::string_view name);
@@ -49,10 +49,10 @@ namespace editor {
 
         [[nodiscard]] size_t nesting_level() const noexcept { return nesting_level_; }
         [[nodiscard]] std::optional<size_t> clean_index() const noexcept { return clean_index_; }
-        [[nodiscard]] const std::deque<std::unique_ptr<CommandBatch>>& history() const noexcept { return history_; }
+        [[nodiscard]] const std::deque<std::unique_ptr<CommandBatch> >& history() const noexcept { return history_; }
         void jump_to(size_t target_index, SystemContext& context);
 
-        std::deque<std::unique_ptr<CommandBatch>> history_;
+        std::deque<std::unique_ptr<CommandBatch> > history_;
         std::unique_ptr<CommandBatch> active_transaction_{nullptr};
         size_t current_index_{0};
         size_t capacity_{100};

@@ -16,18 +16,18 @@ namespace engine {
     namespace {
         GLenum to_gl_base_type(const ShaderDataType type) {
             switch (type) {
-                case ShaderDataType::Float :
-                case ShaderDataType::Float2 :
-                case ShaderDataType::Float3 :
-                case ShaderDataType::Float4 :
-                case ShaderDataType::Mat3 :
-                case ShaderDataType::Mat4 : return GL_FLOAT;
-                case ShaderDataType::Int :
-                case ShaderDataType::Int2 :
-                case ShaderDataType::Int3 :
-                case ShaderDataType::Int4 : return GL_INT;
-                case ShaderDataType::Bool : return GL_UNSIGNED_BYTE;
-                case ShaderDataType::None : break;
+                case ShaderDataType::Float:
+                case ShaderDataType::Float2:
+                case ShaderDataType::Float3:
+                case ShaderDataType::Float4:
+                case ShaderDataType::Mat3:
+                case ShaderDataType::Mat4: return GL_FLOAT;
+                case ShaderDataType::Int:
+                case ShaderDataType::Int2:
+                case ShaderDataType::Int3:
+                case ShaderDataType::Int4: return GL_INT;
+                case ShaderDataType::Bool: return GL_UNSIGNED_BYTE;
+                case ShaderDataType::None: break;
             }
             CORE_ASSERT(false, "Unknown ShaderDataType");
             return 0;
@@ -41,7 +41,7 @@ namespace engine {
         uint32_t attrib_index = 0;
         for (const auto& element : layout) {
             const GLenum gl_type = to_gl_base_type(element.type);
-            const auto count = static_cast<GLint>(element.component_count());
+            const auto count     = static_cast<GLint>(element.component_count());
 
             if (element.is_matrix()) {
                 const size_t col_stride = sizeof(float) * static_cast<size_t>(count);
@@ -103,7 +103,7 @@ namespace engine {
                 glDeleteVertexArrays(1, &renderer_id_);
             }
             renderer_id_ = std::exchange(other.renderer_id_, 0);
-            stride_ = std::exchange(other.stride_, 0);
+            stride_      = std::exchange(other.stride_, 0);
         }
         return *this;
     }

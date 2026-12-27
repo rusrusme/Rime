@@ -95,9 +95,9 @@ namespace engine {
     bool AudioSystem::play_sound(const std::string& filepath, float volume, float pitch) {
         if (!m_initialized) return false;
 
-        auto* sound = new ma_sound();
+        auto* sound      = new ma_sound();
         // MA_SOUND_FLAG_ASYNC prevents audio decoding from stalling the frame
-        ma_uint32 flags = MA_SOUND_FLAG_ASYNC;
+        ma_uint32 flags  = MA_SOUND_FLAG_ASYNC;
         ma_result result = ma_sound_init_from_file(&m_engine, filepath.c_str(), flags, nullptr, nullptr, sound);
 
         if (result != MA_SUCCESS) {
@@ -131,9 +131,9 @@ namespace engine {
         for (const auto& [entity, transform, listener] : view.each()) {
             if (!listener.is_primary) continue;
 
-            const glm::vec3 pos = transform.position;
+            const glm::vec3 pos     = transform.position;
             const glm::vec3 forward = transform.get_forward();
-            const glm::vec3 up = transform.get_up();
+            const glm::vec3 up      = transform.get_up();
 
             ma_engine_listener_set_position(&m_engine, 0, pos.x, pos.y, pos.z);
             ma_engine_listener_set_direction(&m_engine, 0, forward.x, forward.y, forward.z);
@@ -201,7 +201,7 @@ namespace engine {
             free_component_sound(source);
         }
 
-        auto* sound = new ma_sound();
+        auto* sound     = new ma_sound();
         ma_uint32 flags = source.is_spatial ? MA_SOUND_FLAG_ASYNC : (MA_SOUND_FLAG_ASYNC);
         if (!source.is_spatial) {
             flags |= MA_SOUND_FLAG_NO_SPATIALIZATION;
@@ -232,7 +232,7 @@ namespace engine {
             ma_sound_uninit(sound);
             delete sound;
             source.runtime_sound_ptr = nullptr;
-            source.is_playing = false;
+            source.is_playing        = false;
         }
     }
 }

@@ -18,8 +18,8 @@ namespace editor {
         ~CommandBatch() override = default;
 
         CommandBatch(const CommandBatch& other);
-        CommandBatch& operator=(const CommandBatch&) = delete;
-        CommandBatch(CommandBatch&&) noexcept = default;
+        CommandBatch& operator=(const CommandBatch&)     = delete;
+        CommandBatch(CommandBatch&&) noexcept            = default;
         CommandBatch& operator=(CommandBatch&&) noexcept = default;
 
         void add(std::unique_ptr<Command> cmd);
@@ -35,6 +35,6 @@ namespace editor {
 
     private:
         std::string name_;
-        std::vector<std::unique_ptr<Command>> commands_;
+        std::vector<std::unique_ptr<Command> > commands_;
     };
 }

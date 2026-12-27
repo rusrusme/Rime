@@ -27,12 +27,12 @@ namespace engine::platform {
         CORE_INFO("[PlatformEnvironment] Initializing MSVC build environment...");
 
         constexpr auto cmd = "cmd.exe /s /c \""
-            "for /f \"usebackq tokens=*\" %i in (`\"%ProgramFiles(x86)%\\Microsoft Visual Studio\\Installer\\vswhere.exe\" "
-            "-latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do ("
-            "call \"%i\\VC\\Auxiliary\\Build\\vcvars64.bat\" >nul 2>&1 && set"
-            ")\"";
+                "for /f \"usebackq tokens=*\" %i in (`\"%ProgramFiles(x86)%\\Microsoft Visual Studio\\Installer\\vswhere.exe\" "
+                "-latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do ("
+                "call \"%i\\VC\\Auxiliary\\Build\\vcvars64.bat\" >nul 2>&1 && set"
+                ")\"";
 
-        std::array<char, 512> buffer{};
+        std::array < char, 512 > buffer{};
         std::string result;
 
         std::unique_ptr<FILE, decltype(&_pclose)> pipe(_popen(cmd, "r"), _pclose);

@@ -17,75 +17,75 @@
 namespace engine {
     namespace {
         struct GLFormatInfo {
-            GLenum internal_format = 0;
-            GLenum data_format = 0;
-            GLenum data_type = 0;
+            GLenum internal_format   = 0;
+            GLenum data_format       = 0;
+            GLenum data_type         = 0;
             uint32_t bytes_per_pixel = 0;
         };
 
         GLFormatInfo to_gl_format(const TextureFormat format) {
             switch (format) {
-                case TextureFormat::R8 : return {
+                case TextureFormat::R8: return {
                         .internal_format = GL_R8,
                         .data_format     = GL_RED,
                         .data_type       = GL_UNSIGNED_BYTE,
                         .bytes_per_pixel = 1
                     };
-                case TextureFormat::RGB8 : return {
+                case TextureFormat::RGB8: return {
                         .internal_format = GL_RGB8,
                         .data_format     = GL_RGB,
                         .data_type       = GL_UNSIGNED_BYTE,
                         .bytes_per_pixel = 3
                     };
-                case TextureFormat::RGBA8 : return {
+                case TextureFormat::RGBA8: return {
                         .internal_format = GL_RGBA8,
                         .data_format     = GL_RGBA,
                         .data_type       = GL_UNSIGNED_BYTE,
                         .bytes_per_pixel = 4
                     };
-                case TextureFormat::SRGBA8 : return {
+                case TextureFormat::SRGBA8: return {
                         .internal_format = GL_SRGB8_ALPHA8,
                         .data_format     = GL_RGBA,
                         .data_type       = GL_UNSIGNED_BYTE,
                         .bytes_per_pixel = 4
                     };
-                case TextureFormat::R32F : return {
+                case TextureFormat::R32F: return {
                         .internal_format = GL_R32F,
                         .data_format     = GL_RED,
                         .data_type       = GL_FLOAT,
                         .bytes_per_pixel = 4
                     };
-                case TextureFormat::RGBA16F : return {
+                case TextureFormat::RGBA16F: return {
                         .internal_format = GL_RGBA16F,
                         .data_format     = GL_RGBA,
                         .data_type       = GL_FLOAT,
                         .bytes_per_pixel = 16
                     };
-                case TextureFormat::RGBA32F : return {
+                case TextureFormat::RGBA32F: return {
                         .internal_format = GL_RGBA32F,
                         .data_format     = GL_RGBA,
                         .data_type       = GL_FLOAT,
                         .bytes_per_pixel = 16
                     };
-                case TextureFormat::R32_UINT : return {
+                case TextureFormat::R32_UINT: return {
                         .internal_format = GL_R32UI,
                         .data_format     = GL_RED_INTEGER,
                         .data_type       = GL_UNSIGNED_INT,
                         .bytes_per_pixel = 4
                     };
-                case TextureFormat::Depth24Stencil8 : return {
+                case TextureFormat::Depth24Stencil8: return {
                         .internal_format = GL_DEPTH24_STENCIL8,
                         .data_format     = GL_DEPTH_STENCIL,
                         .data_type       = GL_UNSIGNED_INT_24_8,
                         .bytes_per_pixel = 4
                     };
-                case TextureFormat::Depth32F : return {
+                case TextureFormat::Depth32F: return {
                         .internal_format = GL_DEPTH_COMPONENT32F,
                         .data_format     = GL_DEPTH_COMPONENT,
                         .data_type       = GL_FLOAT,
                         .bytes_per_pixel = 4
                     };
-                case TextureFormat::None : break;
+                case TextureFormat::None: break;
             }
             CORE_ASSERT(false, "Unsupported TextureFormat");
             return {};
@@ -93,10 +93,10 @@ namespace engine {
 
         GLint to_gl_wrap(const TextureWrap wrap) {
             switch (wrap) {
-                case TextureWrap::Repeat : return GL_REPEAT;
-                case TextureWrap::ClampToEdge : return GL_CLAMP_TO_EDGE;
-                case TextureWrap::MirroredRepeat : return GL_MIRRORED_REPEAT;
-                case TextureWrap::Border : return GL_CLAMP_TO_BORDER;
+                case TextureWrap::Repeat: return GL_REPEAT;
+                case TextureWrap::ClampToEdge: return GL_CLAMP_TO_EDGE;
+                case TextureWrap::MirroredRepeat: return GL_MIRRORED_REPEAT;
+                case TextureWrap::Border: return GL_CLAMP_TO_BORDER;
             }
             return GL_REPEAT;
         }
@@ -122,8 +122,8 @@ namespace engine {
             return;
         }
 
-        int width = 0;
-        int height = 0;
+        int width    = 0;
+        int height   = 0;
         int channels = 0;
 
         stbi_set_flip_vertically_on_load(flip_y ? 1 : 0);
@@ -133,7 +133,7 @@ namespace engine {
             return;
         }
 
-        spec_.width = static_cast<uint32_t>(width);
+        spec_.width  = static_cast<uint32_t>(width);
         spec_.height = static_cast<uint32_t>(height);
         if (spec_.format != TextureFormat::SRGBA8) {
             spec_.format = TextureFormat::RGBA8;
@@ -159,8 +159,8 @@ namespace engine {
         if (this != &other) {
             release();
             renderer_id_ = std::exchange(other.renderer_id_, 0);
-            mip_levels_ = std::exchange(other.mip_levels_, 1);
-            spec_ = other.spec_;
+            mip_levels_  = std::exchange(other.mip_levels_, 1);
+            spec_        = other.spec_;
         }
         return *this;
     }
@@ -169,7 +169,7 @@ namespace engine {
         CORE_ASSERT(renderer_id_ != 0, "Cannot upload to an invalid texture");
         CORE_ASSERT(data != nullptr, "Texture upload data is null");
 
-        const GLFormatInfo info = to_gl_format(spec_.format);
+        const GLFormatInfo info    = to_gl_format(spec_.format);
         const size_t expected_size = static_cast<size_t>(spec_.width) * static_cast<size_t>(spec_.height) * info.bytes_per_pixel;
         CORE_ASSERT(size == expected_size, "Texture upload size does not match texture dimensions/format");
 
@@ -221,8 +221,8 @@ namespace engine {
         );
 
         const bool is_integer = spec_.format == TextureFormat::R32_UINT;
-        GLint min_filter = GL_LINEAR;
-        GLint mag_filter = GL_LINEAR;
+        GLint min_filter      = GL_LINEAR;
+        GLint mag_filter      = GL_LINEAR;
 
         if (is_integer || spec_.min_filter == TextureFilter::Nearest) {
             min_filter = (spec_.generate_mipmaps && !is_integer) ? GL_NEAREST_MIPMAP_NEAREST : GL_NEAREST;

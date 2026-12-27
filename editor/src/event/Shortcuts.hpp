@@ -47,22 +47,22 @@ namespace editor {
         Action action;
         std::string_view name;
         KeyCode key;
-        KeyModifier modifiers = None; // Ctrl, Shift, Alt, Super
+        KeyModifier modifiers   = None; // Ctrl, Shift, Alt, Super
         ShortcutContext context = ShortcutContext::Global;
     };
 
     class Shortcuts {
     public:
-        Shortcuts() = delete;
+        Shortcuts()  = delete;
         ~Shortcuts() = delete;
 
         static void bind(Action action,
                          std::string_view name,
                          KeyCode key,
-                         KeyModifier modifiers = None,
+                         KeyModifier modifiers   = None,
                          ShortcutContext context = ShortcutContext::Global);
         static std::optional<Action> find_action(KeyCode key,
-                                                 KeyModifier active_modifier = None,
+                                                 KeyModifier active_modifier     = None,
                                                  ShortcutContext current_context = ShortcutContext::Global);
 
         static std::string_view text(Action action);

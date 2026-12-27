@@ -86,8 +86,8 @@ namespace engine {
         MaterialComponent(
             const glm::vec4 color,
             const AssetHandle texture = {0},
-            const AssetHandle normal = {0},
-            const AssetHandle pbr = {0}
+            const AssetHandle normal  = {0},
+            const AssetHandle pbr     = {0}
         ) : color(color), texture_handle(texture), normal_texture_handle(normal), metallic_roughness_texture_handle(pbr) {}
     };
 
@@ -188,9 +188,9 @@ namespace engine {
         AssetHandle sound_handle{0};
         std::string filepath{};
 
-        float volume = 1.0f;
-        float pitch = 1.0f;
-        bool loop = false;
+        float volume    = 1.0f;
+        float pitch     = 1.0f;
+        bool loop       = false;
         bool is_spatial = true; // true = 3D Spatial Audio, false = 2D
 
         float min_distance = 1.0f;

@@ -17,7 +17,7 @@ namespace engine {
         explicit VertexArray(const BufferLayout& layout);
         ~VertexArray();
 
-        VertexArray(const VertexArray&) = delete;
+        VertexArray(const VertexArray&)            = delete;
         VertexArray& operator=(const VertexArray&) = delete;
         VertexArray(VertexArray&& other) noexcept;
         VertexArray& operator=(VertexArray&& other) noexcept;
@@ -31,6 +31,6 @@ namespace engine {
 
     private:
         uint32_t renderer_id_ = 0;
-        uint32_t stride_ = 0;
+        uint32_t stride_      = 0;
     };
 }

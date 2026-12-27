@@ -51,8 +51,8 @@ namespace engine {
                 const glm::vec3 axis(transform[i]);
                 const glm::vec3 a = axis * min[i];
                 const glm::vec3 b = axis * max[i];
-                new_min += glm::min(a, b);
-                new_max += glm::max(a, b);
+                new_min           += glm::min(a, b);
+                new_max           += glm::max(a, b);
             }
 
             return {.min = new_min, .max = new_max};

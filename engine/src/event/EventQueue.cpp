@@ -8,12 +8,12 @@
 #include "core/RimeApplication.hpp"
 
 namespace engine {
-    std::vector<std::unique_ptr<Event>> EventQueue::s_queue;
+    std::vector<std::unique_ptr<Event> > EventQueue::s_queue;
 
     void EventQueue::dispatch_all() {
         if (s_queue.empty()) return;
 
-        std::vector<std::unique_ptr<Event>> local_queue;
+        std::vector<std::unique_ptr<Event> > local_queue;
         s_queue.swap(local_queue);
 
         for (auto& event : local_queue) {

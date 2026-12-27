@@ -32,7 +32,7 @@ namespace engine {
         shader_library_ = &shader_library;
 
         camera_ubo_ = std::make_unique<Buffer>(sizeof(CameraUniformData), nullptr, BufferUsage::Dynamic);
-        frame_ubo_ = std::make_unique<Buffer>(sizeof(FrameUniformData), nullptr, BufferUsage::Dynamic);
+        frame_ubo_  = std::make_unique<Buffer>(sizeof(FrameUniformData), nullptr, BufferUsage::Dynamic);
 
         camera_ubo_->bind_uniform(CAMERA_UBO_BINDING);
         frame_ubo_->bind_uniform(FRAME_UBO_BINDING);
@@ -138,7 +138,7 @@ namespace engine {
         if (!scene) return;
 
         // Match these accessors to your Framebuffer.hpp and SystemContext.hpp / Window.hpp
-        const uint32_t fb_width = target_framebuffer ? target_framebuffer->spec().width : context.window.width();
+        const uint32_t fb_width  = target_framebuffer ? target_framebuffer->spec().width : context.window.width();
         const uint32_t fb_height = target_framebuffer ? target_framebuffer->spec().height : context.window.height();
         if (fb_width == 0 || fb_height == 0) return;
 
@@ -152,13 +152,13 @@ namespace engine {
 
         CameraUniformData camera_data{};
         if (override_camera) {
-            camera_data.view = override_camera->view();
-            camera_data.projection = override_camera->projection();
+            camera_data.view            = override_camera->view();
+            camera_data.projection      = override_camera->projection();
             camera_data.view_projection = override_camera->view_projection();
-            camera_data.position = glm::vec4(override_camera->position(), 1.0f);
+            camera_data.position        = glm::vec4(override_camera->position(), 1.0f);
         }
         else {
-            bool found_camera = false;
+            bool found_camera        = false;
             const float aspect_ratio = static_cast<float>(fb_width) / static_cast<float>(fb_height);
 
             auto camera_view = scene->view<TransformComponent, CameraComponent>(exclude<DisabledComponent>);
@@ -168,10 +168,10 @@ namespace engine {
                 camera_comp.set_aspect_ratio(aspect_ratio);
                 camera_comp.update_matrices(transform);
 
-                camera_data.view = camera_comp.view();
-                camera_data.projection = camera_comp.projection();
+                camera_data.view            = camera_comp.view();
+                camera_data.projection      = camera_comp.projection();
                 camera_data.view_projection = camera_comp.view_projection();
-                camera_data.position = glm::vec4(transform.position, 1.0f);
+                camera_data.position        = glm::vec4(transform.position, 1.0f);
 
                 found_camera = true;
                 break;
@@ -191,10 +191,10 @@ namespace engine {
 
             Entity entity{entity_handle, scene.get()};
             if (entity.has_component<MaterialComponent>()) {
-                const auto& material = entity.get_component<MaterialComponent>();
+                const auto& material    = entity.get_component<MaterialComponent>();
                 const auto albedo_asset = context.assets.get<Texture2D>(material.texture_handle);
                 const auto normal_asset = context.assets.get<Texture2D>(material.normal_texture_handle);
-                const auto mr_asset = context.assets.get<Texture2D>(material.metallic_roughness_texture_handle);
+                const auto mr_asset     = context.assets.get<Texture2D>(material.metallic_roughness_texture_handle);
 
                 submit(
                     mesh_asset.get(),

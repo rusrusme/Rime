@@ -21,18 +21,18 @@ namespace engine {
 
     constexpr uint32_t shader_data_type_size(const ShaderDataType type) {
         switch (type) {
-            case ShaderDataType::Float : return 4;
-            case ShaderDataType::Float2 : return 4 * 2;
-            case ShaderDataType::Float3 : return 4 * 3;
-            case ShaderDataType::Float4 : return 4 * 4;
-            case ShaderDataType::Mat3 : return 4 * 3 * 3;
-            case ShaderDataType::Mat4 : return 4 * 4 * 4;
-            case ShaderDataType::Int : return 4;
-            case ShaderDataType::Int2 : return 4 * 2;
-            case ShaderDataType::Int3 : return 4 * 3;
-            case ShaderDataType::Int4 : return 4 * 4;
-            case ShaderDataType::Bool : return 1;
-            case ShaderDataType::None : break;
+            case ShaderDataType::Float: return 4;
+            case ShaderDataType::Float2: return 4 * 2;
+            case ShaderDataType::Float3: return 4 * 3;
+            case ShaderDataType::Float4: return 4 * 4;
+            case ShaderDataType::Mat3: return 4 * 3 * 3;
+            case ShaderDataType::Mat4: return 4 * 4 * 4;
+            case ShaderDataType::Int: return 4;
+            case ShaderDataType::Int2: return 4 * 2;
+            case ShaderDataType::Int3: return 4 * 3;
+            case ShaderDataType::Int4: return 4 * 4;
+            case ShaderDataType::Bool: return 1;
+            case ShaderDataType::None: break;
         }
         return 0;
     }
@@ -40,9 +40,9 @@ namespace engine {
     struct BufferElement {
         std::string_view name;
         ShaderDataType type = ShaderDataType::None;
-        uint32_t size = 0;
-        size_t offset = 0;
-        bool normalized = false;
+        uint32_t size       = 0;
+        size_t offset       = 0;
+        bool normalized     = false;
 
         BufferElement() = default;
 
@@ -51,18 +51,18 @@ namespace engine {
 
         [[nodiscard]] constexpr uint32_t component_count() const {
             switch (type) {
-                case ShaderDataType::Float : return 1;
-                case ShaderDataType::Float2 : return 2;
-                case ShaderDataType::Float3 : return 3;
-                case ShaderDataType::Float4 : return 4;
-                case ShaderDataType::Mat3 : return 3; // 3 columns of vec3
-                case ShaderDataType::Mat4 : return 4; // 4 columns of vec4
-                case ShaderDataType::Int : return 1;
-                case ShaderDataType::Int2 : return 2;
-                case ShaderDataType::Int3 : return 3;
-                case ShaderDataType::Int4 : return 4;
-                case ShaderDataType::Bool : return 1;
-                case ShaderDataType::None : break;
+                case ShaderDataType::Float: return 1;
+                case ShaderDataType::Float2: return 2;
+                case ShaderDataType::Float3: return 3;
+                case ShaderDataType::Float4: return 4;
+                case ShaderDataType::Mat3: return 3; // 3 columns of vec3
+                case ShaderDataType::Mat4: return 4; // 4 columns of vec4
+                case ShaderDataType::Int: return 1;
+                case ShaderDataType::Int2: return 2;
+                case ShaderDataType::Int3: return 3;
+                case ShaderDataType::Int4: return 4;
+                case ShaderDataType::Bool: return 1;
+                case ShaderDataType::None: break;
             }
             return 0;
         }
@@ -73,12 +73,12 @@ namespace engine {
 
         [[nodiscard]] constexpr bool is_integer() const {
             switch (type) {
-                case ShaderDataType::Int :
-                case ShaderDataType::Int2 :
-                case ShaderDataType::Int3 :
-                case ShaderDataType::Int4 :
-                case ShaderDataType::Bool : return true;
-                default : return false;
+                case ShaderDataType::Int:
+                case ShaderDataType::Int2:
+                case ShaderDataType::Int3:
+                case ShaderDataType::Int4:
+                case ShaderDataType::Bool: return true;
+                default: return false;
             }
         }
     };
@@ -103,11 +103,11 @@ namespace engine {
     private:
         void calculate_offsets_and_stride() {
             size_t offset = 0;
-            stride_ = 0;
+            stride_       = 0;
             for (auto& element : elements_) {
                 element.offset = offset;
-                offset += element.size;
-                stride_ += element.size;
+                offset         += element.size;
+                stride_        += element.size;
             }
         }
 

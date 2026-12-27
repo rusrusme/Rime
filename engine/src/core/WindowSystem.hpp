@@ -12,7 +12,7 @@
 namespace engine {
     struct WindowNativeData;
 
-    using EventCallbackFunc = std::function<void(Event&)>;
+    using EventCallbackFunc = std::function<void(Event &)>;
 
     namespace window {
         bool init();

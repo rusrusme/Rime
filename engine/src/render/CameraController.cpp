@@ -19,16 +19,16 @@ namespace engine {
 
         if (is_first_frame_) {
             last_mouse_position_ = mouse_position;
-            is_first_frame_ = false;
+            is_first_frame_      = false;
             return;
         }
 
-        const auto delta = mouse_position - last_mouse_position_;
+        const auto delta     = mouse_position - last_mouse_position_;
         last_mouse_position_ = mouse_position;
 
         // Panning with MMB or LSHIFT + RMB
         const bool is_panning = Input::mouse_button_pressed(Mouse::MOUSE_BUTTON_MIDDLE) ||
-            (Input::mouse_button_pressed(Mouse::MOUSE_BUTTON_RIGHT) && Input::key_pressed(Key::LEFT_SHIFT));
+                                (Input::mouse_button_pressed(Mouse::MOUSE_BUTTON_RIGHT) && Input::key_pressed(Key::LEFT_SHIFT));
 
         if (is_panning) {
             const float dynamic_pan = (pan_speed_ * MAX_PAN_SPEED) * camera.distance();

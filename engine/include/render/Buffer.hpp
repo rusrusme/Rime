@@ -19,7 +19,7 @@ namespace engine {
         Buffer(size_t size, const void* data = nullptr, BufferUsage usage = BufferUsage::Dynamic);
         ~Buffer();
 
-        Buffer(const Buffer&) = delete;
+        Buffer(const Buffer&)            = delete;
         Buffer& operator=(const Buffer&) = delete;
         Buffer(Buffer&& other) noexcept;
         Buffer& operator=(Buffer&& other) noexcept;
@@ -35,7 +35,7 @@ namespace engine {
 
     private:
         uint32_t renderer_id_ = 0;
-        size_t size_ = 0;
-        BufferUsage usage_ = BufferUsage::Dynamic;
+        size_t size_          = 0;
+        BufferUsage usage_    = BufferUsage::Dynamic;
     };
 }

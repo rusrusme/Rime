@@ -55,7 +55,7 @@ namespace engine {
         auto window = RimeApplication::get().window().native();
         if (!window) return false;
 
-        const bool is_pressed = window::key_pressed(window, key);
+        const bool is_pressed        = window::key_pressed(window, key);
         bool& was_pressed_last_frame = key_states[key];
 
         if (is_pressed && !was_pressed_last_frame) {

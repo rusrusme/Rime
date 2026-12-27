@@ -13,8 +13,7 @@
 #include "util/Platform.hpp"
 
 namespace editor {
-    void Titlebar::on_init(SystemContext& context) {
-    }
+    void Titlebar::on_init(SystemContext& context) {}
 
     void Titlebar::on_render_ui(SystemContext& context) {
         if (ImGui::BeginMainMenuBar()) {

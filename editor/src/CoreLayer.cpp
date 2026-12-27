@@ -29,11 +29,11 @@ namespace editor {
         context.get<EditorSettings>().load_all();
 
         FramebufferSpec spec{};
-        spec.width = 1280;
-        spec.height = 720;
+        spec.width       = 1280;
+        spec.height      = 720;
         spec.attachments = {TextureFormat::RGBA8, TextureFormat::Depth24Stencil8};
 
-        viewport_fb_ = std::make_unique<Framebuffer>(spec);
+        viewport_fb_                             = std::make_unique<Framebuffer>(spec);
         context.get<SceneViewport>().framebuffer = viewport_fb_.get();
 
         auto& cam = context.get<Camera>();
@@ -93,12 +93,12 @@ namespace editor {
     void CoreLayer::on_update(SystemContext& context, float dt) {
         PROFILE_FUNCTION();
 
-        auto& cam = context.get<Camera>();
+        auto& cam            = context.get<Camera>();
         auto& cam_controller = context.get<CameraController>();
         const auto& viewport = context.get<SceneViewport>();
 
-        const bool rmb = Input::mouse_button_pressed(Mouse::MOUSE_BUTTON_RIGHT);
-        const bool mmb = Input::mouse_button_pressed(Mouse::MOUSE_BUTTON_MIDDLE);
+        const bool rmb                = Input::mouse_button_pressed(Mouse::MOUSE_BUTTON_RIGHT);
+        const bool mmb                = Input::mouse_button_pressed(Mouse::MOUSE_BUTTON_MIDDLE);
         const bool is_nav_button_down = rmb || mmb;
 
         // Continue active drag until button is released
@@ -132,10 +132,10 @@ namespace editor {
     void CoreLayer::on_render(SystemContext& context, float dt) {
         PROFILE_FUNCTION();
 
-        auto& cam = context.get<Camera>();
+        auto& cam            = context.get<Camera>();
         const auto& viewport = context.get<SceneViewport>();
 
-        const auto width = static_cast<uint32_t>(viewport.size.x);
+        const auto width  = static_cast<uint32_t>(viewport.size.x);
         const auto height = static_cast<uint32_t>(viewport.size.y);
 
         if (width > 0 && height > 0 &&
@@ -161,9 +161,9 @@ namespace editor {
     void CoreLayer::on_event(SystemContext& context, Event& event) {
         PROFILE_FUNCTION();
 
-        auto& cam = context.get<Camera>();
+        auto& cam            = context.get<Camera>();
         auto& cam_controller = context.get<CameraController>();
-        auto& viewport = context.get<SceneViewport>();
+        auto& viewport       = context.get<SceneViewport>();
 
         EventDispatcher dispatcher(event);
         dispatcher.dispatch<MouseScrolledEvent>([&](const MouseScrolledEvent& e) {

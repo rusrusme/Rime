@@ -90,7 +90,7 @@ namespace editor {
         active_transaction_.reset();
         nesting_level_ = 0;
         current_index_ = 0;
-        clean_index_ = 0;
+        clean_index_   = 0;
     }
 
     void CommandHistory::commit(std::unique_ptr<CommandBatch> transaction) {

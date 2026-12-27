@@ -26,13 +26,13 @@ namespace engine {
             }
         };
 
-        using ShaderMap = std::unordered_map<std::string, std::shared_ptr<Shader>, StringHash, std::equal_to<>>;
+        using ShaderMap    = std::unordered_map<std::string, std::shared_ptr<Shader>, StringHash, std::equal_to<> >;
         using PathResolver = std::function<std::filesystem::path(std::string_view)>;
 
         explicit ShaderLibrary(std::filesystem::path include_root = {});
         ~ShaderLibrary() = default;
 
-        ShaderLibrary(const ShaderLibrary&) = delete;
+        ShaderLibrary(const ShaderLibrary&)            = delete;
         ShaderLibrary& operator=(const ShaderLibrary&) = delete;
 
         void set_path_resolver(PathResolver resolver);

@@ -26,7 +26,7 @@ namespace engine {
     void Log::add_entry(LogLevel level, const char* category, const std::string& message) {
         std::lock_guard lock(mutex_);
 
-        const auto now = std::chrono::system_clock::now();
+        const auto now        = std::chrono::system_clock::now();
         const auto time_t_now = std::chrono::system_clock::to_time_t(now);
         std::tm tm_now{};
         #if defined(_WIN32)

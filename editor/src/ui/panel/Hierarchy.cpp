@@ -193,19 +193,23 @@ namespace editor {
 
         bool found_any = false;
         for (const auto& [handle, meta] : context.assets.registry()) {
-            const bool is_mesh       = meta.type == Asset::MESH;
-            const bool is_user_model = !meta.filepath.string().starts_with("primitive://");
+            const bool is_mesh       = (meta.type == Asset::MESH);
+            const bool is_user_model = !meta.runtime_only
+                                       && !meta.filepath.empty()
+                                       && !meta.virtual_path.starts_with("primitive://");
 
             if (is_mesh && is_user_model) {
-                found_any            = true;
-                std::string filename = meta.filepath.filename().string();
+                found_any                  = true;
+                const std::string filename = meta.filepath.filename().string();
 
+                ImGui::PushID(meta.virtual_path.c_str());
                 if (menu_item_with_icon(filename.c_str(), EntityType::Mesh3D)) {
                     auto entity = scene->create_entity(meta.filepath.stem().string());
                     entity.add_component<MeshComponent>(handle);
                     entity.add_component<MaterialComponent>(glm::vec4{1.0f, 1.0f, 1.0f, 1.0f});
                     record_entity_creation(entity, context);
                 }
+                ImGui::PopID();
             }
         }
         if (!found_any) {

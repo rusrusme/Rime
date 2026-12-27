@@ -109,8 +109,8 @@ namespace editor {
               duplicate_uuid_(UUID()),
               snapshot_(EntitySnapshot::serialize(source, context)) {
             // Assign the deterministic new UUID to the snapshot
-            snapshot_["id"] = static_cast<uint64_t>(duplicate_uuid_);
-            std::string label = snapshot_.value("label", "Entity");
+            snapshot_["id"]    = static_cast<uint64_t>(duplicate_uuid_);
+            std::string label  = snapshot_.value("label", "Entity");
             snapshot_["label"] = label + " (Copy)";
         }
 

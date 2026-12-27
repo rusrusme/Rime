@@ -18,10 +18,10 @@ namespace engine {
     namespace {
         GLenum to_gl_stage(const ShaderStage stage) {
             switch (stage) {
-                case ShaderStage::Vertex : return GL_VERTEX_SHADER;
-                case ShaderStage::Fragment : return GL_FRAGMENT_SHADER;
-                case ShaderStage::Geometry : return GL_GEOMETRY_SHADER;
-                case ShaderStage::Compute : return GL_COMPUTE_SHADER;
+                case ShaderStage::Vertex: return GL_VERTEX_SHADER;
+                case ShaderStage::Fragment: return GL_FRAGMENT_SHADER;
+                case ShaderStage::Geometry: return GL_GEOMETRY_SHADER;
+                case ShaderStage::Compute: return GL_COMPUTE_SHADER;
             }
             CORE_ASSERT(false, "Unknown ShaderStage");
             return 0;
@@ -29,10 +29,10 @@ namespace engine {
 
         const char* stage_name(const ShaderStage stage) {
             switch (stage) {
-                case ShaderStage::Vertex : return "Vertex";
-                case ShaderStage::Fragment : return "Fragment";
-                case ShaderStage::Geometry : return "Geometry";
-                case ShaderStage::Compute : return "Compute";
+                case ShaderStage::Vertex: return "Vertex";
+                case ShaderStage::Fragment: return "Fragment";
+                case ShaderStage::Geometry: return "Geometry";
+                case ShaderStage::Compute: return "Compute";
             }
             return "Unknown";
         }
@@ -59,7 +59,7 @@ namespace engine {
             for (const auto& [stage, source] : preprocessed.stages) {
                 const GLuint shader = glCreateShader(to_gl_stage(stage));
                 const char* src_ptr = source.c_str();
-                const auto src_len = static_cast<GLint>(source.size());
+                const auto src_len  = static_cast<GLint>(source.size());
                 glShaderSource(shader, 1, &src_ptr, &src_len);
                 glCompileShader(shader);
 
@@ -143,9 +143,9 @@ namespace engine {
     Shader& Shader::operator=(Shader&& other) noexcept {
         if (this != &other) {
             release();
-            renderer_id_ = std::exchange(other.renderer_id_, 0);
-            name_ = std::move(other.name_);
-            filepath_ = std::move(other.filepath_);
+            renderer_id_   = std::exchange(other.renderer_id_, 0);
+            name_          = std::move(other.name_);
+            filepath_      = std::move(other.filepath_);
             include_roots_ = std::move(other.include_roots_);
             uniform_cache_ = std::move(other.uniform_cache_);
         }

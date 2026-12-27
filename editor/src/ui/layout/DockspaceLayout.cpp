@@ -8,8 +8,7 @@
 #include <imgui_internal.h>
 
 namespace editor {
-    void DockspaceLayout::on_init(SystemContext& context) {
-    }
+    void DockspaceLayout::on_init(SystemContext& context) {}
 
     void DockspaceLayout::on_render_ui(SystemContext& context) {
         const ImGuiID dockspace_id = ImGui::GetID("EditorMainDockspace");
@@ -34,9 +33,9 @@ namespace editor {
         ImGuiID dock_main_id = dockspace_id;
         ImGuiID dock_left_bottom_id;
 
-        ImGuiID dock_bottom_id = ImGui::DockBuilderSplitNode(dock_main_id, ImGuiDir_Down, 0.25f, nullptr, &dock_main_id);
-        ImGuiID dock_right_id = ImGui::DockBuilderSplitNode(dock_main_id, ImGuiDir_Right, 0.22f, nullptr, &dock_main_id);
-        ImGuiID dock_left_id = ImGui::DockBuilderSplitNode(dock_main_id, ImGuiDir_Left, 0.18f, nullptr, &dock_main_id);
+        ImGuiID dock_bottom_id   = ImGui::DockBuilderSplitNode(dock_main_id, ImGuiDir_Down, 0.25f, nullptr, &dock_main_id);
+        ImGuiID dock_right_id    = ImGui::DockBuilderSplitNode(dock_main_id, ImGuiDir_Right, 0.22f, nullptr, &dock_main_id);
+        ImGuiID dock_left_id     = ImGui::DockBuilderSplitNode(dock_main_id, ImGuiDir_Left, 0.18f, nullptr, &dock_main_id);
         ImGuiID dock_left_top_id = ImGui::DockBuilderSplitNode(dock_left_id, ImGuiDir_Up, 0.40f, nullptr, &dock_left_bottom_id);
 
         ImGuiID dock_toolbar_id = ImGui::DockBuilderSplitNode(dock_main_id, ImGuiDir_Up, 0.05f, nullptr, &dock_main_id);
@@ -52,7 +51,7 @@ namespace editor {
         ImGui::DockBuilderDockWindow("Scene", dock_main_id);
 
         // Floating Debug window setup
-        ImGuiID float_node_id = ImGui::DockBuilderAddNode();
+        ImGuiID float_node_id   = ImGui::DockBuilderAddNode();
         ImGuiViewport* viewport = ImGui::GetMainViewport();
         ImGui::DockBuilderSetNodePos(float_node_id, ImVec2(viewport->Pos.x + 100.0f, viewport->Pos.y + 100.0f));
         ImGui::DockBuilderSetNodeSize(float_node_id, ImVec2(400.0f, 500.0f));

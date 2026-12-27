@@ -24,7 +24,7 @@ namespace engine {
         Shader(std::string name, std::string_view source, std::vector<std::filesystem::path> include_roots = {});
         ~Shader();
 
-        Shader(const Shader&) = delete;
+        Shader(const Shader&)            = delete;
         Shader& operator=(const Shader&) = delete;
         Shader(Shader&& other) noexcept;
         Shader& operator=(Shader&& other) noexcept;
@@ -63,6 +63,6 @@ namespace engine {
         std::string name_;
         std::filesystem::path filepath_;
         std::vector<std::filesystem::path> include_roots_;
-        mutable std::unordered_map<std::string, int, StringHash, std::equal_to<>> uniform_cache_;
+        mutable std::unordered_map<std::string, int, StringHash, std::equal_to<> > uniform_cache_;
     };
 }

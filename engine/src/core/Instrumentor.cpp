@@ -36,7 +36,7 @@ namespace engine {
         }
 
         if (filepath.empty()) {
-            const auto now = std::chrono::system_clock::now();
+            const auto now  = std::chrono::system_clock::now();
             auto time_t_now = std::chrono::system_clock::to_time_t(now);
 
             std::tm local_tm{};
@@ -81,18 +81,18 @@ namespace engine {
             else if (c == '\n') name += "\\n";
             else if (c == '\r') name += "\\r";
             else if (c == '\t') name += "\\t";
-            else name += c;
+            else name                += c;
         }
 
         out_stream_ << "{"
-            << "\"cat\":\"function\","
-            << "\"dur\":" << (result.end - result.start) << ","
-            << "\"name\":\"" << name << "\","
-            << "\"ph\":\"X\","
-            << "\"pid\":0,"
-            << "\"tid\":" << result.thread_id << ","
-            << "\"ts\":" << result.start
-            << "}";
+                << "\"cat\":\"function\","
+                << "\"dur\":" << (result.end - result.start) << ","
+                << "\"name\":\"" << name << "\","
+                << "\"ph\":\"X\","
+                << "\"pid\":0,"
+                << "\"tid\":" << result.thread_id << ","
+                << "\"ts\":" << result.start
+                << "}";
     }
 
     void Instrumentor::write_header() {
@@ -111,7 +111,7 @@ namespace engine {
             out_stream_.flush();
             out_stream_.close();
             active_session_ = false;
-            profile_count_ = 0;
+            profile_count_  = 0;
         }
     }
 
@@ -129,7 +129,7 @@ namespace engine {
         const auto end_timepoint = std::chrono::high_resolution_clock::now();
 
         const long long start = std::chrono::time_point_cast<std::chrono::microseconds>(start_timepoint_).time_since_epoch().count();
-        const long long end = std::chrono::time_point_cast<std::chrono::microseconds>(end_timepoint).time_since_epoch().count();
+        const long long end   = std::chrono::time_point_cast<std::chrono::microseconds>(end_timepoint).time_since_epoch().count();
 
         const uint32_t thread_id = static_cast<uint32_t>(std::hash<std::thread::id>{}(std::this_thread::get_id()));
         Instrumentor::get().write_profile({name_, start, end, thread_id});
@@ -150,9 +150,9 @@ namespace engine {
         auto [name, start_time] = g_manual_profile_stack.back();
         g_manual_profile_stack.pop_back();
 
-        const auto end_time = std::chrono::high_resolution_clock::now();
-        const long long start = std::chrono::time_point_cast<std::chrono::microseconds>(start_time).time_since_epoch().count();
-        const long long end = std::chrono::time_point_cast<std::chrono::microseconds>(end_time).time_since_epoch().count();
+        const auto end_time      = std::chrono::high_resolution_clock::now();
+        const long long start    = std::chrono::time_point_cast<std::chrono::microseconds>(start_time).time_since_epoch().count();
+        const long long end      = std::chrono::time_point_cast<std::chrono::microseconds>(end_time).time_since_epoch().count();
         const uint32_t thread_id = static_cast<uint32_t>(std::hash<std::thread::id>{}(std::this_thread::get_id()));
 
         Instrumentor::get().write_profile({name, start, end, thread_id});

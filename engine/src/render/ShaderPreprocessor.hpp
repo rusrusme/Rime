@@ -36,7 +36,7 @@ namespace engine {
 
         [[nodiscard]] static std::expected<PreprocessedShader, std::string> preprocess_source(
             std::string_view source,
-            const std::filesystem::path& virtual_path = {},
+            const std::filesystem::path& virtual_path            = {},
             std::span<const std::filesystem::path> include_roots = {}
         );
     };

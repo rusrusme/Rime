@@ -38,8 +38,8 @@ namespace engine {
         float pan_speed_{0.5f};
         float zoom_speed_{0.5f};
 
-        static constexpr float MAX_ORBIT_SPEED = 0.5f; // 0.5f * 0.5f = 0.25 Degrees per Pixel
-        static constexpr float MAX_PAN_SPEED = 0.002f; // 0.5f * 0.002f = 0.001
-        static constexpr float MAX_ZOOM_SPEED = 2.0f;  // 0.5f * 2.0f = 1.0 Units per Scroll
+        static constexpr float MAX_ORBIT_SPEED = 0.5f;   // 0.5f * 0.5f = 0.25 Degrees per Pixel
+        static constexpr float MAX_PAN_SPEED   = 0.002f; // 0.5f * 0.002f = 0.001
+        static constexpr float MAX_ZOOM_SPEED  = 2.0f;   // 0.5f * 2.0f = 1.0 Units per Scroll
     };
 }

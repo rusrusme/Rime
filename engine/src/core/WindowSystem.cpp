@@ -122,7 +122,7 @@ namespace engine::window {
         glfwSetFramebufferSizeCallback(window, [](GLFWwindow* win, const int width, const int height) {
             auto* data = static_cast<WindowNativeData*>(glfwGetWindowUserPointer(win));
             if (data && data->event_callback) {
-                data->width = width;
+                data->width  = width;
                 data->height = height;
                 WindowResizedEvent event(width, height);
                 data->event_callback(event);
@@ -143,22 +143,22 @@ namespace engine::window {
             const int engine_key = get_engine_key(key);
 
             switch (action) {
-                case GLFW_PRESS : {
+                case GLFW_PRESS: {
                     KeyPressedEvent event(engine_key, false);
                     data->event_callback(event);
                     break;
                 }
-                case GLFW_RELEASE : {
+                case GLFW_RELEASE: {
                     KeyReleasedEvent event(engine_key);
                     data->event_callback(event);
                     break;
                 }
-                case GLFW_REPEAT : {
+                case GLFW_REPEAT: {
                     KeyPressedEvent event(engine_key, true);
                     data->event_callback(event);
                     break;
                 }
-                default : break;
+                default: break;
             }
         });
 

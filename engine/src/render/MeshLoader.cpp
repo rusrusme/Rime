@@ -25,13 +25,13 @@ namespace engine {
                 Vertex& v1 = vertices[indices[k + 1]];
                 Vertex& v2 = vertices[indices[k + 2]];
 
-                const glm::vec3 edge1 = v1.position - v0.position;
-                const glm::vec3 edge2 = v2.position - v0.position;
+                const glm::vec3 edge1     = v1.position - v0.position;
+                const glm::vec3 edge2     = v2.position - v0.position;
                 const glm::vec2 delta_uv1 = v1.uv - v0.uv;
                 const glm::vec2 delta_uv2 = v2.uv - v0.uv;
 
                 const float denom = delta_uv1.x * delta_uv2.y - delta_uv2.x * delta_uv1.y;
-                const float f = std::abs(denom) < 0.0001f ? 1.0f : 1.0f / denom;
+                const float f     = std::abs(denom) < 0.0001f ? 1.0f : 1.0f / denom;
 
                 const glm::vec4 tangent{
                     f * (delta_uv2.y * edge1.x - delta_uv1.y * edge2.x),
@@ -60,23 +60,23 @@ namespace engine {
             const cgltf_image& img,
             const std::filesystem::path& gltf_filepath,
             const bool is_srgb) {
-            int width = 0;
-            int height = 0;
-            int channels = 0;
+            int width       = 0;
+            int height      = 0;
+            int channels    = 0;
             stbi_uc* pixels = nullptr;
 
             // glTF UV origin is top-left; keeping flip=0 aligns row 0 with v=0 in OpenGL
             stbi_set_flip_vertically_on_load(0);
 
             if (img.buffer_view) {
-                const auto* base_data = static_cast<const uint8_t*>(img.buffer_view->buffer->data);
+                const auto* base_data    = static_cast<const uint8_t*>(img.buffer_view->buffer->data);
                 const uint8_t* raw_bytes = base_data + img.buffer_view->offset;
-                const auto raw_size = static_cast<int>(img.buffer_view->size);
-                pixels = stbi_load_from_memory(raw_bytes, raw_size, &width, &height, &channels, 4);
+                const auto raw_size      = static_cast<int>(img.buffer_view->size);
+                pixels                   = stbi_load_from_memory(raw_bytes, raw_size, &width, &height, &channels, 4);
             }
             else if (img.uri) {
                 const std::filesystem::path img_path = gltf_filepath.parent_path() / img.uri;
-                pixels = stbi_load(img_path.string().c_str(), &width, &height, &channels, 4);
+                pixels                               = stbi_load(img_path.string().c_str(), &width, &height, &channels, 4);
             }
 
             if (!pixels) {
@@ -85,13 +85,13 @@ namespace engine {
             }
 
             TextureSpec spec{};
-            spec.width = static_cast<uint32_t>(width);
-            spec.height = static_cast<uint32_t>(height);
-            spec.format = is_srgb ? TextureFormat::SRGBA8 : TextureFormat::RGBA8;
+            spec.width            = static_cast<uint32_t>(width);
+            spec.height           = static_cast<uint32_t>(height);
+            spec.format           = is_srgb ? TextureFormat::SRGBA8 : TextureFormat::RGBA8;
             spec.generate_mipmaps = true;
 
             const size_t byte_size = static_cast<size_t>(width) * static_cast<size_t>(height) * 4;
-            auto texture = std::make_shared<Texture2D>(spec, pixels, byte_size);
+            auto texture           = std::make_shared<Texture2D>(spec, pixels, byte_size);
             stbi_image_free(pixels);
 
             return texture->valid() ? texture : nullptr;
@@ -139,7 +139,7 @@ namespace engine {
             }
         }
 
-        std::vector<std::shared_ptr<Texture2D>> loaded_images(data->images_count);
+        std::vector<std::shared_ptr<Texture2D> > loaded_images(data->images_count);
         for (cgltf_size i = 0; i < data->images_count; ++i) {
             loaded_images[i] = load_gltf_image(data->images[i], filepath, image_is_srgb[i]);
         }
@@ -157,22 +157,22 @@ namespace engine {
         std::vector<Material> materials(data->materials_count);
         for (cgltf_size i = 0; i < data->materials_count; ++i) {
             const auto& gltf_mat = data->materials[i];
-            Material& mat = materials[i];
+            Material& mat        = materials[i];
 
-            mat.name = gltf_mat.name ? gltf_mat.name : "Material_" + std::to_string(i);
+            mat.name         = gltf_mat.name ? gltf_mat.name : "Material_" + std::to_string(i);
             mat.double_sided = gltf_mat.double_sided;
 
             if (gltf_mat.has_pbr_metallic_roughness) {
-                const auto& pbr = gltf_mat.pbr_metallic_roughness;
-                mat.albedo_map = resolve_texture(pbr.base_color_texture);
+                const auto& pbr            = gltf_mat.pbr_metallic_roughness;
+                mat.albedo_map             = resolve_texture(pbr.base_color_texture);
                 mat.metallic_roughness_map = resolve_texture(pbr.metallic_roughness_texture);
-                mat.base_color_factor = glm::vec4(
+                mat.base_color_factor      = glm::vec4(
                     pbr.base_color_factor[0],
                     pbr.base_color_factor[1],
                     pbr.base_color_factor[2],
                     pbr.base_color_factor[3]
                 );
-                mat.metallic_factor = pbr.metallic_factor;
+                mat.metallic_factor  = pbr.metallic_factor;
                 mat.roughness_factor = pbr.roughness_factor;
             }
 

@@ -41,7 +41,7 @@ namespace editor {
 
         bool sort_ascending_ = true;
 
-        float thumbnail_size_ = 64.0f;
+        float thumbnail_size_    = 64.0f;
         float min_thumbnail_size = 32.0f;
         float max_thumbnail_size = 96.0f;
 

@@ -36,12 +36,12 @@ namespace engine {
         scene->set_path(filepath);
 
         json root;
-        root["scene"] = scene_name;
-        root["path"] = filepath;
+        root["scene"]    = scene_name;
+        root["path"]     = filepath;
         root["entities"] = json::array();
 
         size_t entity_count = 0;
-        auto view = scene->view<IDComponent>();
+        auto view           = scene->view<IDComponent>();
         for (auto entity_handle : view) {
             Entity entity{entity_handle, scene.get()};
             if (!entity) continue;
@@ -129,7 +129,7 @@ namespace engine {
 
         // TransformComponent
         if (entity.has_component<TransformComponent>()) {
-            auto& transform = entity.get_component<TransformComponent>();
+            auto& transform          = entity.get_component<TransformComponent>();
             entity_json["transform"] = {
                 {"position", serialize_vec3(transform.position)},
                 {"rotation", serialize_vec3(transform.rotation)},
@@ -139,7 +139,7 @@ namespace engine {
 
         // MeshComponent
         if (entity.has_component<MeshComponent>()) {
-            auto& mc = entity.get_component<MeshComponent>();
+            auto& mc            = entity.get_component<MeshComponent>();
             entity_json["mesh"] = {
                 {"handle", static_cast<uint64_t>(mc.handle)},
                 {"path", assets.metadata(mc.handle).virtual_path}
@@ -148,7 +148,7 @@ namespace engine {
 
         // MaterialComponent
         if (entity.has_component<MaterialComponent>()) {
-            auto& mc = entity.get_component<MaterialComponent>();
+            auto& mc                = entity.get_component<MaterialComponent>();
             entity_json["material"] = {
                 {"color", serialize_vec4(mc.color)}
             };
@@ -156,7 +156,7 @@ namespace engine {
 
         // DirectionalLightComponent
         if (entity.has_component<DirectionalLightComponent>()) {
-            auto& dlc = entity.get_component<DirectionalLightComponent>();
+            auto& dlc                        = entity.get_component<DirectionalLightComponent>();
             entity_json["directional_light"] = {
                 {"color", serialize_vec3(dlc.color)},
                 {"intensity", dlc.intensity}
@@ -165,7 +165,7 @@ namespace engine {
 
         // PointLightComponent
         if (entity.has_component<PointLightComponent>()) {
-            auto& plc = entity.get_component<PointLightComponent>();
+            auto& plc                  = entity.get_component<PointLightComponent>();
             entity_json["point_light"] = {
                 {"color", serialize_vec3(plc.color)},
                 {"intensity", plc.intensity},
@@ -177,7 +177,7 @@ namespace engine {
     }
 
     Entity SceneSerializer::deserialize_entity(const nlohmann::json& entity_json, SystemContext& context) {
-        auto scene = context.scenes.active_scene();
+        auto scene   = context.scenes.active_scene();
         auto& assets = context.assets;
         if (!scene) {
             CORE_ERROR("Failed to deserialize entity: Active scene is invalid");
@@ -197,7 +197,7 @@ namespace engine {
 
         // Transform
         if (entity_json.contains("transform")) {
-            auto& tc = entity.get_component<TransformComponent>();
+            auto& tc      = entity.get_component<TransformComponent>();
             const auto& t = entity_json["transform"];
             if (t.contains("position")) tc.position = deserialize_vec3(t["position"]);
             if (t.contains("rotation")) tc.rotation = deserialize_vec3(t["rotation"]);

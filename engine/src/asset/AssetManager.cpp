@@ -108,7 +108,7 @@ namespace engine {
         mounts_[clean_scheme] = root;
         CORE_INFO("[AssetManager] Mounting '{}://' -> '{}'", clean_scheme, root.string());
 
-        size_t loaded_count = 0;
+        size_t loaded_count  = 0;
         size_t skipped_count = 0;
 
         for (const auto& entry : std::filesystem::recursive_directory_iterator(root)) {
@@ -125,7 +125,7 @@ namespace engine {
             }
 
             const std::string v_path = clean_scheme + "://" + rel_path.generic_string();
-            AssetMetadata meta = MetafileHandler::resolve(file_path, generate_meta);
+            AssetMetadata meta       = MetafileHandler::resolve(file_path, generate_meta);
 
             if (meta.handle == 0 && meta.type.valid() && !generate_meta) {
                 meta.handle = UUID::from_string(v_path);
@@ -145,7 +145,7 @@ namespace engine {
                           static_cast<uint64_t>(meta.handle), meta.virtual_path, it->second.virtual_path);
             }
 
-            registry_[meta.handle] = meta;
+            registry_[meta.handle]             = meta;
             path_to_handle_[meta.virtual_path] = meta.handle;
             loaded_count++;
 
@@ -158,13 +158,13 @@ namespace engine {
 
     std::filesystem::path AssetManager::resolve_path(const std::string_view virtual_path) const {
         const std::string normalized = normalize_virtual_path(virtual_path);
-        const size_t sep = normalized.find("://");
+        const size_t sep             = normalized.find("://");
         if (sep == std::string::npos) {
             return std::filesystem::path(normalized).lexically_normal();
         }
 
         const std::string scheme = normalized.substr(0, sep);
-        const std::string rel = normalized.substr(sep + 3);
+        const std::string rel    = normalized.substr(sep + 3);
 
         const auto it = mounts_.find(scheme);
         if (it == mounts_.end()) {

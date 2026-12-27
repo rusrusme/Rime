@@ -7,8 +7,7 @@
 
 namespace engine {
     Entity::Entity(const entt::entity handle, Scene* scene)
-        : entity_handle_(handle), scene_(scene) {
-    }
+        : entity_handle_(handle), scene_(scene) {}
 
     bool Entity::is_active() const {
         return !scene_->registry_.all_of<DisabledComponent>(entity_handle_);

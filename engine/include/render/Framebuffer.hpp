@@ -12,8 +12,8 @@
 
 namespace engine {
     struct FramebufferSpec {
-        uint32_t width = 0;
-        uint32_t height = 0;
+        uint32_t width   = 0;
+        uint32_t height  = 0;
         uint32_t samples = 1;
         std::vector<TextureFormat> attachments;
     };
@@ -24,7 +24,7 @@ namespace engine {
         explicit Framebuffer(FramebufferSpec spec);
         ~Framebuffer();
 
-        Framebuffer(const Framebuffer&) = delete;
+        Framebuffer(const Framebuffer&)            = delete;
         Framebuffer& operator=(const Framebuffer&) = delete;
         Framebuffer(Framebuffer&& other) noexcept;
         Framebuffer& operator=(Framebuffer&& other) noexcept;

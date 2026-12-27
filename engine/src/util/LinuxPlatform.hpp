@@ -5,6 +5,4 @@
 
 #pragma once
 
-namespace engine::platform::linux {
-
-}
+namespace engine::platform::linux {}

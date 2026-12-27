@@ -85,7 +85,7 @@ namespace engine {
             20, 21, 22, 22, 23, 20  // Left
         };
 
-        return std::make_shared<Mesh>(vertices, indices);
+        return std::make_shared < Mesh > (vertices, indices);
     }
 
     std::shared_ptr<Mesh> Mesh::create_plane() {
@@ -102,7 +102,7 @@ namespace engine {
             2, 3, 0
         };
 
-        return std::make_shared<Mesh>(vertices, indices);
+        return std::make_shared < Mesh > (vertices, indices);
     }
 
     std::shared_ptr<Mesh> Mesh::create_circle(uint32_t segments) {
@@ -144,14 +144,14 @@ namespace engine {
 
         for (uint32_t i = 0; i < segments; ++i) {
             const uint32_t current = i + 1;
-            const uint32_t next = ((i + 1) % segments) + 1;
+            const uint32_t next    = ((i + 1) % segments) + 1;
 
             indices.push_back(0);
             indices.push_back(current);
             indices.push_back(next);
         }
 
-        return std::make_shared<Mesh>(vertices, indices);
+        return std::make_shared < Mesh > (vertices, indices);
     }
 
     std::shared_ptr<Mesh> Mesh::create_sphere(uint32_t latitude_segments, uint32_t longitude_segments) {
@@ -166,14 +166,14 @@ namespace engine {
         constexpr float radius = 0.5f;
 
         for (uint32_t lat = 0; lat <= latitude_segments; ++lat) {
-            const float v = static_cast<float>(lat) / static_cast<float>(latitude_segments);
-            const float theta = v * glm::pi<float>();
+            const float v         = static_cast<float>(lat) / static_cast<float>(latitude_segments);
+            const float theta     = v * glm::pi<float>();
             const float sin_theta = std::sin(theta);
             const float cos_theta = std::cos(theta);
 
             for (uint32_t lon = 0; lon <= longitude_segments; ++lon) {
-                const float u = static_cast<float>(lon) / static_cast<float>(longitude_segments);
-                const float phi = u * glm::two_pi<float>();
+                const float u       = static_cast<float>(lon) / static_cast<float>(longitude_segments);
+                const float phi     = u * glm::two_pi<float>();
                 const float sin_phi = std::sin(phi);
                 const float cos_phi = std::cos(phi);
 
@@ -211,7 +211,7 @@ namespace engine {
             }
         }
 
-        return std::make_shared<Mesh>(vertices, indices);
+        return std::make_shared < Mesh > (vertices, indices);
     }
 
     std::shared_ptr<Mesh> Mesh::create_cylinder(uint32_t segments) {
@@ -222,14 +222,14 @@ namespace engine {
         std::vector<Vertex> vertices;
         std::vector<uint32_t> indices;
 
-        constexpr float radius = 0.5f;
+        constexpr float radius      = 0.5f;
         constexpr float half_height = 0.5f;
 
         // Barrel Body (CCW facing outwards)
         const auto side_start_index = static_cast<uint32_t>(vertices.size());
         for (uint32_t i = 0; i <= segments; ++i) {
-            const float u = static_cast<float>(i) / static_cast<float>(segments);
-            const float phi = u * glm::two_pi<float>();
+            const float u       = static_cast<float>(i) / static_cast<float>(segments);
+            const float phi     = u * glm::two_pi<float>();
             const float cos_phi = std::cos(phi);
             const float sin_phi = std::sin(phi);
 
@@ -254,9 +254,9 @@ namespace engine {
         }
 
         for (uint32_t i = 0; i < segments; ++i) {
-            const uint32_t top_left = side_start_index + (i * 2);
-            const uint32_t bottom_left = top_left + 1;
-            const uint32_t top_right = side_start_index + ((i + 1) * 2);
+            const uint32_t top_left     = side_start_index + (i * 2);
+            const uint32_t bottom_left  = top_left + 1;
+            const uint32_t top_right    = side_start_index + ((i + 1) * 2);
             const uint32_t bottom_right = top_right + 1;
 
             indices.push_back(bottom_left);
@@ -280,8 +280,8 @@ namespace engine {
         const auto top_ring_start = static_cast<uint32_t>(vertices.size());
         for (uint32_t i = 0; i <= segments; ++i) {
             const float phi = (static_cast<float>(i) / static_cast<float>(segments)) * glm::two_pi<float>();
-            const float x = radius * std::sin(phi);
-            const float z = radius * std::cos(phi);
+            const float x   = radius * std::sin(phi);
+            const float z   = radius * std::cos(phi);
 
             vertices.push_back(Vertex{
                 .position = {x, half_height, z},
@@ -309,8 +309,8 @@ namespace engine {
         const auto bottom_ring_start = static_cast<uint32_t>(vertices.size());
         for (uint32_t i = 0; i <= segments; ++i) {
             const float phi = (static_cast<float>(i) / static_cast<float>(segments)) * glm::two_pi<float>();
-            const float x = radius * std::sin(phi);
-            const float z = radius * std::cos(phi);
+            const float x   = radius * std::sin(phi);
+            const float z   = radius * std::cos(phi);
 
             vertices.push_back(Vertex{
                 .position = {x, -half_height, z},
@@ -326,15 +326,15 @@ namespace engine {
             indices.push_back(bottom_ring_start + i);
         }
 
-        return std::make_shared<Mesh>(vertices, indices);
+        return std::make_shared < Mesh > (vertices, indices);
     }
 
     std::shared_ptr<Mesh> Mesh::create_pyramid() {
         // Face normals (slope has run 0.5 for rise 1.0)
         const glm::vec3 n_front = glm::normalize(glm::vec3(0.0f, 0.5f, 1.0f));
-        const glm::vec3 n_back = glm::normalize(glm::vec3(0.0f, 0.5f, -1.0f));
+        const glm::vec3 n_back  = glm::normalize(glm::vec3(0.0f, 0.5f, -1.0f));
         const glm::vec3 n_right = glm::normalize(glm::vec3(1.0f, 0.5f, 0.0f));
-        const glm::vec3 n_left = glm::normalize(glm::vec3(-1.0f, 0.5f, 0.0f));
+        const glm::vec3 n_left  = glm::normalize(glm::vec3(-1.0f, 0.5f, 0.0f));
 
         const Vertex vertices[] = {
             // Bottom (-Y)
@@ -377,6 +377,6 @@ namespace engine {
             13, 14, 15
         };
 
-        return std::make_shared<Mesh>(vertices, indices);
+        return std::make_shared < Mesh > (vertices, indices);
     }
 }

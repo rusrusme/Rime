@@ -41,7 +41,7 @@ namespace editor {
         ImGui::BeginChild("LogScrollArea", ImVec2(0, 0), false, ImGuiWindowFlags_HorizontalScrollbar);
 
         static int selected_index = -1;
-        const auto& entries = Log::get_entries();
+        const auto& entries       = Log::get_entries();
 
         ImGuiListClipper clipper;
         clipper.Begin(static_cast<int>(entries.size()));
@@ -52,15 +52,15 @@ namespace editor {
                 ImVec4 color{1.0f, 1.0f, 1.0f, 1.0f};
 
                 switch (entry.level) {
-                    case LogLevel::Trace : color = ImVec4(0.6f, 0.6f, 0.6f, 1.0f);
+                    case LogLevel::Trace: color = ImVec4(0.6f, 0.6f, 0.6f, 1.0f);
                         break;
-                    case LogLevel::Info : color = ImVec4(0.2f, 0.9f, 0.2f, 1.0f);
+                    case LogLevel::Info: color = ImVec4(0.2f, 0.9f, 0.2f, 1.0f);
                         break;
-                    case LogLevel::Warn : color = ImVec4(0.9f, 0.8f, 0.2f, 1.0f);
+                    case LogLevel::Warn: color = ImVec4(0.9f, 0.8f, 0.2f, 1.0f);
                         break;
-                    case LogLevel::Error : color = ImVec4(0.9f, 0.2f, 0.2f, 1.0f);
+                    case LogLevel::Error: color = ImVec4(0.9f, 0.2f, 0.2f, 1.0f);
                         break;
-                    case LogLevel::Critical : color = ImVec4(1.0f, 0.1f, 0.1f, 1.0f);
+                    case LogLevel::Critical: color = ImVec4(1.0f, 0.1f, 0.1f, 1.0f);
                         break;
                 }
 
