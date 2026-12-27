@@ -32,6 +32,8 @@ namespace engine {
         ImguiSystem::begin_frame();
         on_imgui_render(context, delta_time);
         ImguiSystem::end_frame();
+
+        context.render_context.reset_state();
     }
 
     void ImguiLayer::on_event(SystemContext& context, Event& event) {

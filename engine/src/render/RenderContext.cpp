@@ -115,8 +115,8 @@ namespace engine {
         cache_valid_ = false;
     }
 
-    void RenderContext::invalidate_state_cache() {
-        cache_valid_ = false;
+    void RenderContext::reset_state() {
+        apply_state_forced(RenderState{});
     }
 
     void RenderContext::apply_state(const RenderState& state) {

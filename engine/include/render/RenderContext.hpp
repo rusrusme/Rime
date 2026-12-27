@@ -21,7 +21,7 @@ namespace engine {
         [[nodiscard]] const GPUCapabilities& capabilities() const noexcept { return caps_; }
 
         // Resyncs cached pipeline state to OpenGL (call after ImGui or external GL usage)
-        void invalidate_state_cache();
+        void reset_state();
         void apply_state(const RenderState& state);
 
         // Framebuffer / Viewport / Scissor
