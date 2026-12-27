@@ -112,8 +112,18 @@ namespace engine {
             float distance_sq{0.0f};
         };
 
+        // Frame preparation & target lifecycle
         void upload_lights();
-        void execute_pass(std::vector<DrawCommand>& queue, const RenderState& state, std::string_view debug_label);
+        void sort_queues();
+        void begin_render_target(Framebuffer* target_framebuffer, uint32_t default_fb_width, uint32_t default_fb_height);
+        void end_render_target(Framebuffer* target_framebuffer);
+
+        // Render passes
+        void render_opaque_pass();
+        void render_transparent_pass();
+
+        // Low-level draw helpers
+        void draw_queue(const std::vector<DrawCommand>& queue, const Shader& shader);
         void bind_material(const Material& material);
         void bind_mesh(const Mesh& mesh);
 

@@ -139,67 +139,20 @@ namespace engine {
                                   const uint32_t default_fb_height) {
         CORE_ASSERT(render_context_ != nullptr);
 
+        // 1. Frame preparation
         upload_lights();
+        sort_queues();
 
-        const auto& cc = settings_.clear_color;
-        if (target_framebuffer) {
-            target_framebuffer->bind();
-            target_framebuffer->clear_color(0, cc.r, cc.g, cc.b, cc.a);
-            target_framebuffer->clear_depth(1.0f);
-        }
-        else {
-            render_context_->bind_default_framebuffer();
-            render_context_->set_viewport(default_fb_width, default_fb_height);
-            render_context_->clear(cc.r, cc.g, cc.b, cc.a, ClearFlags::ColorDepth);
-        }
+        // (Future offscreen pre-passes, e.g. render_shadow_pass(), run here)
 
-        std::ranges::sort(opaque_queue_, [](const DrawCommand& a, const DrawCommand& b) {
-            if (a.material != b.material) return a.material < b.material;
-            if (a.mesh != b.mesh) return a.mesh < b.mesh;
-            return a.distance_sq < b.distance_sq;
-        });
+        // 2. Main render target passes
+        begin_render_target(target_framebuffer, default_fb_width, default_fb_height);
+        render_opaque_pass();
+        // (Future skybox pass runs here)
+        render_transparent_pass();
+        end_render_target(target_framebuffer);
 
-        std::ranges::sort(transparent_queue_, [](const DrawCommand& a, const DrawCommand& b) {
-            return a.distance_sq > b.distance_sq;
-        });
-
-        stats_.opaque_draws      = static_cast<uint32_t>(opaque_queue_.size());
-        stats_.transparent_draws = static_cast<uint32_t>(transparent_queue_.size());
-        stats_.point_light_count = light_data_.point_light_count;
-
-        execute_pass(
-                     opaque_queue_,
-                     RenderState{
-                         .depth_test  = true,
-                         .depth_write = true,
-                         .depth_func  = DepthFunc::Less,
-                         .blend_mode  = BlendMode::None,
-                         .wireframe   = settings_.wireframe
-                     },
-                     "Opaque Pass"
-                    );
-
-        execute_pass(
-                     transparent_queue_,
-                     RenderState{
-                         .depth_test  = true,
-                         .depth_write = false,
-                         .depth_func  = DepthFunc::Less,
-                         .blend_mode  = BlendMode::Alpha,
-                         .wireframe   = settings_.wireframe
-                     },
-                     "Transparent Pass"
-                    );
-
-        // Restore depth write after transparent pass
-        render_context_->set_depth_write(true);
-        if (settings_.wireframe) {
-            render_context_->set_wireframe(false);
-        }
-
-        if (target_framebuffer) {
-            Framebuffer::unbind();
-        }
+        // (Future post-process / resolve passes run here)
     }
 
     void SceneRenderer::submit(const RenderObject& object) {
@@ -357,23 +310,109 @@ namespace engine {
         end_scene(target_framebuffer, fb_width, fb_height);
     }
 
+    // -------------------------------------------------------------------------
+    // Frame preparation & target lifecycle
+    // -------------------------------------------------------------------------
+
     void SceneRenderer::upload_lights() {
+        stats_.point_light_count = light_data_.point_light_count;
         light_ubo_->bind_uniform(LIGHT_UBO_BINDING);
         light_ubo_->set_data(&light_data_, sizeof(LightUniformData), 0);
     }
 
-    void SceneRenderer::execute_pass(std::vector<DrawCommand>& queue,
-                                     const RenderState& state,
-                                     const std::string_view debug_label) {
-        if (!mesh_shader_ || !mesh_shader_->valid() || queue.empty()) {
+    void SceneRenderer::sort_queues() {
+        // Minimize material switches -> mesh switches -> front-to-back early-Z
+        std::ranges::sort(opaque_queue_, [](const DrawCommand& a, const DrawCommand& b) {
+            if (a.material != b.material) return a.material < b.material;
+            if (a.mesh != b.mesh) return a.mesh < b.mesh;
+            return a.distance_sq < b.distance_sq;
+        });
+
+        // Strict back-to-front ordering for alpha blending
+        std::ranges::sort(transparent_queue_, [](const DrawCommand& a, const DrawCommand& b) {
+            return a.distance_sq > b.distance_sq;
+        });
+
+        stats_.opaque_draws      = static_cast<uint32_t>(opaque_queue_.size());
+        stats_.transparent_draws = static_cast<uint32_t>(transparent_queue_.size());
+    }
+
+    void SceneRenderer::begin_render_target(Framebuffer* target_framebuffer,
+                                            const uint32_t default_fb_width,
+                                            const uint32_t default_fb_height) {
+        const auto& cc = settings_.clear_color;
+        if (target_framebuffer) {
+            target_framebuffer->bind();
+            target_framebuffer->clear_color(0, cc.r, cc.g, cc.b, cc.a);
+            target_framebuffer->clear_depth(1.0f);
+        }
+        else {
+            render_context_->bind_default_framebuffer();
+            render_context_->set_viewport(default_fb_width, default_fb_height);
+            render_context_->clear(cc.r, cc.g, cc.b, cc.a, ClearFlags::ColorDepth);
+        }
+    }
+
+    void SceneRenderer::end_render_target(Framebuffer* target_framebuffer) {
+        render_context_->set_depth_write(true);
+        if (settings_.wireframe) {
+            render_context_->set_wireframe(false);
+        }
+
+        if (target_framebuffer) {
+            Framebuffer::unbind();
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Render passes
+    // -------------------------------------------------------------------------
+
+    void SceneRenderer::render_opaque_pass() {
+        if (!mesh_shader_ || !mesh_shader_->valid() || opaque_queue_.empty()) {
             return;
         }
 
-        ScopedDebugGroup debug_group(*render_context_, debug_label);
-        render_context_->apply_state(state);
+        ScopedDebugGroup debug_group(*render_context_, "Opaque Pass");
+        render_context_->apply_state(RenderState{
+                                         .depth_test  = true,
+                                         .depth_write = true,
+                                         .depth_func  = DepthFunc::Less,
+                                         .blend_mode  = BlendMode::None,
+                                         .wireframe   = settings_.wireframe
+                                     });
 
         mesh_shader_->bind();
         mesh_vao_->bind();
+        draw_queue(opaque_queue_, *mesh_shader_);
+        Shader::unbind();
+    }
+
+    void SceneRenderer::render_transparent_pass() {
+        if (!mesh_shader_ || !mesh_shader_->valid() || transparent_queue_.empty()) {
+            return;
+        }
+
+        ScopedDebugGroup debug_group(*render_context_, "Transparent Pass");
+        render_context_->apply_state(RenderState{
+                                         .depth_test  = true,
+                                         .depth_write = false,
+                                         .depth_func  = DepthFunc::Less,
+                                         .blend_mode  = BlendMode::Alpha,
+                                         .wireframe   = settings_.wireframe
+                                     });
+
+        mesh_shader_->bind();
+        mesh_vao_->bind();
+        draw_queue(transparent_queue_, *mesh_shader_);
+        Shader::unbind();
+    }
+
+    // -------------------------------------------------------------------------
+    // Low-level draw helpers
+    // -------------------------------------------------------------------------
+
+    void SceneRenderer::draw_queue(const std::vector<DrawCommand>& queue, const Shader& shader) {
         last_bound_material_ = nullptr;
         last_bound_mesh_     = nullptr;
 
@@ -382,7 +421,7 @@ namespace engine {
             bind_material(*cmd.material);
 
             render_context_->set_cull_mode(cmd.material->double_sided ? CullMode::None : CullMode::Back);
-            mesh_shader_->set_mat4("u_Model", transforms_[cmd.transform_index]);
+            shader.set_mat4("u_Model", transforms_[cmd.transform_index]);
 
             const Submesh& submesh = cmd.mesh->submeshes()[cmd.submesh_index];
             render_context_->draw_indexed(submesh.index_count, submesh.first_index, submesh.vertex_offset);
@@ -390,8 +429,6 @@ namespace engine {
             ++stats_.draw_calls;
             stats_.triangle_count += submesh.index_count / 3;
         }
-
-        Shader::unbind();
     }
 
     void SceneRenderer::bind_material(const Material& material) {
