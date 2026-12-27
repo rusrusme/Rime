@@ -42,7 +42,7 @@ namespace engine {
         void begin_scene(const CameraUniformData& camera_data, const FrameUniformData& frame_data);
         void end_scene(Framebuffer* target_framebuffer = nullptr,
                        uint32_t default_fb_width       = 0,
-                       uint32_t default_fb_height      = 0);
+                       uint32_t default_fb_height      = 0) const;
 
         void submit(const RenderObject& object);
         void submit(const Mesh* mesh, const glm::mat4& transform);
@@ -62,7 +62,7 @@ namespace engine {
                           Framebuffer* target_framebuffer = nullptr);
 
     private:
-        void execute_opaque_pass();
+        void execute_opaque_pass() const;
         void bind_material(const Shader& shader,
                            const glm::vec4& base_color,
                            float metallic,

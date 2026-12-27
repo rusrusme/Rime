@@ -18,7 +18,6 @@
 #include "render/Shader.hpp"
 #include "render/ShaderLibrary.hpp"
 #include "render/Texture.hpp"
-#include "render/Camera.hpp"
 #include "scene/Scene.hpp"
 #include "scene/ecs/Entity.hpp"
 
@@ -72,7 +71,7 @@ namespace engine {
 
     void SceneRenderer::end_scene(Framebuffer* target_framebuffer,
                                   const uint32_t default_fb_width,
-                                  const uint32_t default_fb_height) {
+                                  const uint32_t default_fb_height) const {
         CORE_ASSERT(render_context_ != nullptr);
 
         if (target_framebuffer) {
@@ -215,7 +214,7 @@ namespace engine {
         end_scene(target_framebuffer, fb_width, fb_height);
     }
 
-    void SceneRenderer::execute_opaque_pass() {
+    void SceneRenderer::execute_opaque_pass() const {
         if (!mesh_shader_ || !mesh_shader_->valid() || opaque_queue_.empty()) {
             return;
         }
