@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2026 rusrusme 
+// Copyright (c) 2026 rusrusme
 // All rights reserved.
 //
 
@@ -13,7 +13,6 @@
 #include "event/EventQueue.hpp"
 #include "event/KeyEvents.hpp"
 #include "event/Shortcuts.hpp"
-#include "event/WindowEvents.hpp"
 #include "input/Input.hpp"
 #include "input/MouseCodes.hpp"
 #include "scene/SceneManager.hpp"
@@ -28,13 +27,20 @@ namespace editor {
         config::load();
         context.get<EditorSettings>().load_all();
 
-        FramebufferSpec spec{};
-        spec.width       = 1280;
-        spec.height      = 720;
-        spec.attachments = {TextureFormat::RGBA8, TextureFormat::Depth24Stencil8};
+        msaa_fb_ = std::make_unique<Framebuffer>(FramebufferSpec{
+                                                     .width       = 1280,
+                                                     .height      = 720,
+                                                     .samples     = 4,
+                                                     .attachments = {TextureFormat::RGBA8, TextureFormat::Depth24Stencil8}
+                                                 });
+        resolve_fb_ = std::make_unique<Framebuffer>(FramebufferSpec{
+                                                        .width       = 1280,
+                                                        .height      = 720,
+                                                        .samples     = 1,
+                                                        .attachments = {TextureFormat::RGBA8}
+                                                    });
 
-        viewport_fb_                             = std::make_unique<Framebuffer>(spec);
-        context.get<SceneViewport>().framebuffer = viewport_fb_.get();
+        context.get<SceneViewport>().framebuffer = resolve_fb_.get();
 
         auto& cam = context.get<Camera>();
         cam.set_viewport_size(1280, 720);
@@ -84,7 +90,8 @@ namespace editor {
 
     void CoreLayer::on_detach(SystemContext& context) {
         context.get<SceneViewport>().framebuffer = nullptr;
-        viewport_fb_.reset();
+        resolve_fb_.reset();
+        msaa_fb_.reset();
 
         context.get<EditorSettings>().save_all();
         config::save();
@@ -139,23 +146,28 @@ namespace editor {
         const auto height = static_cast<uint32_t>(viewport.size.y);
 
         if (width > 0 && height > 0 &&
-            (width != viewport_fb_->width() || height != viewport_fb_->height())) {
-            viewport_fb_->resize(width, height);
+            (width != msaa_fb_->width() || height != msaa_fb_->height())) {
+            msaa_fb_->resize(width, height);
+            resolve_fb_->resize(width, height);
             cam.set_viewport_size(width, height);
         }
 
-        const Camera* active_cam = context.scenes.scene_state() == SceneState::Edit ? &cam : nullptr;
-        context.renderer.render_scene(
-            context.scenes.active_scene(),
-            context,
-            dt,
-            active_cam,
-            viewport_fb_.get()
-        );
+        const bool is_edit_mode  = context.scenes.scene_state() == SceneState::Edit;
+        const Camera* active_cam = is_edit_mode ? &cam : nullptr;
 
-        if (viewport.show_grid) {
-            grid_.render(context, cam, viewport_fb_.get());
+        context.renderer.render_scene(
+                                      context.scenes.active_scene(),
+                                      context,
+                                      dt,
+                                      active_cam,
+                                      msaa_fb_.get()
+                                     );
+
+        if (is_edit_mode && viewport.show_grid) {
+            grid_.render(context, cam, msaa_fb_.get());
         }
+
+        msaa_fb_->blit_to(*resolve_fb_, ClearFlags::Color);
     }
 
     void CoreLayer::on_event(SystemContext& context, Event& event) {
@@ -175,13 +187,6 @@ namespace editor {
         if (event.handled) return;
         context.scenes.on_event(event);
         if (event.handled) return;
-
-        dispatcher.dispatch<WindowResizedEvent>([&](const WindowResizedEvent& e) {
-            if (e.height() > 0) {
-                cam.set_aspect_ratio(static_cast<float>(e.width()) / static_cast<float>(e.height()));
-            }
-            return false;
-        });
 
         dispatcher.dispatch<KeyPressedEvent>([&](const KeyPressedEvent& e) {
             KeyModifier active_modifier = None;

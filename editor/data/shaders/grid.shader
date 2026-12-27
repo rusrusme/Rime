@@ -1,7 +1,7 @@
 #version 460 core
 
 #common
-layout(std140, binding = 2) uniform Grid {
+layout(std140, binding = 4) uniform Grid {
     mat4  u_View;
     mat4  u_Projection;
     mat4  u_InvView;

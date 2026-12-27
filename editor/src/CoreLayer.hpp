@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2026 rusrusme 
+// Copyright (c) 2026 rusrusme
 // All rights reserved.
 //
 
@@ -26,7 +26,8 @@ namespace editor {
     private:
         bool controlling_cam_ = false;
 
-        std::unique_ptr<Framebuffer> viewport_fb_{nullptr};
+        std::unique_ptr<Framebuffer> msaa_fb_{nullptr};
+        std::unique_ptr<Framebuffer> resolve_fb_{nullptr};
 
         ViewportGrid grid_;
     };

@@ -278,11 +278,47 @@ namespace engine {
             }
 
             if (!found_camera) {
+                begin_render_target(target_framebuffer, fb_width, fb_height);
+                end_render_target(target_framebuffer);
                 return;
             }
         }
 
         begin_scene(camera_data, frame_data);
+
+        // Lighting: if the scene contains any DirectionalLightComponent, let it own the sun
+        // (so disabling it in the Hierarchy actually turns it off); otherwise keep the default studio light.
+        const auto all_dir_lights = scene->view<DirectionalLightComponent>();
+        if (!all_dir_lights.empty()) {
+            bool found_active_dir      = false;
+            const auto active_dir_view = scene->view<TransformComponent, DirectionalLightComponent>(exclude<DisabledComponent>);
+            for (const auto& [entity_handle, transform, dir_light] : active_dir_view.each()) {
+                set_directional_light(DirectionalLight{
+                                          .direction = -transform.get_forward(),
+                                          .color     = dir_light.color,
+                                          .intensity = dir_light.intensity
+                                      });
+                found_active_dir = true;
+                break;
+            }
+            if (!found_active_dir) {
+                set_directional_light(DirectionalLight{
+                                          .direction = {0.0f, 1.0f, 0.0f},
+                                          .color     = {0.0f, 0.0f, 0.0f},
+                                          .intensity = 0.0f
+                                      });
+            }
+        }
+
+        const auto point_light_view = scene->view<TransformComponent, PointLightComponent>(exclude<DisabledComponent>);
+        for (const auto& [entity_handle, transform, point_light] : point_light_view.each()) {
+            submit_point_light(PointLight{
+                                   .position  = transform.position,
+                                   .color     = point_light.color,
+                                   .intensity = point_light.intensity,
+                                   .radius    = point_light.radius
+                               });
+        }
 
         const auto mesh_view = scene->view<TransformComponent, MeshComponent>(exclude<DisabledComponent>);
         for (const auto& [entity_handle, transform, mesh_comp] : mesh_view.each()) {

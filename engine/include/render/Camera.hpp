@@ -28,6 +28,9 @@ namespace engine {
         [[nodiscard]] float aspect_ratio() const noexcept { return aspect_ratio_; }
         [[nodiscard]] float yaw() const noexcept { return yaw_; }
         [[nodiscard]] float pitch() const noexcept { return pitch_; }
+        [[nodiscard]] float fov() const noexcept { return fov_; }
+        [[nodiscard]] float near_clip() const noexcept { return near_clip_; }
+        [[nodiscard]] float far_clip() const noexcept { return far_clip_; }
 
         void set_target(const glm::vec3& target);
         void set_fov(float fov_degrees);

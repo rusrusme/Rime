@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2026 rusrusme 
+// Copyright (c) 2026 rusrusme
 // All rights reserved.
 //
 
@@ -7,7 +7,6 @@
 
 #include "asset/AssetManager.hpp"
 #include "core/Log.hpp"
-#include "render/BufferLayout.hpp"
 #include "render/RenderContext.hpp"
 #include "render/ShaderLibrary.hpp"
 
@@ -27,7 +26,11 @@ namespace editor {
             return;
         }
 
-        empty_vao_ = VertexArray(BufferLayout{});
+        empty_vao_ = VertexArray::create_empty();
+        if (!empty_vao_.valid()) {
+            CORE_ERROR("[ViewportGrid] Failed to create empty vertex array");
+            return;
+        }
 
         initialized_ = true;
     }
@@ -41,26 +44,30 @@ namespace editor {
         ubo_data.inv_view        = glm::inverse(camera.view());
         ubo_data.inv_projection  = glm::inverse(camera.projection());
         ubo_data.camera_position = glm::vec4(camera.position(), camera.distance());
-        ubo_data.near_clip       = 0.1f;
-        ubo_data.far_clip        = 1000.0f;
+        ubo_data.near_clip       = camera.near_clip();
+        ubo_data.far_clip        = camera.far_clip();
         ubo_data.grid_scale      = scale_;
         ubo_data.fade_distance   = fade_distance_;
 
         grid_ubo_.set_data(&ubo_data, sizeof(GridUniformData));
 
         auto& rc = context.render_context;
+        ScopedDebugGroup debug_group(rc, "Viewport Grid");
+
         if (target_framebuffer) {
             target_framebuffer->bind();
-            rc.set_viewport(target_framebuffer->width(), target_framebuffer->height());
         }
         else {
             rc.bind_default_framebuffer();
         }
 
-        rc.set_depth_test(true);
-        rc.set_depth_write(false); // Grid is translucent; do not overwrite depth buffer
-        rc.set_cull_face(false);
-        rc.set_blending(true);
+        rc.apply_state(RenderState{
+                           .depth_test  = true,
+                           .depth_write = false,
+                           .depth_func  = DepthFunc::Less,
+                           .blend_mode  = BlendMode::Alpha,
+                           .cull_mode   = CullMode::None
+                       });
 
         grid_shader_->bind();
         grid_ubo_.bind_uniform(kGridUboBinding);
@@ -68,9 +75,9 @@ namespace editor {
 
         rc.draw_arrays(6);
 
-        // Restore default opaque state for subsequent passes
-        rc.set_blending(false);
-        rc.set_cull_face(true);
+        Shader::unbind();
+        rc.set_blend_mode(BlendMode::None);
+        rc.set_cull_mode(CullMode::Back);
         rc.set_depth_write(true);
 
         if (target_framebuffer) {

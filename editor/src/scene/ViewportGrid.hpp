@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2026 rusrusme 
+// Copyright (c) 2026 rusrusme
 // All rights reserved.
 //
 
@@ -34,15 +34,17 @@ namespace editor {
 
     class ViewportGrid {
     public:
-        static constexpr uint32_t kGridUboBinding = 2;
+        static constexpr uint32_t kGridUboBinding = 4;
 
         void init(SystemContext& context);
         void render(SystemContext& context,
                     const Camera& camera,
                     Framebuffer* target_framebuffer = nullptr);
 
-        void set_scale(const float scale) { scale_ = scale; }
-        void set_fade_distance(const float distance) { fade_distance_ = distance; }
+        void set_scale(const float scale) noexcept { scale_ = scale; }
+        void set_fade_distance(const float distance) noexcept { fade_distance_ = distance; }
+        [[nodiscard]] float scale() const noexcept { return scale_; }
+        [[nodiscard]] float fade_distance() const noexcept { return fade_distance_; }
 
     private:
         std::shared_ptr<Shader> grid_shader_{nullptr};
