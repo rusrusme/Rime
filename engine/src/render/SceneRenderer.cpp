@@ -37,11 +37,14 @@ namespace engine {
         camera_ubo_->bind_uniform(CAMERA_UBO_BINDING);
         frame_ubo_->bind_uniform(FRAME_UBO_BINDING);
 
-        mesh_vao_ = std::make_unique<VertexArray>();
-        // Configure mesh_vao_ attribute layout once for engine::Vertex
-        // (location 0: vec3 position, 1: vec3 normal, 2: vec2 uv, 3: vec4 tangent)
+        mesh_vao_ = std::make_unique<VertexArray>(BufferLayout{
+            {ShaderDataType::Float3, "a_Position"},
+            {ShaderDataType::Float3, "a_Normal"},
+            {ShaderDataType::Float2, "a_UV"},
+            {ShaderDataType::Float4, "a_Tangent"}
+        });
 
-        mesh_shader_ = shader_library_->load("mesh", "data/shaders/mesh.shader");
+        mesh_shader_ = shader_library_->load("mesh", "engine://shaders/mesh.shader");
         opaque_queue_.reserve(1024);
     }
 
@@ -228,7 +231,8 @@ namespace engine {
         for (const auto& obj : opaque_queue_) {
             const Mesh& mesh = *obj.mesh;
 
-            // Attach mesh's vertex_buffer() and index_buffer() to *mesh_vao_ here
+            mesh_vao_->bind_vertex_buffer(mesh.vertex_buffer());
+            mesh_vao_->bind_index_buffer(mesh.index_buffer());
             mesh_shader_->set_mat4("u_Model", obj.transform);
 
             const auto& materials = mesh.materials();

@@ -8,9 +8,11 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 
 #include <glm/glm.hpp>
 
@@ -18,8 +20,8 @@ namespace engine {
     class Shader {
     public:
         Shader() = default;
-        explicit Shader(std::filesystem::path filepath, std::filesystem::path include_root = {});
-        Shader(std::string name, std::string_view source, std::filesystem::path include_root = {});
+        explicit Shader(std::filesystem::path filepath, std::vector<std::filesystem::path> include_roots = {});
+        Shader(std::string name, std::string_view source, std::vector<std::filesystem::path> include_roots = {});
         ~Shader();
 
         Shader(const Shader&) = delete;
@@ -28,6 +30,7 @@ namespace engine {
         Shader& operator=(Shader&& other) noexcept;
 
         bool reload();
+        bool reload(std::span<const std::filesystem::path> include_roots);
 
         void bind() const;
         static void unbind();
@@ -59,7 +62,7 @@ namespace engine {
         uint32_t renderer_id_ = 0;
         std::string name_;
         std::filesystem::path filepath_;
-        std::filesystem::path include_root_;
+        std::vector<std::filesystem::path> include_roots_;
         mutable std::unordered_map<std::string, int, StringHash, std::equal_to<>> uniform_cache_;
     };
 }

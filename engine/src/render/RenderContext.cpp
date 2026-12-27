@@ -17,17 +17,17 @@ namespace engine {
             if (severity == GL_DEBUG_SEVERITY_NOTIFICATION) return;
 
             switch (severity) {
-                case GL_DEBUG_SEVERITY_HIGH :
+                case GL_DEBUG_SEVERITY_HIGH:
                     CORE_ERROR("[OpenGL] ({}) {}", id, message);
                     break;
-                case GL_DEBUG_SEVERITY_MEDIUM :
+                case GL_DEBUG_SEVERITY_MEDIUM:
                     CORE_WARN("[OpenGL] ({}) {}", id, message);
                     break;
-                default :
+                default:
                     CORE_TRACE("[OpenGL] ({}) {}", id, message);
                     break;
             }
-            (void)type;
+            (void) type;
         }
     }
 
@@ -105,8 +105,16 @@ namespace engine {
         glPolygonMode(GL_FRONT_AND_BACK, enabled ? GL_LINE : GL_FILL);
     }
 
+    void RenderContext::set_depth_write(bool enabled) const {
+        glDepthMask(enabled ? GL_TRUE : GL_FALSE);
+    }
+
     void RenderContext::draw_indexed(const uint32_t index_count, const uint32_t first_index, const int32_t vertex_offset) const {
         const auto* index_offset = reinterpret_cast<const void*>(static_cast<uintptr_t>(first_index) * sizeof(uint32_t));
         glDrawElementsBaseVertex(GL_TRIANGLES, static_cast<GLsizei>(index_count), GL_UNSIGNED_INT, index_offset, vertex_offset);
+    }
+
+    void RenderContext::draw_arrays(uint32_t vertex_count, uint32_t first) const {
+        glDrawArrays(GL_TRIANGLES, static_cast<GLint>(first), static_cast<GLsizei>(vertex_count));
     }
 }

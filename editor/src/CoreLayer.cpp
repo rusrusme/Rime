@@ -39,6 +39,8 @@ namespace editor {
         auto& cam = context.get<Camera>();
         cam.set_viewport_size(1280, 720);
 
+        grid_.init(context);
+
         // Keybindings
         Shortcuts::bind(Action::NewScene, "Ctrl+N", Key::N, Ctrl);
         Shortcuts::bind(Action::OpenScene, "Ctrl+O", Key::O, Ctrl);
@@ -150,6 +152,10 @@ namespace editor {
             active_cam,
             viewport_fb_.get()
         );
+
+        if (viewport.show_grid) {
+            grid_.render(context, cam, viewport_fb_.get());
+        }
     }
 
     void CoreLayer::on_event(SystemContext& context, Event& event) {

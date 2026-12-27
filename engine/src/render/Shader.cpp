@@ -111,17 +111,17 @@ namespace engine {
         }
     }
 
-    Shader::Shader(std::filesystem::path filepath, std::filesystem::path include_root)
+    Shader::Shader(std::filesystem::path filepath, std::vector<std::filesystem::path> include_roots)
         : name_(filepath.stem().string()),
           filepath_(std::move(filepath)),
-          include_root_(std::move(include_root)) {
+          include_roots_(std::move(include_roots)) {
         reload();
     }
 
-    Shader::Shader(std::string name, const std::string_view source, std::filesystem::path include_root)
+    Shader::Shader(std::string name, const std::string_view source, std::vector<std::filesystem::path> include_roots)
         : name_(std::move(name)),
-          include_root_(std::move(include_root)) {
-        auto preprocessed = ShaderPreprocessor::preprocess_source(source, {}, include_root_);
+          include_roots_(std::move(include_roots)) {
+        auto preprocessed = ShaderPreprocessor::preprocess_source(source, {}, include_roots_);
         if (!preprocessed) {
             CORE_ERROR("[Shader] Preprocessing failed for '{}': {}", name_, preprocessed.error());
             return;
@@ -137,7 +137,7 @@ namespace engine {
         : renderer_id_(std::exchange(other.renderer_id_, 0)),
           name_(std::move(other.name_)),
           filepath_(std::move(other.filepath_)),
-          include_root_(std::move(other.include_root_)),
+          include_roots_(std::move(other.include_roots_)),
           uniform_cache_(std::move(other.uniform_cache_)) {}
 
     Shader& Shader::operator=(Shader&& other) noexcept {
@@ -146,7 +146,7 @@ namespace engine {
             renderer_id_ = std::exchange(other.renderer_id_, 0);
             name_ = std::move(other.name_);
             filepath_ = std::move(other.filepath_);
-            include_root_ = std::move(other.include_root_);
+            include_roots_ = std::move(other.include_roots_);
             uniform_cache_ = std::move(other.uniform_cache_);
         }
         return *this;
@@ -158,7 +158,7 @@ namespace engine {
             return false;
         }
 
-        auto preprocessed = ShaderPreprocessor::preprocess_file(filepath_, include_root_);
+        auto preprocessed = ShaderPreprocessor::preprocess_file(filepath_, include_roots_);
         if (!preprocessed) {
             CORE_ERROR("[Shader] Preprocessing failed for '{}': {}", name_, preprocessed.error());
             return false;
@@ -172,6 +172,11 @@ namespace engine {
         release();
         renderer_id_ = new_program;
         return true;
+    }
+
+    bool Shader::reload(const std::span<const std::filesystem::path> include_roots) {
+        include_roots_.assign(include_roots.begin(), include_roots.end());
+        return reload();
     }
 
     void Shader::bind() const {

@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <expected>
 #include <filesystem>
+#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -30,13 +31,13 @@ namespace engine {
     public:
         [[nodiscard]] static std::expected<PreprocessedShader, std::string> preprocess_file(
             const std::filesystem::path& filepath,
-            const std::filesystem::path& include_root = {}
+            std::span<const std::filesystem::path> include_roots = {}
         );
 
         [[nodiscard]] static std::expected<PreprocessedShader, std::string> preprocess_source(
             std::string_view source,
             const std::filesystem::path& virtual_path = {},
-            const std::filesystem::path& include_root = {}
+            std::span<const std::filesystem::path> include_roots = {}
         );
     };
 }

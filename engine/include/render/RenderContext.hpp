@@ -24,7 +24,9 @@ namespace engine {
         void set_blending(bool enabled) const;
         void set_cull_face(bool enabled) const;
         void set_wireframe(bool enabled) const;
+        void set_depth_write(bool enabled) const;\
 
         void draw_indexed(uint32_t index_count, uint32_t first_index = 0, int32_t vertex_offset = 0) const;
+        void draw_arrays(uint32_t vertex_count, uint32_t first = 0) const;
     };
 }

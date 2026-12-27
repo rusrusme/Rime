@@ -5,17 +5,31 @@
 
 #include "render/ShaderLibrary.hpp"
 
+#include <algorithm>
 #include <ranges>
 #include <utility>
 
 #include "core/Log.hpp"
 
 namespace engine {
-    ShaderLibrary::ShaderLibrary(std::filesystem::path include_root)
-        : include_root_(std::move(include_root)) {}
+    ShaderLibrary::ShaderLibrary(std::filesystem::path include_root) {
+        add_include_root(std::move(include_root));
+    }
 
-    void ShaderLibrary::set_include_root(std::filesystem::path include_root) {
-        include_root_ = std::move(include_root);
+    void ShaderLibrary::set_path_resolver(PathResolver resolver) {
+        path_resolver_ = std::move(resolver);
+    }
+
+    void ShaderLibrary::add_include_root(std::filesystem::path include_root) {
+        if (include_root.empty()) return;
+        include_root = include_root.lexically_normal();
+        if (std::ranges::find(include_roots_, include_root) == include_roots_.end()) {
+            include_roots_.push_back(std::move(include_root));
+        }
+    }
+
+    void ShaderLibrary::clear_include_roots() {
+        include_roots_.clear();
     }
 
     void ShaderLibrary::add(const std::string_view name, const std::shared_ptr<Shader>& shader) {
@@ -52,9 +66,15 @@ namespace engine {
             return it->second;
         }
 
-        auto shader = std::make_shared<Shader>(filepath, include_root_);
+        const std::filesystem::path resolved = resolve_path(filepath);
+        if (resolved.empty()) {
+            CORE_ERROR("[ShaderLibrary] Failed to resolve shader path '{}' for '{}'", filepath.string(), name);
+            return nullptr;
+        }
+
+        auto shader = std::make_shared<Shader>(resolved, include_roots_);
         if (!shader->valid()) {
-            CORE_ERROR("[ShaderLibrary] Failed to load shader '{}' from '{}'", name, filepath.string());
+            CORE_ERROR("[ShaderLibrary] Failed to load shader '{}' from '{}'", name, resolved.string());
             return nullptr;
         }
 
@@ -72,13 +92,13 @@ namespace engine {
             CORE_ERROR("[ShaderLibrary] Cannot reload shader '{}': not found", name);
             return false;
         }
-        return it->second->reload();
+        return it->second->reload(include_roots_);
     }
 
     void ShaderLibrary::reload_all() {
         for (const auto& shader : shaders_ | std::views::values) {
             if (shader) {
-                shader->reload();
+                shader->reload(include_roots_);
             }
         }
     }
@@ -104,5 +124,16 @@ namespace engine {
 
     bool ShaderLibrary::exists(const std::string_view name) const {
         return shaders_.contains(name);
+    }
+
+    std::filesystem::path ShaderLibrary::resolve_path(const std::filesystem::path& filepath) const {
+        if (!path_resolver_) {
+            return filepath;
+        }
+        const std::string raw = filepath.generic_string();
+        if (raw.find("://") != std::string::npos) {
+            return path_resolver_(raw);
+        }
+        return filepath;
     }
 }

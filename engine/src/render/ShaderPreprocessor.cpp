@@ -20,7 +20,7 @@ namespace engine {
         };
 
         struct PreprocessState {
-            std::filesystem::path include_root;
+            std::vector<std::filesystem::path> include_roots;
             std::string version_line = "#version 460 core";
 
             ParseSection active_section = ParseSection::Common;
@@ -36,11 +36,11 @@ namespace engine {
 
             std::string& current_buffer() {
                 switch (active_section) {
-                    case ParseSection::Common : return common_source;
-                    case ParseSection::Vertex : return stage_sources[ShaderStage::Vertex];
-                    case ParseSection::Fragment : return stage_sources[ShaderStage::Fragment];
-                    case ParseSection::Geometry : return stage_sources[ShaderStage::Geometry];
-                    case ParseSection::Compute : return stage_sources[ShaderStage::Compute];
+                    case ParseSection::Common: return common_source;
+                    case ParseSection::Vertex: return stage_sources[ShaderStage::Vertex];
+                    case ParseSection::Fragment: return stage_sources[ShaderStage::Fragment];
+                    case ParseSection::Geometry: return stage_sources[ShaderStage::Geometry];
+                    case ParseSection::Compute: return stage_sources[ShaderStage::Compute];
                 }
                 return common_source;
             }
@@ -112,7 +112,7 @@ namespace engine {
         std::expected<std::filesystem::path, std::string> resolve_include(
             const std::string_view include_name,
             const std::filesystem::path& current_dir,
-            const std::filesystem::path& include_root) {
+            const std::span<const std::filesystem::path> include_roots) {
             if (!current_dir.empty()) {
                 const auto local_candidate = current_dir / include_name;
                 if (std::filesystem::exists(local_candidate)) {
@@ -120,8 +120,9 @@ namespace engine {
                 }
             }
 
-            if (!include_root.empty()) {
-                const auto root_candidate = include_root / include_name;
+            for (const auto& root : include_roots) {
+                if (root.empty()) continue;
+                const auto root_candidate = root / include_name;
                 if (std::filesystem::exists(root_candidate)) {
                     return normalize_path(root_candidate);
                 }
@@ -136,7 +137,7 @@ namespace engine {
             PreprocessState& state,
             const bool is_root) {
             const std::filesystem::path normalized = normalize_path(current_path);
-            const std::string key = normalized.empty() ? "<memory>" : normalized.generic_string();
+            const std::string key                  = normalized.empty() ? "<memory>" : normalized.generic_string();
 
             if (state.active_pragma_once.contains(key)) {
                 return {};
@@ -154,11 +155,11 @@ namespace engine {
             }
 
             bool in_block_comment = false;
-            uint32_t line_number = 0;
-            size_t pos = 0;
+            uint32_t line_number  = 0;
+            size_t pos            = 0;
 
             while (pos <= source.size()) {
-                const size_t nl = source.find('\n', pos);
+                const size_t nl       = source.find('\n', pos);
                 std::string_view line = nl == std::string_view::npos
                                             ? source.substr(pos)
                                             : source.substr(pos, nl - pos);
@@ -170,7 +171,7 @@ namespace engine {
 
                 ++line_number;
 
-                const std::string cleaned = strip_line_comments(line, in_block_comment);
+                const std::string cleaned        = strip_line_comments(line, in_block_comment);
                 const std::string_view directive = trim(cleaned);
 
                 if (directive.starts_with('#')) {
@@ -193,9 +194,9 @@ namespace engine {
                         if (!is_root) {
                             return std::unexpected("#common is not allowed inside included file: " + key);
                         }
-                        state.active_section = ParseSection::Common;
+                        state.active_section     = ParseSection::Common;
                         state.active_pragma_once = state.common_pragma_once;
-                        state.common_source += "#line " + std::to_string(line_number + 1) + " " + std::to_string(file_id) + "\n";
+                        state.common_source      += "#line " + std::to_string(line_number + 1) + " " + std::to_string(file_id) + "\n";
                         continue;
                     }
 
@@ -206,8 +207,8 @@ namespace engine {
                         if (state.stage_sources.contains(stage)) {
                             return std::unexpected("Duplicate shader stage in " + key);
                         }
-                        state.active_section = section;
-                        state.active_pragma_once = state.common_pragma_once;
+                        state.active_section       = section;
+                        state.active_pragma_once   = state.common_pragma_once;
                         state.stage_sources[stage] += "#line " + std::to_string(line_number + 1) + " " + std::to_string(file_id) + "\n";
                         return {};
                     };
@@ -231,7 +232,7 @@ namespace engine {
 
                     if (directive.starts_with("#include")) {
                         const size_t first_quote = directive.find('"');
-                        const size_t last_quote = (first_quote != std::string_view::npos)
+                        const size_t last_quote  = first_quote != std::string_view::npos
                                                       ? directive.find('"', first_quote + 1)
                                                       : std::string_view::npos;
                         if (first_quote == std::string_view::npos || last_quote == std::string_view::npos || last_quote <= first_quote + 1) {
@@ -239,7 +240,7 @@ namespace engine {
                         }
 
                         const std::string_view include_name = directive.substr(first_quote + 1, last_quote - first_quote - 1);
-                        auto resolved = resolve_include(include_name, normalized.parent_path(), state.include_root);
+                        auto resolved                       = resolve_include(include_name, normalized.parent_path(), state.include_roots);
                         if (!resolved) {
                             return std::unexpected(key + ":" + std::to_string(line_number) + ": " + resolved.error());
                         }
@@ -292,15 +293,20 @@ namespace engine {
 
     std::expected<PreprocessedShader, std::string> ShaderPreprocessor::preprocess_file(
         const std::filesystem::path& filepath,
-        const std::filesystem::path& include_root) {
+        const std::span<const std::filesystem::path> include_roots) {
         const auto normalized = normalize_path(filepath);
-        auto source = read_text_file(normalized);
+        auto source           = read_text_file(normalized);
         if (!source) {
             return std::unexpected(source.error());
         }
 
         PreprocessState state;
-        state.include_root = include_root.empty() ? normalized.parent_path() : normalize_path(include_root);
+        state.include_roots.reserve(include_roots.size());
+        for (const auto& root : include_roots) {
+            if (!root.empty()) {
+                state.include_roots.push_back(normalize_path(root));
+            }
+        }
 
         if (auto res = process_source(*source, normalized, state, true); !res) {
             return std::unexpected(res.error());
@@ -312,11 +318,14 @@ namespace engine {
     std::expected<PreprocessedShader, std::string> ShaderPreprocessor::preprocess_source(
         const std::string_view source,
         const std::filesystem::path& virtual_path,
-        const std::filesystem::path& include_root) {
+        const std::span<const std::filesystem::path> include_roots) {
         PreprocessState state;
-        state.include_root = include_root.empty()
-                                 ? (virtual_path.has_parent_path() ? normalize_path(virtual_path.parent_path()) : std::filesystem::path{})
-                                 : normalize_path(include_root);
+        state.include_roots.reserve(include_roots.size());
+        for (const auto& root : include_roots) {
+            if (!root.empty()) {
+                state.include_roots.push_back(normalize_path(root));
+            }
+        }
 
         if (auto res = process_source(source, virtual_path, state, true); !res) {
             return std::unexpected(res.error());

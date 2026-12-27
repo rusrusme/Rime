@@ -59,9 +59,15 @@ namespace engine {
 
         // Initialize core systems
         audio_system_.init();
+
         asset_manager_.init(shader_library_);
         asset_manager_.mount("engine", ENGINE_DATA_DIRECTORY, false);
-        shader_library_.set_include_root(asset_manager_.resolve_path("engine://shaders"));
+
+        shader_library_.set_path_resolver([this](const std::string_view path) {
+            return asset_manager_.resolve_path(path);
+        });
+        shader_library_.add_include_root(asset_manager_.resolve_path("engine://shaders"));
+
         scene_renderer_.init(render_context_, shader_library_);
 
         context_ = std::make_unique<SystemContext>(

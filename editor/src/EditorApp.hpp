@@ -28,11 +28,13 @@ namespace editor {
 
     protected:
         void init(SystemContext& context) override {
+            context.assets.mount("editor", EDITOR_DATA_DIRECTORY, false);
+            context.shaders.add_include_root(context.assets.resolve_path("editor://shaders"));
+
             context.emplace<EditorSettings>();
             context.emplace<SelectionContext>();
             context.emplace<SceneViewport>();
             context.emplace<CommandHistory>();
-            context.emplace<SceneViewport>();
             context.emplace<Camera>();
             context.emplace<CameraController>();
         }

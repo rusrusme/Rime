@@ -30,7 +30,7 @@ target_link_libraries(Engine PUBLIC
                       OpenGL::GL
 )
 
-target_compile_definitions(Engine PRIVATE ENGINE_DATA_DIRECTORY="data")
+target_compile_definitions(Engine PRIVATE ENGINE_DATA_DIRECTORY="data/engine")
 
 #target_precompile_headers(Engine PRIVATE src/core/core_pch.hpp)
 

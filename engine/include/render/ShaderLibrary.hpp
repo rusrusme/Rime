@@ -11,6 +11,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 
 #include "Shader.hpp"
 
@@ -26,6 +27,7 @@ namespace engine {
         };
 
         using ShaderMap = std::unordered_map<std::string, std::shared_ptr<Shader>, StringHash, std::equal_to<>>;
+        using PathResolver = std::function<std::filesystem::path(std::string_view)>;
 
         explicit ShaderLibrary(std::filesystem::path include_root = {});
         ~ShaderLibrary() = default;
@@ -33,7 +35,11 @@ namespace engine {
         ShaderLibrary(const ShaderLibrary&) = delete;
         ShaderLibrary& operator=(const ShaderLibrary&) = delete;
 
-        void set_include_root(std::filesystem::path include_root);
+        void set_path_resolver(PathResolver resolver);
+
+        void add_include_root(std::filesystem::path include_root);
+        void clear_include_roots();
+        [[nodiscard]] const std::vector<std::filesystem::path>& include_roots() const { return include_roots_; }
 
         void add(std::string_view name, const std::shared_ptr<Shader>& shader);
         void add(const std::shared_ptr<Shader>& shader);
@@ -53,7 +59,10 @@ namespace engine {
         [[nodiscard]] const ShaderMap& shaders() const { return shaders_; }
 
     private:
-        std::filesystem::path include_root_;
+        [[nodiscard]] std::filesystem::path resolve_path(const std::filesystem::path& filepath) const;
+
+        PathResolver path_resolver_;
+        std::vector<std::filesystem::path> include_roots_;
         ShaderMap shaders_;
     };
 }

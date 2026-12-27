@@ -9,6 +9,7 @@
 
 #include "core/Layer.hpp"
 #include "render/Framebuffer.hpp"
+#include "scene/ViewportGrid.hpp"
 
 namespace editor {
     using namespace engine;
@@ -26,5 +27,7 @@ namespace editor {
         bool controlling_cam_ = false;
 
         std::unique_ptr<Framebuffer> viewport_fb_{nullptr};
+
+        ViewportGrid grid_;
     };
 }
