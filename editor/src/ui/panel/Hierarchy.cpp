@@ -19,7 +19,7 @@ namespace editor {
         auto active_scene = context.scenes.active_scene();
         if (!active_scene) return;
 
-        auto& selection = context.get<SelectionContext>();
+        auto& selection           = context.get<SelectionContext>();
         selection.selected_entity = {};
 
         if (selection.selected_uuid != 0) {
@@ -168,8 +168,8 @@ namespace editor {
         const auto active_scene = context.scenes.active_scene();
         if (!active_scene) return;
         if (menu_item_with_icon("Directional Light", EntityType::Light)) {
-            auto entity = active_scene->create_entity("Sun");
-            auto& transform = entity.get_component<TransformComponent>();
+            auto entity        = active_scene->create_entity("Sun");
+            auto& transform    = entity.get_component<TransformComponent>();
             transform.rotation = glm::vec3(-90.0f, 135.0f, -45.0f);
             transform.position = glm::vec3(10.0f, 10.0f, 0.0f);
             entity.add_component<DirectionalLightComponent>(glm::vec3(1.0f, 0.95f, 0.8f), 1.2f);
@@ -177,8 +177,8 @@ namespace editor {
         }
 
         if (menu_item_with_icon("Point Light", EntityType::Light)) {
-            auto entity = active_scene->create_entity("Light");
-            auto& transform = entity.get_component<TransformComponent>();
+            auto entity        = active_scene->create_entity("Light");
+            auto& transform    = entity.get_component<TransformComponent>();
             transform.rotation = glm::vec3(0.0f);
             transform.position = glm::vec3(0.0f);
             entity.add_component<PointLightComponent>(glm::vec3(1.0f, 0.95f, 0.8f), 1.2f);
@@ -193,11 +193,11 @@ namespace editor {
 
         bool found_any = false;
         for (const auto& [handle, meta] : context.assets.registry()) {
-            const bool is_mesh = (meta.type == Asset::MESH);
+            const bool is_mesh       = meta.type == Asset::MESH;
             const bool is_user_model = !meta.filepath.string().starts_with("primitive://");
 
             if (is_mesh && is_user_model) {
-                found_any = true;
+                found_any            = true;
                 std::string filename = meta.filepath.filename().string();
 
                 if (menu_item_with_icon(filename.c_str(), EntityType::Mesh3D)) {
@@ -231,7 +231,7 @@ namespace editor {
         const auto scene = context.scenes.active_scene();
         if (!scene) return;
         if (menu_item_with_icon(label, type)) {
-            auto entity = scene->create_entity(label);
+            auto entity       = scene->create_entity(label);
             auto asset_handle = context.assets.handle(path);
 
             entity.add_component<MeshComponent>(asset_handle);
@@ -269,7 +269,7 @@ namespace editor {
             if (enter_pressed || (ImGui::IsItemDeactivated() && !ImGui::IsKeyPressed(ImGuiKey_Escape))) {
                 if (rename_buffer_[0] != '\0' && label.tag != rename_buffer_) {
                     entity_to_rename_ = renaming_entity_;
-                    new_entity_name_ = rename_buffer_;
+                    new_entity_name_  = rename_buffer_;
                 }
                 renaming_entity_ = {};
             }
@@ -279,11 +279,11 @@ namespace editor {
         }
         else {
             const auto current_selected = context.get<SelectionContext>().selected_entity;
-            const bool is_selected = current_selected == entity;
+            const bool is_selected      = current_selected == entity;
 
             const ImGuiTreeNodeFlags flags = (is_selected ? ImGuiTreeNodeFlags_Selected : 0)
-                | ImGuiTreeNodeFlags_OpenOnArrow
-                | ImGuiTreeNodeFlags_SpanAvailWidth;
+                                             | ImGuiTreeNodeFlags_OpenOnArrow
+                                             | ImGuiTreeNodeFlags_SpanAvailWidth;
 
             const bool opened = ImGui::TreeNodeEx(label.tag.c_str(), flags);
 
@@ -315,9 +315,9 @@ namespace editor {
         bool toggled = ImGui::Button("##eye", eye_button_size);
 
         const bool eye_hovered = ImGui::IsItemHovered();
-        const ImVec2 eye_p0 = ImGui::GetItemRectMin();
-        const float icon_x = eye_p0.x + (eye_button_size.x - 14.0f) * 0.5f;
-        const float icon_y = eye_p0.y + (eye_button_size.y - 14.0f) * 0.5f;
+        const ImVec2 eye_p0    = ImGui::GetItemRectMin();
+        const float icon_x     = eye_p0.x + (eye_button_size.x - 14.0f) * 0.5f;
+        const float icon_y     = eye_p0.y + (eye_button_size.y - 14.0f) * 0.5f;
 
         draw_eye_icon(ImGui::GetWindowDrawList(), ImVec2(icon_x, icon_y), is_active, eye_hovered);
 
@@ -344,7 +344,7 @@ namespace editor {
         auto active_scene = context.scenes.active_scene();
         if (!active_scene) return;
 
-        auto& history = context.get<CommandHistory>();
+        auto& history   = context.get<CommandHistory>();
         auto& selection = context.get<SelectionContext>();
 
         // Delete Entity
@@ -364,14 +364,14 @@ namespace editor {
 
         // Duplicate Entity
         if (entity_to_duplicate_) {
-            auto cmd = std::make_unique<DuplicateEntityCommand>(entity_to_duplicate_, context);
+            auto cmd            = std::make_unique<DuplicateEntityCommand>(entity_to_duplicate_, context);
             const UUID new_uuid = cmd->duplicate_uuid();
 
             Transaction tx("Duplicate Entity", history);
             history.record(std::move(cmd), context);
 
             selection.selected_uuid = new_uuid;
-            entity_to_duplicate_ = {};
+            entity_to_duplicate_    = {};
         }
 
         // Rename Entity
@@ -397,11 +397,11 @@ namespace editor {
     void Hierarchy::start_renaming(Entity entity) {
         if (!entity || !entity.has_component<LabelComponent>()) return;
 
-        renaming_entity_ = entity;
+        renaming_entity_  = entity;
         const auto& label = entity.get_component<LabelComponent>();
         std::strncpy(rename_buffer_, label.tag.c_str(), sizeof(rename_buffer_) - 1);
         rename_buffer_[sizeof(rename_buffer_) - 1] = '\0';
-        renaming_ = true;
+        renaming_                                  = true;
     }
 
     void Hierarchy::record_entity_creation(Entity entity, SystemContext& context) {

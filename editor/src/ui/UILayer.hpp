@@ -9,6 +9,8 @@
 
 #include "ui/ImguiLayer.hpp"
 #include "UIComponent.hpp"
+#include "panel/AssetBrowser.hpp"
+#include "panel/ConsolePanel.hpp"
 #include "ui/layout/DockspaceLayout.hpp"
 #include "ui/layout/Titlebar.hpp"
 #include "ui/panel/Hierarchy.hpp"
@@ -29,12 +31,14 @@ namespace editor {
         void on_imgui_render(SystemContext& context, float delta_time) override;
 
     private:
-        std::array<UIComponent*, 5> components_{};
+        std::array<UIComponent*, 7> components_{};
 
         DockspaceLayout layout_;
         Titlebar titlebar_;
         ViewportPanel viewport_;
         Hierarchy hierarchy_;
         Inspector inspector_;
+        AssetBrowser asset_browser_;
+        ConsolePanel console_;
     };
 }

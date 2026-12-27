@@ -16,7 +16,10 @@ target_link_libraries(Editor PUBLIC
                       imguizmo::imguizmo
 )
 
-target_compile_definitions(Editor PRIVATE EDITOR_DATA_DIRECTORY="data/editor")
+target_compile_definitions(Editor PRIVATE
+        EDITOR_DATA_DIRECTORY="data/editor"
+        EDITOR_ASSETS_DIRECTORY="${PROJECT_SOURCE_DIR}/assets"
+)
 
 #target_precompile_headers(Editor PRIVATE src/editor_pch.hpp)
 

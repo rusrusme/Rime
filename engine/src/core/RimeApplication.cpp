@@ -83,11 +83,6 @@ namespace engine {
         // Hook for derived applications
         init(*context_);
 
-        // TODO Remove hardcoded assets folder. Add this to the Editor (File -> Open Project)
-        PROFILE_START("Application::run - Assets");
-        asset_manager_.mount("assets", "assets", true);
-        PROFILE_END();
-
         CORE_INFO("Attaching layers...");
         for (const auto& layer : *layers_) {
             layer->on_attach(*context_);
