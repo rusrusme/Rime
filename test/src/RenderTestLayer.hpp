@@ -38,7 +38,7 @@ public:
             void main() {
                 o_Color = vec4(v_Color, 1.0);
             }
-        )", "");
+        )");
         CORE_ASSERT(shader_.valid(), "Shader failed to compile");
 
         // 1. Buffer (static, dynamic, move semantics)

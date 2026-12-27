@@ -29,7 +29,8 @@ using namespace engine;
 class ModelTestLayer final : public Layer {
 public:
     void on_attach(SystemContext& context) override {
-        shader_ = context.assets.get<Shader>("engine://shaders/model.test.shader");
+        std::string shader_path = std::string(TEST_SOURCE_DIRECTORY) + "/model.test.shader";
+        shader_ = context.assets.get<Shader>(shader_path);
         CORE_ASSERT(shader_ && shader_->valid(), "Failed to load model.test.shader");
 
         mesh_ = context.assets.get<Mesh>("assets://models/rusty.glb");

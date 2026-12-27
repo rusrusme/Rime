@@ -11,3 +11,4 @@ add_executable(TestBench ${SOURCES})
 
 target_include_directories(TestBench PRIVATE ${CMAKE_SOURCE_DIR}/test/src)
 target_link_libraries(TestBench PUBLIC Engine)
+target_compile_definitions(TestBench PRIVATE TEST_SOURCE_DIRECTORY="${CMAKE_SOURCE_DIR}/test/src")

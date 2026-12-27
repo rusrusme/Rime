@@ -136,6 +136,7 @@ namespace engine {
         PROFILE_FUNCTION();
         if (!scene) return;
 
+        CORE_ASSERT(render_context_ != nullptr);
         ScopedDebugGroup debug_group(*render_context_, "Scene Render");
 
         // Match these accessors to your Framebuffer.hpp and SystemContext.hpp / Window.hpp

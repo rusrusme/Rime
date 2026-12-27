@@ -29,7 +29,8 @@ class CubeTestLayer final : public Layer {
 public:
     void on_attach(SystemContext& context) override {
         // 1. Shader via AssetManager -> ShaderLibrary -> ShaderPreprocessor
-        shader_ = context.assets.get<Shader>("engine://shaders/cube.test.shader");
+        std::string shader_path = std::string(TEST_SOURCE_DIRECTORY) + "/cube.test.shader";
+        shader_ = context.assets.get<Shader>(shader_path);
         CORE_ASSERT(shader_ && shader_->valid(), "Failed to load cube.test.shader");
 
         // 2. Mesh via AssetManager (swap path to "assets/models/your_model.glb" to test glTF + materials)

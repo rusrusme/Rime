@@ -5,7 +5,6 @@
 *.meta
 *.config
 *.glb
-*.test.shader
 
 /logs/
 /bin/
