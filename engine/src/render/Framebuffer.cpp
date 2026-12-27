@@ -16,24 +16,6 @@ namespace engine {
         bool is_depth_format(const TextureFormat format) {
             return format == TextureFormat::Depth24Stencil8 || format == TextureFormat::Depth32F;
         }
-
-        GLenum to_gl_internal_format(const TextureFormat format) {
-            switch (format) {
-                case TextureFormat::RGBA8: return GL_RGBA8;
-                case TextureFormat::RGB8: return GL_RGB8;
-                case TextureFormat::RGBA16F: return GL_RGBA16F;
-                case TextureFormat::RGBA32F: return GL_RGBA32F;
-                case TextureFormat::R32_UINT: return GL_R32UI;
-                case TextureFormat::Depth24Stencil8: return GL_DEPTH24_STENCIL8;
-                case TextureFormat::Depth32F: return GL_DEPTH_COMPONENT32F;
-                case TextureFormat::R8: return GL_R8;
-                case TextureFormat::SRGBA8: return GL_SRGB8_ALPHA8;
-                case TextureFormat::R32F: return GL_R32F;
-                case TextureFormat::None: break;
-            }
-            CORE_ASSERT(false, "Unsupported TextureFormat for Framebuffer");
-            return 0;
-        }
     }
 
     Framebuffer::Framebuffer(FramebufferSpec spec)
@@ -49,7 +31,7 @@ namespace engine {
         : renderer_id_(std::exchange(other.renderer_id_, 0)),
           spec_(std::move(other.spec_)),
           color_attachments_(std::move(other.color_attachments_)),
-          depth_attachment_(std::exchange(other.depth_attachment_, 0)) {}
+          depth_attachment_(std::move(other.depth_attachment_)) {}
 
     Framebuffer& Framebuffer::operator=(Framebuffer&& other) noexcept {
         if (this != &other) {
@@ -57,7 +39,7 @@ namespace engine {
             renderer_id_       = std::exchange(other.renderer_id_, 0);
             spec_              = std::move(other.spec_);
             color_attachments_ = std::move(other.color_attachments_);
-            depth_attachment_  = std::exchange(other.depth_attachment_, 0);
+            depth_attachment_  = std::move(other.depth_attachment_);
         }
         return *this;
     }
@@ -83,31 +65,149 @@ namespace engine {
 
     void Framebuffer::clear_color(const uint32_t index, const float r, const float g, const float b, const float a) const {
         CORE_ASSERT(renderer_id_ != 0 && index < color_attachments_.size());
+        CORE_ASSERT(color_attachments_[index].spec().format != TextureFormat::R32_UINT,
+                    "Use clear_color_uint() for R32_UINT integer attachments");
         const float rgba[4] = {r, g, b, a};
         glClearNamedFramebufferfv(renderer_id_, GL_COLOR, static_cast<GLint>(index), rgba);
     }
 
+    void Framebuffer::clear_color_uint(const uint32_t index, const uint32_t value) const {
+        CORE_ASSERT(renderer_id_ != 0 && index < color_attachments_.size());
+        CORE_ASSERT(color_attachments_[index].spec().format == TextureFormat::R32_UINT,
+                    "clear_color_uint() requires an R32_UINT attachment");
+        const GLuint v[4] = {value, 0, 0, 0};
+        glClearNamedFramebufferuiv(renderer_id_, GL_COLOR, static_cast<GLint>(index), v);
+    }
+
     void Framebuffer::clear_depth(const float depth) const {
-        CORE_ASSERT(renderer_id_ != 0 && depth_attachment_ != 0);
+        CORE_ASSERT(renderer_id_ != 0 && depth_attachment_.valid());
         glClearNamedFramebufferfv(renderer_id_, GL_DEPTH, 0, &depth);
     }
 
-    void Framebuffer::blit_to_screen(const uint32_t target_width, const uint32_t target_height, const uint32_t color_index) const {
+    void Framebuffer::clear_depth_stencil(const float depth, const int32_t stencil) const {
+        CORE_ASSERT(renderer_id_ != 0 && depth_attachment_.valid());
+        CORE_ASSERT(depth_attachment_.spec().format == TextureFormat::Depth24Stencil8,
+                    "clear_depth_stencil() requires a Depth24Stencil8 attachment");
+        glClearNamedFramebufferfi(renderer_id_, GL_DEPTH_STENCIL, 0, depth, stencil);
+    }
+
+    uint32_t Framebuffer::read_pixel_uint(const uint32_t color_index, const uint32_t x, const uint32_t y) const {
+        CORE_ASSERT(renderer_id_ != 0 && color_index < color_attachments_.size());
+        CORE_ASSERT(spec_.samples == 1, "Cannot read pixels directly from a multisampled framebuffer; resolve first");
+        CORE_ASSERT(color_attachments_[color_index].spec().format == TextureFormat::R32_UINT,
+                    "read_pixel_uint() requires an R32_UINT attachment");
+
+        if (x >= spec_.width || y >= spec_.height) {
+            return 0;
+        }
+
+        GLint prev_read_fbo = 0;
+        glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &prev_read_fbo);
+
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, renderer_id_);
+        glNamedFramebufferReadBuffer(renderer_id_, static_cast<GLenum>(GL_COLOR_ATTACHMENT0 + color_index));
+
+        uint32_t pixel = 0;
+        glReadPixels(static_cast<GLint>(x), static_cast<GLint>(y), 1, 1, GL_RED_INTEGER, GL_UNSIGNED_INT, &pixel);
+
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(prev_read_fbo));
+        return pixel;
+    }
+
+    void Framebuffer::blit_to(const Framebuffer& target,
+                              const ClearFlags mask,
+                              const uint32_t src_color_index,
+                              const uint32_t dst_color_index,
+                              const TextureFilter filter) const {
+        CORE_ASSERT(renderer_id_ != 0 && target.valid(), "Cannot blit invalid framebuffers");
+        if (mask == ClearFlags::None) return;
+
+        GLbitfield gl_mask = 0;
+        bool force_nearest = false;
+
+        const bool blit_color   = has_flag(mask, ClearFlags::Color);
+        const bool blit_depth   = has_flag(mask, ClearFlags::Depth);
+        const bool blit_stencil = has_flag(mask, ClearFlags::Stencil);
+
+        if (blit_color) {
+            CORE_ASSERT(src_color_index < color_attachments_.size() &&
+                        dst_color_index < target.color_attachments_.size(),
+                        "Color attachment index out of bounds for blit");
+            gl_mask |= GL_COLOR_BUFFER_BIT;
+            if (color_attachments_[src_color_index].spec().format == TextureFormat::R32_UINT) {
+                force_nearest = true;
+            }
+        }
+        if (blit_depth) {
+            CORE_ASSERT(depth_attachment_.valid() && target.depth_attachment_.valid(),
+                        "Depth blit requires depth attachments on both framebuffers");
+            gl_mask       |= GL_DEPTH_BUFFER_BIT;
+            force_nearest = true;
+        }
+        if (blit_stencil) {
+            CORE_ASSERT(depth_attachment_.valid() && target.depth_attachment_.valid(),
+                        "Stencil blit requires depth-stencil attachments on both framebuffers");
+            gl_mask       |= GL_STENCIL_BUFFER_BIT;
+            force_nearest = true;
+        }
+
+        if (spec_.samples > 1) {
+            CORE_ASSERT(spec_.width == target.width() && spec_.height == target.height(),
+                        "MSAA resolve requires matching source and target dimensions");
+        }
+
+        if (blit_color) {
+            glNamedFramebufferReadBuffer(renderer_id_, static_cast<GLenum>(GL_COLOR_ATTACHMENT0 + src_color_index));
+            if (target.color_attachments_.size() > 1) {
+                glNamedFramebufferDrawBuffer(target.renderer_id_, static_cast<GLenum>(GL_COLOR_ATTACHMENT0 + dst_color_index));
+            }
+        }
+
+        const GLenum gl_filter = (force_nearest || filter == TextureFilter::Nearest) ? GL_NEAREST : GL_LINEAR;
+
+        glBlitNamedFramebuffer(
+            renderer_id_, target.renderer_id_,
+            0, 0, static_cast<GLint>(spec_.width), static_cast<GLint>(spec_.height),
+            0, 0, static_cast<GLint>(target.width()), static_cast<GLint>(target.height()),
+            gl_mask, gl_filter
+        );
+
+        if (blit_color && target.color_attachments_.size() > 1) {
+            target.apply_draw_buffers();
+        }
+    }
+
+    void Framebuffer::blit_to_screen(const uint32_t target_width,
+                                     const uint32_t target_height,
+                                     const uint32_t color_index,
+                                     const TextureFilter filter) const {
         CORE_ASSERT(renderer_id_ != 0 && color_index < color_attachments_.size());
         if (target_width == 0 || target_height == 0) return;
+
+        if (spec_.samples > 1) {
+            CORE_ASSERT(spec_.width == target_width && spec_.height == target_height,
+                        "MSAA blit to screen requires matching dimensions");
+        }
+
+        const bool is_integer  = color_attachments_[color_index].spec().format == TextureFormat::R32_UINT;
+        const GLenum gl_filter = (is_integer || filter == TextureFilter::Nearest) ? GL_NEAREST : GL_LINEAR;
 
         glNamedFramebufferReadBuffer(renderer_id_, static_cast<GLenum>(GL_COLOR_ATTACHMENT0 + color_index));
         glBlitNamedFramebuffer(
             renderer_id_, 0,
             0, 0, static_cast<GLint>(spec_.width), static_cast<GLint>(spec_.height),
             0, 0, static_cast<GLint>(target_width), static_cast<GLint>(target_height),
-            GL_COLOR_BUFFER_BIT, GL_NEAREST
+            GL_COLOR_BUFFER_BIT, gl_filter
         );
     }
 
-    uint32_t Framebuffer::color_attachment_id(const uint32_t index) const {
+    const Texture2D& Framebuffer::color_attachment(const uint32_t index) const {
         CORE_ASSERT(index < color_attachments_.size(), "Color attachment index out of bounds");
         return color_attachments_[index];
+    }
+
+    uint32_t Framebuffer::color_attachment_id(const uint32_t index) const {
+        return color_attachment(index).renderer_id();
     }
 
     void Framebuffer::invalidate() {
@@ -123,6 +223,7 @@ namespace engine {
 
         for (const TextureFormat format : spec_.attachments) {
             if (is_depth_format(format)) {
+                CORE_ASSERT(depth_format == TextureFormat::None, "Framebuffer supports only one depth attachment");
                 depth_format = format;
             }
             else if (format != TextureFormat::None) {
@@ -132,85 +233,68 @@ namespace engine {
 
         glCreateFramebuffers(1, &renderer_id_);
 
-        const bool multisampled = spec_.samples > 1;
-        const GLenum target     = multisampled ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D;
+        color_attachments_.reserve(color_formats.size());
+        for (size_t i = 0; i < color_formats.size(); ++i) {
+            const bool is_integer      = color_formats[i] == TextureFormat::R32_UINT;
+            const TextureFilter filter = is_integer ? TextureFilter::Nearest : TextureFilter::Linear;
 
-        if (!color_formats.empty()) {
-            color_attachments_.resize(color_formats.size());
-            glCreateTextures(target, static_cast<GLsizei>(color_attachments_.size()), color_attachments_.data());
+            TextureSpec tex_spec{};
+            tex_spec.width            = spec_.width;
+            tex_spec.height           = spec_.height;
+            tex_spec.samples          = spec_.samples;
+            tex_spec.format           = color_formats[i];
+            tex_spec.min_filter       = filter;
+            tex_spec.mag_filter       = filter;
+            tex_spec.wrap_s           = TextureWrap::ClampToEdge;
+            tex_spec.wrap_t           = TextureWrap::ClampToEdge;
+            tex_spec.generate_mipmaps = false;
+            tex_spec.max_anisotropy   = 1.0f;
 
-            for (size_t i = 0; i < color_attachments_.size(); ++i) {
-                const GLenum internal_format = to_gl_internal_format(color_formats[i]);
+            color_attachments_.emplace_back(tex_spec);
+            spec_.samples = color_attachments_.back().samples();
 
-                if (multisampled) {
-                    glTextureStorage2DMultisample(
-                        color_attachments_[i],
-                        static_cast<GLsizei>(spec_.samples),
-                        internal_format,
-                        static_cast<GLsizei>(spec_.width),
-                        static_cast<GLsizei>(spec_.height),
-                        GL_TRUE
-                    );
-                }
-                else {
-                    glTextureStorage2D(
-                        color_attachments_[i], 1, internal_format,
-                        static_cast<GLsizei>(spec_.width),
-                        static_cast<GLsizei>(spec_.height)
-                    );
-
-                    const GLint filter = (color_formats[i] == TextureFormat::R32_UINT) ? GL_NEAREST : GL_LINEAR;
-                    glTextureParameteri(color_attachments_[i], GL_TEXTURE_MIN_FILTER, filter);
-                    glTextureParameteri(color_attachments_[i], GL_TEXTURE_MAG_FILTER, filter);
-                    glTextureParameteri(color_attachments_[i], GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-                    glTextureParameteri(color_attachments_[i], GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-                }
-
-                glNamedFramebufferTexture(
-                    renderer_id_,
-                    static_cast<GLenum>(GL_COLOR_ATTACHMENT0 + i),
-                    color_attachments_[i],
-                    0
-                );
-            }
+            glNamedFramebufferTexture(
+                renderer_id_,
+                static_cast<GLenum>(GL_COLOR_ATTACHMENT0 + i),
+                color_attachments_.back().renderer_id(),
+                0
+            );
         }
 
         if (depth_format != TextureFormat::None) {
-            glCreateTextures(target, 1, &depth_attachment_);
-            const GLenum internal_format = to_gl_internal_format(depth_format);
+            TextureSpec depth_spec{};
+            depth_spec.width            = spec_.width;
+            depth_spec.height           = spec_.height;
+            depth_spec.samples          = spec_.samples;
+            depth_spec.format           = depth_format;
+            depth_spec.min_filter       = spec_.depth_compare ? TextureFilter::Linear : TextureFilter::Nearest;
+            depth_spec.mag_filter       = spec_.depth_compare ? TextureFilter::Linear : TextureFilter::Nearest;
+            depth_spec.wrap_s           = TextureWrap::Border;
+            depth_spec.wrap_t           = TextureWrap::Border;
+            depth_spec.border_color     = {1.0f, 1.0f, 1.0f, 1.0f};
+            depth_spec.generate_mipmaps = false;
+            depth_spec.depth_compare    = spec_.depth_compare;
+            depth_spec.max_anisotropy   = 1.0f;
 
-            if (multisampled) {
-                glTextureStorage2DMultisample(
-                    depth_attachment_,
-                    static_cast<GLsizei>(spec_.samples),
-                    internal_format,
-                    static_cast<GLsizei>(spec_.width),
-                    static_cast<GLsizei>(spec_.height),
-                    GL_TRUE
-                );
-            }
-            else {
-                glTextureStorage2D(
-                    depth_attachment_, 1, internal_format,
-                    static_cast<GLsizei>(spec_.width),
-                    static_cast<GLsizei>(spec_.height)
-                );
-
-                glTextureParameteri(depth_attachment_, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-                glTextureParameteri(depth_attachment_, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-                glTextureParameteri(depth_attachment_, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
-                glTextureParameteri(depth_attachment_, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
-
-                constexpr float border_color[4] = {1.0f, 1.0f, 1.0f, 1.0f};
-                glTextureParameterfv(depth_attachment_, GL_TEXTURE_BORDER_COLOR, border_color);
-            }
+            depth_attachment_ = Texture2D(depth_spec);
+            spec_.samples     = depth_attachment_.samples();
 
             const GLenum attachment_type = (depth_format == TextureFormat::Depth24Stencil8)
                                                ? GL_DEPTH_STENCIL_ATTACHMENT
                                                : GL_DEPTH_ATTACHMENT;
-            glNamedFramebufferTexture(renderer_id_, attachment_type, depth_attachment_, 0);
+            glNamedFramebufferTexture(renderer_id_, attachment_type, depth_attachment_.renderer_id(), 0);
         }
 
+        apply_draw_buffers();
+
+        const GLenum status = glCheckNamedFramebufferStatus(renderer_id_, GL_FRAMEBUFFER);
+        if (status != GL_FRAMEBUFFER_COMPLETE) {
+            CORE_ERROR("[Framebuffer] Incomplete framebuffer (status: 0x{:X})", status);
+            release();
+        }
+    }
+
+    void Framebuffer::apply_draw_buffers() const {
         if (!color_attachments_.empty()) {
             std::vector<GLenum> draw_buffers(color_attachments_.size());
             for (size_t i = 0; i < draw_buffers.size(); ++i) {
@@ -222,12 +306,6 @@ namespace engine {
             glNamedFramebufferDrawBuffer(renderer_id_, GL_NONE);
             glNamedFramebufferReadBuffer(renderer_id_, GL_NONE);
         }
-
-        const GLenum status = glCheckNamedFramebufferStatus(renderer_id_, GL_FRAMEBUFFER);
-        if (status != GL_FRAMEBUFFER_COMPLETE) {
-            CORE_ERROR("[Framebuffer] Incomplete framebuffer (status: 0x{:X})", status);
-            release();
-        }
     }
 
     void Framebuffer::release() {
@@ -235,13 +313,7 @@ namespace engine {
             glDeleteFramebuffers(1, &renderer_id_);
             renderer_id_ = 0;
         }
-        if (!color_attachments_.empty()) {
-            glDeleteTextures(static_cast<GLsizei>(color_attachments_.size()), color_attachments_.data());
-            color_attachments_.clear();
-        }
-        if (depth_attachment_ != 0) {
-            glDeleteTextures(1, &depth_attachment_);
-            depth_attachment_ = 0;
-        }
+        color_attachments_.clear();
+        depth_attachment_ = Texture2D{};
     }
 }

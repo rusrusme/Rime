@@ -6,6 +6,7 @@
 #pragma once
 
 #include "CubeTestLayer.hpp"
+#include "FramebufferTextureTestLayer.hpp"
 #include "ModelTestLayer.hpp"
 #include "RenderContextTestLayer.hpp"
 #include "RenderTestLayer.hpp"
@@ -19,7 +20,8 @@ public:
         // push_layer(std::make_unique<RenderTestLayer>());
         // push_layer(std::make_unique<CubeTestLayer>());
         // push_layer(std::make_unique<ModelTestLayer>());
-        push_layer(std::make_unique<RenderContextTestLayer>());
+        // push_layer(std::make_unique<RenderContextTestLayer>());
+        push_layer(std::make_unique<FramebufferTextureTestLayer>());
     }
 
     ~TestBench()

@@ -34,6 +34,12 @@ namespace engine {
         Border
     };
 
+    enum class ImageAccess : uint8_t {
+        ReadOnly,
+        WriteOnly,
+        ReadWrite
+    };
+
     enum class PrimitiveTopology : uint8_t {
         Triangles,
         Lines,
