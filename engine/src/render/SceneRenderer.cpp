@@ -71,7 +71,7 @@ namespace engine {
 
     void SceneRenderer::end_scene(Framebuffer* target_framebuffer,
                                   const uint32_t default_fb_width,
-                                  const uint32_t default_fb_height) const {
+                                  const uint32_t default_fb_height) {
         CORE_ASSERT(render_context_ != nullptr);
 
         if (target_framebuffer) {
@@ -82,7 +82,7 @@ namespace engine {
         else {
             render_context_->bind_default_framebuffer();
             render_context_->set_viewport(default_fb_width, default_fb_height);
-            render_context_->clear(0.1f, 0.1f, 0.12f, 1.0f, true);
+            render_context_->clear(0.1f, 0.1f, 0.12f, 1.0f, ClearFlags::ColorDepth);
         }
 
         execute_opaque_pass();
@@ -135,6 +135,8 @@ namespace engine {
                                      Framebuffer* target_framebuffer) {
         PROFILE_FUNCTION();
         if (!scene) return;
+
+        ScopedDebugGroup debug_group(*render_context_, "Scene Render");
 
         // Match these accessors to your Framebuffer.hpp and SystemContext.hpp / Window.hpp
         const uint32_t fb_width  = target_framebuffer ? target_framebuffer->spec().width : context.window.width();
@@ -214,13 +216,17 @@ namespace engine {
         end_scene(target_framebuffer, fb_width, fb_height);
     }
 
-    void SceneRenderer::execute_opaque_pass() const {
+    void SceneRenderer::execute_opaque_pass() {
         if (!mesh_shader_ || !mesh_shader_->valid() || opaque_queue_.empty()) {
             return;
         }
 
-        render_context_->set_depth_test(true);
-        render_context_->set_blending(false);
+        ScopedDebugGroup debug_group(*render_context_, "Opaque Pass");
+        render_context_->apply_state(RenderState{
+            .depth_test  = true,
+            .depth_write = true,
+            .blend_mode  = BlendMode::None,
+        });
 
         mesh_shader_->bind();
         mesh_vao_->bind();
@@ -246,7 +252,7 @@ namespace engine {
                         obj.normal_texture,
                         obj.metallic_roughness_texture
                     );
-                    render_context_->set_cull_face(true);
+                    render_context_->set_cull_mode(CullMode::Back);
                 }
                 else {
                     const Material& mat = submesh.material_index < materials.size()
@@ -262,7 +268,7 @@ namespace engine {
                         mat.normal_map.get(),
                         mat.metallic_roughness_map.get()
                     );
-                    render_context_->set_cull_face(!mat.double_sided);
+                    render_context_->set_cull_mode(mat.double_sided ? CullMode::None : CullMode::Back);
                 }
 
                 render_context_->draw_indexed(submesh.index_count, submesh.first_index, submesh.vertex_offset);
