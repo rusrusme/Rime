@@ -54,7 +54,7 @@ namespace {
     }
 
     struct Vec3ControlState {
-        bool activated = false;
+        bool activated   = false;
         bool deactivated = false;
     };
 
@@ -65,7 +65,7 @@ namespace {
         draw_property_label(label.c_str());
 
         const float avail_width = ImGui::GetContentRegionAvail().x;
-        const float item_width = (avail_width - 8.0f) / 3.0f;
+        const float item_width  = (avail_width - 8.0f) / 3.0f;
 
         ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4.0f, 0.0f));
@@ -85,8 +85,8 @@ namespace {
             }
 
             if (ImGui::IsItemHovered() && io.KeyCtrl && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-                val = reset_value;
-                state.activated = true;
+                val               = reset_value;
+                state.activated   = true;
                 state.deactivated = true;
             }
             ImGui::PopStyleColor();
@@ -115,26 +115,26 @@ namespace {
         if (!entity.has_component<T>()) return;
 
         constexpr ImGuiTreeNodeFlags tree_flags = ImGuiTreeNodeFlags_DefaultOpen
-            | ImGuiTreeNodeFlags_Framed
-            | ImGuiTreeNodeFlags_SpanAvailWidth
-            | ImGuiTreeNodeFlags_AllowOverlap
-            | ImGuiTreeNodeFlags_FramePadding;
+                                                  | ImGuiTreeNodeFlags_Framed
+                                                  | ImGuiTreeNodeFlags_SpanAvailWidth
+                                                  | ImGuiTreeNodeFlags_AllowOverlap
+                                                  | ImGuiTreeNodeFlags_FramePadding;
 
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4.0f, 4.0f));
         ImGui::Spacing();
 
         std::string popup_id = title + "_HeaderContextMenu";
-        const bool open = ImGui::TreeNodeEx(reinterpret_cast<void*>(typeid(T).hash_code()), tree_flags, "%s", title.c_str());
+        const bool open      = ImGui::TreeNodeEx(reinterpret_cast<void*>(typeid(T).hash_code()), tree_flags, "%s", title.c_str());
         ImGui::PopStyleVar();
 
         bool remove_component = false;
         if (ImGui::BeginPopupContextItem(popup_id.c_str())) {
             if constexpr (std::is_same_v<T, engine::TransformComponent>) {
                 if (ImGui::MenuItem("Reset Transform")) {
-                    auto& transform = entity.get_component<engine::TransformComponent>();
+                    auto& transform    = entity.get_component<engine::TransformComponent>();
                     transform.position = glm::vec3(0.0f);
                     transform.rotation = glm::vec3(0.0f);
-                    transform.scale = glm::vec3(1.0f);
+                    transform.scale    = glm::vec3(1.0f);
                 }
             }
             else if (allow_removal) {
@@ -159,6 +159,30 @@ namespace {
         if (remove_component) {
             entity.remove_component<T>();
         }
+    }
+
+    void push_asset_id(const engine::AssetHandle handle) {
+        ImGui::PushID(reinterpret_cast<const void*>(static_cast<uint64_t>(handle)));
+    }
+
+    std::string asset_display_name(const engine::AssetMetadata& meta) {
+        if (!meta.filepath.empty()) {
+            return meta.filepath.stem().string();
+        }
+        constexpr std::string_view kPrimitivePrefix = "primitive://";
+        if (meta.virtual_path.starts_with(kPrimitivePrefix)) {
+            std::string name = meta.virtual_path.substr(kPrimitivePrefix.size());
+            if (!name.empty()) {
+                if (name[0] >= 'a' && name[0] <= 'z') {
+                    name[0] = static_cast<char>(name[0] - ('a' - 'A'));
+                }
+                return name;
+            }
+        }
+        if (!meta.virtual_path.empty()) {
+            return meta.virtual_path;
+        }
+        return "Unnamed Asset";
     }
 }
 
@@ -247,7 +271,7 @@ namespace editor {
                 return angle < 0.0f ? angle + 360.0f : angle;
             };
 
-            glm::vec3 prev_rotation = transform.rotation;
+            glm::vec3 prev_rotation    = transform.rotation;
             Vec3ControlState rot_state = draw_vec3_control("Rotation", transform.rotation, 0.0f, 1.0f);
             if (prev_rotation != transform.rotation) {
                 transform.rotation.x = wrap_angle_360(transform.rotation.x);
@@ -257,12 +281,12 @@ namespace editor {
 
             Vec3ControlState scale_state = draw_vec3_control("Scale", transform.scale, 1.0f, 0.05f);
 
-            bool any_activated = pos_state.activated || rot_state.activated || scale_state.activated;
+            bool any_activated   = pos_state.activated || rot_state.activated || scale_state.activated;
             bool any_deactivated = pos_state.deactivated || rot_state.deactivated || scale_state.deactivated;
 
             if (any_activated && !s_is_editing) {
-                s_is_editing = true;
-                s_editing_uuid = entity.uuid();
+                s_is_editing        = true;
+                s_editing_uuid      = entity.uuid();
                 s_initial_transform = transform;
             }
 
@@ -274,7 +298,7 @@ namespace editor {
                     Transaction tx("Transform Entity", history);
                     history.record(std::make_unique<ChangeTransformCommand>(entity.uuid(), s_initial_transform, transform), context);
                 }
-                s_is_editing = false;
+                s_is_editing   = false;
                 s_editing_uuid = 0;
             }
         }, false);
@@ -288,19 +312,22 @@ namespace editor {
             if (mesh_comp.handle != 0) {
                 const auto& meta = context.assets.metadata(mesh_comp.handle);
                 if (meta.valid()) {
-                    current_label = meta.filepath.filename().string();
+                    current_label = asset_display_name(meta);
                 }
             }
 
             if (ImGui::BeginCombo("##MeshCombo", current_label.c_str())) {
                 for (const auto& [handle, meta] : context.assets.registry()) {
                     if (meta.type != Asset::MESH) continue;
-                    const bool is_selected = (mesh_comp.handle == handle);
-                    std::string item_name = meta.filepath.filename().string();
+                    const bool is_selected      = (mesh_comp.handle == handle);
+                    const std::string item_name = asset_display_name(meta);
+
+                    push_asset_id(handle);
                     if (ImGui::Selectable(item_name.c_str(), is_selected)) {
                         mesh_comp.handle = handle;
                     }
                     if (is_selected) ImGui::SetItemDefaultFocus();
+                    ImGui::PopID();
                 }
                 ImGui::EndCombo();
             }
@@ -326,7 +353,7 @@ namespace editor {
             if (material.texture_handle != 0) {
                 const auto& meta = context.assets.metadata(material.texture_handle);
                 if (meta.valid()) {
-                    tex_label = meta.filepath.filename().string();
+                    tex_label = asset_display_name(meta);
                 }
             }
 
@@ -336,11 +363,15 @@ namespace editor {
                 }
                 for (const auto& [handle, meta] : context.assets.registry()) {
                     if (meta.type != Asset::TEXTURE) continue;
-                    const bool is_selected = (material.texture_handle == handle);
-                    if (ImGui::Selectable(meta.filepath.filename().string().c_str(), is_selected)) {
+                    const bool is_selected      = (material.texture_handle == handle);
+                    const std::string item_name = asset_display_name(meta);
+
+                    push_asset_id(handle);
+                    if (ImGui::Selectable(item_name.c_str(), is_selected)) {
                         material.texture_handle = handle;
                     }
                     if (is_selected) ImGui::SetItemDefaultFocus();
+                    ImGui::PopID();
                 }
                 ImGui::EndCombo();
             }
@@ -348,7 +379,7 @@ namespace editor {
             if (ImGui::BeginDragDropTarget()) {
                 if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_BROWSER_ITEM")) {
                     AssetHandle dropped_handle = *static_cast<const AssetHandle*>(payload->Data);
-                    const auto& meta = context.assets.metadata(dropped_handle);
+                    const auto& meta           = context.assets.metadata(dropped_handle);
                     if (meta.valid() && meta.type == Asset::TEXTURE) {
                         material.texture_handle = dropped_handle;
                     }
@@ -362,28 +393,32 @@ namespace editor {
         draw_component_header<AudioSourceComponent>("Audio Source", entity, [&](auto& audio) {
             draw_property_label("Audio Asset");
             const auto& current_meta = context.assets.metadata(audio.sound_handle);
-            std::string audio_label = current_meta.valid() ? current_meta.filepath.filename().string() : "None / Select Audio";
+            std::string audio_label  = current_meta.valid() ? asset_display_name(current_meta) : "None / Select Audio";
 
             if (ImGui::BeginCombo("##AudioCombo", audio_label.c_str())) {
                 if (ImGui::Selectable("None", audio.sound_handle == 0)) {
                     audio.sound_handle = {0};
-                    audio.filepath = "";
+                    audio.filepath     = "";
                 }
                 for (const auto& [handle, meta] : context.assets.registry()) {
                     if (meta.type != Asset::AUDIO) continue;
-                    const bool is_selected = (audio.sound_handle == handle);
-                    if (ImGui::Selectable(meta.filepath.filename().string().c_str(), is_selected)) {
+                    const bool is_selected      = (audio.sound_handle == handle);
+                    const std::string item_name = asset_display_name(meta);
+
+                    push_asset_id(handle);
+                    if (ImGui::Selectable(item_name.c_str(), is_selected)) {
                         audio.sound_handle = handle;
-                        audio.filepath = meta.filepath.string();
+                        audio.filepath     = meta.filepath.string();
                     }
                     if (is_selected) ImGui::SetItemDefaultFocus();
+                    ImGui::PopID();
                 }
                 ImGui::EndCombo();
             }
 
             draw_property_label("Playback");
             {
-                const bool has_audio = (audio.sound_handle != 0);
+                const bool has_audio  = (audio.sound_handle != 0);
                 const bool is_playing = context.audio.is_source_playing(audio);
 
                 ImGui::BeginDisabled(!has_audio);
