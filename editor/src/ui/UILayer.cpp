@@ -35,6 +35,14 @@ namespace editor {
             &console_
         };
 
+        titlebar_.set_panel_entries({
+            {"Hierarchy",     Action::ToggleHierarchy,    &hierarchy_},
+            {"Inspector",     Action::ToggleInspector,    &inspector_},
+            {"Viewport",      Action::ToggleViewport,     &viewport_},
+            {"Asset Browser", Action::ToggleAssetBrowser, &asset_browser_},
+            {"Console",       Action::ToggleConsole,      &console_},
+        });
+
         for (auto* component : components_) {
             component->on_init(context);
             component->load_config();

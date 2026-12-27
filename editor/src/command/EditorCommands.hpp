@@ -10,13 +10,20 @@
 
 #include "command/Command.hpp"
 #include "command/EntitySnapshot.hpp"
-#include "nlohmann/json_fwd.hpp"
+#include "nlohmann/json.hpp"
 #include "scene/Scene.hpp"
 #include "scene/SceneManager.hpp"
 #include "scene/ecs/Entity.hpp"
 
 namespace editor {
     using namespace engine;
+
+    struct EntityClipboard {
+        nlohmann::json snapshot;
+
+        [[nodiscard]] bool has_data() const noexcept { return !snapshot.is_null(); }
+        void clear() { snapshot = nullptr; }
+    };
 
     // Helper to find an entity by its immutable UUID across active scene views
     inline Entity find_entity_by_uuid(const std::shared_ptr<Scene>& scene, UUID uuid) {
@@ -116,8 +123,7 @@ namespace editor {
 
         void execute(SystemContext& context) override {
             auto scene = context.scenes.active_scene();
-            if (!scene) return;
-            // Spawn the duplicate from snapshot
+            if (!scene || find_entity_by_uuid(scene, duplicate_uuid_)) return;
             EntitySnapshot::deserialize(snapshot_, context);
         }
 
@@ -231,11 +237,16 @@ namespace editor {
     // --- UPDATE ENTITY COMMAND ---
     class UpdateEntityCommand : public Command {
     public:
-        UpdateEntityCommand(UUID uuid, nlohmann::json old_snapshot, nlohmann::json new_snapshot, std::string name = "Update Entity")
+        UpdateEntityCommand(UUID uuid,
+                            nlohmann::json old_snapshot,
+                            nlohmann::json new_snapshot,
+                            std::string name = "Update Entity",
+                            bool mergeable   = false)
             : entity_uuid_(uuid),
               old_snapshot_(std::move(old_snapshot)),
               new_snapshot_(std::move(new_snapshot)),
-              name_(std::move(name)) {}
+              name_(std::move(name)),
+              mergeable_(mergeable) {}
 
         void execute(SystemContext& context) override {
             auto scene = context.scenes.active_scene();
@@ -252,8 +263,11 @@ namespace editor {
         }
 
         bool merge(const Command& next) override {
+            if (!mergeable_) {
+                return false;
+            }
             auto* other = dynamic_cast<const UpdateEntityCommand*>(&next);
-            if (!other || other->entity_uuid_ != entity_uuid_ || other->name_ != name_) {
+            if (!other || !other->mergeable_ || other->entity_uuid_ != entity_uuid_ || other->name_ != name_) {
                 return false;
             }
             new_snapshot_ = other->new_snapshot_;
@@ -271,5 +285,6 @@ namespace editor {
         nlohmann::json old_snapshot_;
         nlohmann::json new_snapshot_;
         std::string name_;
+        bool mergeable_{false};
     };
 }

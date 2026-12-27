@@ -8,6 +8,7 @@
 #include "CoreLayer.hpp"
 #include "EditorSettings.hpp"
 #include "command/CommandHistory.hpp"
+#include "command/EditorCommands.hpp"
 #include "core/RimeApplication.hpp"
 #include "ui/UILayer.hpp"
 #include "render/Camera.hpp"
@@ -36,6 +37,7 @@ namespace editor {
 
             context.emplace<EditorSettings>();
             context.emplace<SelectionContext>();
+            context.emplace<EntityClipboard>();
             context.emplace<SceneViewport>();
             context.emplace<CommandHistory>();
             context.emplace<Camera>();

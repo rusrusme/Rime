@@ -6,8 +6,10 @@
 #pragma once
 
 #include <memory>
+#include <string>
 
 #include "core/Layer.hpp"
+#include "event/EditorActions.hpp"
 #include "render/Framebuffer.hpp"
 #include "scene/ViewportGrid.hpp"
 
@@ -24,7 +26,19 @@ namespace editor {
         void on_event(SystemContext& context, Event& event) override;
 
     private:
+        bool handle_action(SystemContext& context, Action action);
+        void new_scene(SystemContext& context);
+        void open_scene(SystemContext& context);
+        void save_scene(SystemContext& context);
+        void save_scene_as(SystemContext& context);
+        void copy_selected_entity(SystemContext& context);
+        void paste_entity(SystemContext& context);
+        void toggle_play(SystemContext& context);
+        void stop_play(SystemContext& context);
+        void sync_window_title(SystemContext& context);
+
         bool controlling_cam_ = false;
+        std::string last_window_title_;
 
         std::unique_ptr<Framebuffer> msaa_fb_{nullptr};
         std::unique_ptr<Framebuffer> resolve_fb_{nullptr};

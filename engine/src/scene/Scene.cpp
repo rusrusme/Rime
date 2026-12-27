@@ -24,7 +24,8 @@ namespace engine {
     std::shared_ptr<Scene> Scene::copy(const std::shared_ptr<Scene>& source) {
         if (!source) return nullptr;
 
-        auto destination      = std::make_shared<Scene>();
+        auto destination = std::make_shared<Scene>(source->name());
+        destination->set_path(source->path());
         auto& final_registry  = destination->registry();
         auto& source_registry = source->registry();
 

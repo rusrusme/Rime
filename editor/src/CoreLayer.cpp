@@ -7,8 +7,12 @@
 
 #include "Config.hpp"
 #include "EditorSettings.hpp"
+#include "command/CommandHistory.hpp"
+#include "command/EditorCommands.hpp"
+#include "command/Transaction.hpp"
 #include "core/Instrumentor.hpp"
 #include "core/SystemContext.hpp"
+#include "core/Window.hpp"
 #include "event/EditorEvents.hpp"
 #include "event/EventQueue.hpp"
 #include "event/KeyEvents.hpp"
@@ -20,6 +24,7 @@
 #include "render/CameraController.hpp"
 #include "render/SceneRenderer.hpp"
 #include "ui/panel/ViewportPanel.hpp"
+#include "util/Platform.hpp"
 
 namespace editor {
     void CoreLayer::on_attach(SystemContext& context) {
@@ -108,19 +113,15 @@ namespace editor {
         const bool mmb                = Input::mouse_button_pressed(Mouse::MOUSE_BUTTON_MIDDLE);
         const bool is_nav_button_down = rmb || mmb;
 
-        // Continue active drag until button is released
         if (controlling_cam_) {
             if (!is_nav_button_down) {
                 controlling_cam_ = false;
                 cam_controller.reset();
             }
         }
-        // Only start a drag if the click began inside the viewport
-        else {
-            if (is_nav_button_down && viewport.hovered) {
-                controlling_cam_ = true;
-                cam_controller.reset();
-            }
+        else if (is_nav_button_down && viewport.hovered) {
+            controlling_cam_ = true;
+            cam_controller.reset();
         }
 
         if (controlling_cam_) {
@@ -130,10 +131,11 @@ namespace editor {
             cam_controller.reset();
         }
 
-        auto scene = context.scenes.active_scene();
-        if (!scene) return;
+        if (context.scenes.active_scene()) {
+            context.scenes.on_update(dt);
+        }
 
-        context.scenes.on_update(dt);
+        sync_window_title(context);
     }
 
     void CoreLayer::on_render(SystemContext& context, float dt) {
@@ -178,13 +180,19 @@ namespace editor {
         auto& viewport       = context.get<SceneViewport>();
 
         EventDispatcher dispatcher(event);
+
+        dispatcher.dispatch<EditorActionEvent>([&](const EditorActionEvent& e) {
+            return handle_action(context, e.action());
+        });
+        if (event.handled) return;
+
         dispatcher.dispatch<MouseScrolledEvent>([&](const MouseScrolledEvent& e) {
             if (!viewport.hovered) return false;
             cam_controller.on_event(cam, event);
             return true;
         });
-
         if (event.handled) return;
+
         context.scenes.on_event(event);
         if (event.handled) return;
 
@@ -200,16 +208,194 @@ namespace editor {
                 active_modifier |= Alt;
             }
 
-            ShortcutContext current_context = viewport.hovered || viewport.focused
-                                                  ? ShortcutContext::Viewport
-                                                  : Shortcuts::active_context();
+            const ShortcutContext current_context = viewport.hovered || viewport.focused
+                                                        ? ShortcutContext::Viewport
+                                                        : Shortcuts::active_context();
 
-            auto action = Shortcuts::find_action(e.key_code(), active_modifier, current_context);
-            if (action.has_value()) {
-                EventQueue::submit<EditorActionEvent>(action.value());
+            if (const auto action = Shortcuts::find_action(e.key_code(), active_modifier, current_context)) {
+                EventQueue::submit<EditorActionEvent>(*action);
                 return true;
             }
             return false;
         });
+    }
+
+    bool CoreLayer::handle_action(SystemContext& context, const Action action) {
+        const bool is_edit_mode = (context.scenes.scene_state() == SceneState::Edit);
+
+        switch (action) {
+            case Action::NewScene:
+                new_scene(context);
+                return true;
+            case Action::OpenScene:
+                open_scene(context);
+                return true;
+            case Action::SaveScene:
+                if (is_edit_mode) save_scene(context);
+                return true;
+            case Action::SaveSceneAs:
+                if (is_edit_mode) save_scene_as(context);
+                return true;
+
+            case Action::Undo:
+                if (is_edit_mode) {
+                    context.get<CommandHistory>().undo(context);
+                }
+                return true;
+            case Action::Redo:
+                if (is_edit_mode) {
+                    context.get<CommandHistory>().redo(context);
+                }
+                return true;
+            case Action::Copy:
+                copy_selected_entity(context);
+                return true;
+            case Action::Paste:
+                if (is_edit_mode) paste_entity(context);
+                return true;
+
+            case Action::TogglePlay:
+                toggle_play(context);
+                return true;
+            case Action::StopPlay:
+                stop_play(context);
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    void CoreLayer::new_scene(SystemContext& context) {
+        stop_play(context);
+        context.get<SelectionContext>().clear();
+        context.get<CommandHistory>().clear();
+        context.scenes.create();
+        CLIENT_INFO("Created new scene");
+    }
+
+    void CoreLayer::open_scene(SystemContext& context) {
+        const std::string filepath = platform::file::open_file(platform::file_dialog::SCENE);
+        if (filepath.empty()) return;
+
+        stop_play(context);
+        if (!context.scenes.load(filepath, context)) {
+            CLIENT_ERROR("Failed to open scene: '{}'", filepath);
+            return;
+        }
+
+        if (const auto scene = context.scenes.active_scene()) {
+            scene->set_path(filepath);
+            scene->set_name(std::filesystem::path(filepath).stem().string());
+        }
+
+        context.get<SelectionContext>().clear();
+        context.get<CommandHistory>().clear();
+        CLIENT_INFO("Opened scene: '{}'", filepath);
+    }
+
+    void CoreLayer::save_scene(SystemContext& context) {
+        const auto scene = context.scenes.active_scene();
+        if (!scene) return;
+
+        if (scene->path().empty()) {
+            save_scene_as(context);
+            return;
+        }
+
+        context.scenes.save(scene->path(), context);
+        context.get<CommandHistory>().set_clean();
+        CLIENT_INFO("Saved scene: '{}'", scene->path());
+    }
+
+    void CoreLayer::save_scene_as(SystemContext& context) {
+        const auto scene = context.scenes.active_scene();
+        if (!scene) return;
+
+        const std::string filepath = platform::file::save_file(platform::file_dialog::SCENE, "scene");
+        if (filepath.empty()) return;
+
+        scene->set_path(filepath);
+        scene->set_name(std::filesystem::path(filepath).stem().string());
+        context.scenes.save(filepath, context);
+        context.get<CommandHistory>().set_clean();
+        CLIENT_INFO("Saved scene as: '{}'", filepath);
+    }
+
+    void CoreLayer::copy_selected_entity(SystemContext& context) {
+        Entity selected = context.get<SelectionContext>().selected_entity;
+        if (!selected) return;
+
+        context.get<EntityClipboard>().snapshot = EntitySnapshot::serialize(selected, context);
+        CLIENT_TRACE("Copied entity [{}]", static_cast<uint64_t>(selected.uuid()));
+    }
+
+    void CoreLayer::paste_entity(SystemContext& context) {
+        const auto& clipboard = context.get<EntityClipboard>();
+        if (!clipboard.has_data() || !context.scenes.active_scene()) return;
+
+        nlohmann::json pasted = clipboard.snapshot;
+        const UUID new_uuid{};
+        pasted["id"]    = static_cast<uint64_t>(new_uuid);
+        pasted["label"] = pasted.value("label", std::string("Entity")) + " (Copy)";
+
+        auto& history = context.get<CommandHistory>();
+        Transaction tx("Paste Entity", history);
+        history.record(std::make_unique<CreateEntityCommand>(std::move(pasted)), context);
+
+        auto& selection           = context.get<SelectionContext>();
+        selection.selected_entity = {};
+        selection.selected_uuid   = new_uuid;
+    }
+
+    void CoreLayer::toggle_play(SystemContext& context) {
+        auto& selection = context.get<SelectionContext>();
+
+        switch (context.scenes.scene_state()) {
+            case SceneState::Edit:
+                selection.selected_entity = {}; // Re-resolved by UUID on simulation scene next frame
+                context.scenes.on_play();
+                CLIENT_INFO("Entered Play mode");
+                break;
+            case SceneState::Play:
+                context.scenes.on_pause();
+                CLIENT_INFO("Paused Play mode");
+                break;
+            case SceneState::Pause:
+                context.scenes.on_play();
+                CLIENT_INFO("Resumed Play mode");
+                break;
+        }
+    }
+
+    void CoreLayer::stop_play(SystemContext& context) {
+        if (context.scenes.scene_state() == SceneState::Edit) return;
+
+        context.get<SelectionContext>().selected_entity = {};
+        context.scenes.on_stop();
+        CLIENT_INFO("Stopped Play mode");
+    }
+
+    void CoreLayer::sync_window_title(SystemContext& context) {
+        const auto scene       = context.scenes.active_scene();
+        const std::string name = scene ? scene->name() : SceneManager::DEFAULT_SCENE;
+        const bool dirty       = context.get<CommandHistory>().dirty();
+        const auto state       = context.scenes.scene_state();
+
+        std::string title = std::string(engine::config::ENGINE_TITLE) + " - " + name;
+        if (dirty) {
+            title += '*';
+        }
+        if (state == SceneState::Play) {
+            title += " [PLAY]";
+        }
+        else if (state == SceneState::Pause) {
+            title += " [PAUSED]";
+        }
+
+        if (title != last_window_title_) {
+            last_window_title_ = title;
+            context.window.set_title(last_window_title_);
+        }
     }
 }
