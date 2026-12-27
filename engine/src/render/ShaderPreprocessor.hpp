@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2026 rusrusme 
+// Copyright (c) 2026 rusrusme
 // All rights reserved.
 //
 
@@ -13,6 +13,8 @@
 #include <string_view>
 #include <unordered_map>
 #include <vector>
+
+#include "render/Shader.hpp"
 
 namespace engine {
     enum class ShaderStage : uint8_t {
@@ -31,13 +33,15 @@ namespace engine {
     public:
         [[nodiscard]] static std::expected<PreprocessedShader, std::string> preprocess_file(
             const std::filesystem::path& filepath,
-            std::span<const std::filesystem::path> include_roots = {}
+            std::span<const std::filesystem::path> include_roots = {},
+            std::span<const ShaderDefine> defines                = {}
         );
 
         [[nodiscard]] static std::expected<PreprocessedShader, std::string> preprocess_source(
             std::string_view source,
             const std::filesystem::path& virtual_path            = {},
-            std::span<const std::filesystem::path> include_roots = {}
+            std::span<const std::filesystem::path> include_roots = {},
+            std::span<const ShaderDefine> defines                = {}
         );
     };
 }

@@ -45,11 +45,14 @@ namespace engine {
         void add(const std::shared_ptr<Shader>& shader);
         void remove(std::string_view name);
 
-        std::shared_ptr<Shader> load(std::string_view name, const std::filesystem::path& filepath);
+        std::shared_ptr<Shader> load(std::string_view name,
+                                     const std::filesystem::path& filepath,
+                                     std::vector<ShaderDefine> defines = {});
         std::shared_ptr<Shader> load(const std::filesystem::path& filepath);
 
         bool reload(std::string_view name);
         void reload_all();
+        uint32_t reload_modified();
 
         void clear();
         void clear_unused();

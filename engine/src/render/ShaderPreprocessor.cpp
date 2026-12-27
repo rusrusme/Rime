@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2026 rusrusme 
+// Copyright (c) 2026 rusrusme
 // All rights reserved.
 //
 
@@ -269,9 +269,22 @@ namespace engine {
 
         std::expected<PreprocessedShader, std::string> finalize(
             PreprocessState& state,
-            const std::filesystem::path& label) {
+            const std::filesystem::path& label,
+            const std::span<const ShaderDefine> defines) {
             if (state.stage_sources.empty()) {
                 return std::unexpected("Shader contains no stage markers (#vert, #frag, #geom, #comp): " + label.string());
+            }
+
+            std::string defines_block;
+            for (const auto& def : defines) {
+                if (def.name.empty()) continue;
+                defines_block += "#define ";
+                defines_block += def.name;
+                if (!def.value.empty()) {
+                    defines_block += ' ';
+                    defines_block += def.value;
+                }
+                defines_block += '\n';
             }
 
             PreprocessedShader result;
@@ -279,9 +292,13 @@ namespace engine {
 
             for (auto& [stage, stage_body] : state.stage_sources) {
                 std::string full_source;
-                full_source.reserve(state.version_line.size() + state.common_source.size() + stage_body.size() + 32);
+                full_source.reserve(
+                                    state.version_line.size() + defines_block.size() + state.common_source.size() + stage_body.size() + 32
+                                   );
                 full_source += state.version_line;
-                full_source += "\n#line 1 0\n";
+                full_source += '\n';
+                full_source += defines_block;
+                full_source += "#line 1 0\n";
                 full_source += state.common_source;
                 full_source += stage_body;
                 result.stages.emplace(stage, std::move(full_source));
@@ -293,7 +310,8 @@ namespace engine {
 
     std::expected<PreprocessedShader, std::string> ShaderPreprocessor::preprocess_file(
         const std::filesystem::path& filepath,
-        const std::span<const std::filesystem::path> include_roots) {
+        const std::span<const std::filesystem::path> include_roots,
+        const std::span<const ShaderDefine> defines) {
         const auto normalized = normalize_path(filepath);
         auto source           = read_text_file(normalized);
         if (!source) {
@@ -312,13 +330,14 @@ namespace engine {
             return std::unexpected(res.error());
         }
 
-        return finalize(state, normalized);
+        return finalize(state, normalized, defines);
     }
 
     std::expected<PreprocessedShader, std::string> ShaderPreprocessor::preprocess_source(
         const std::string_view source,
         const std::filesystem::path& virtual_path,
-        const std::span<const std::filesystem::path> include_roots) {
+        const std::span<const std::filesystem::path> include_roots,
+        const std::span<const ShaderDefine> defines) {
         PreprocessState state;
         state.include_roots.reserve(include_roots.size());
         for (const auto& root : include_roots) {
@@ -331,6 +350,6 @@ namespace engine {
             return std::unexpected(res.error());
         }
 
-        return finalize(state, virtual_path.empty() ? std::filesystem::path("<memory>") : virtual_path);
+        return finalize(state, virtual_path.empty() ? std::filesystem::path("<memory>") : virtual_path, defines);
     }
 }

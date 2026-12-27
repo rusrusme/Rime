@@ -61,7 +61,9 @@ namespace engine {
         }
     }
 
-    std::shared_ptr<Shader> ShaderLibrary::load(const std::string_view name, const std::filesystem::path& filepath) {
+    std::shared_ptr<Shader> ShaderLibrary::load(const std::string_view name,
+                                                const std::filesystem::path& filepath,
+                                                std::vector<ShaderDefine> defines) {
         if (const auto it = shaders_.find(name); it != shaders_.end()) {
             return it->second;
         }
@@ -72,7 +74,7 @@ namespace engine {
             return nullptr;
         }
 
-        auto shader = std::make_shared<Shader>(resolved, include_roots_);
+        auto shader = std::make_shared<Shader>(resolved, include_roots_, std::move(defines));
         if (!shader->valid()) {
             CORE_ERROR("[ShaderLibrary] Failed to load shader '{}' from '{}'", name, resolved.string());
             return nullptr;
@@ -84,6 +86,19 @@ namespace engine {
 
     std::shared_ptr<Shader> ShaderLibrary::load(const std::filesystem::path& filepath) {
         return load(filepath.stem().string(), filepath);
+    }
+
+    uint32_t ShaderLibrary::reload_modified() {
+        uint32_t reloaded = 0;
+        for (const auto& [name, shader] : shaders_) {
+            if (shader && shader->needs_reload()) {
+                if (shader->reload(include_roots_)) {
+                    CORE_INFO("[ShaderLibrary] Hot-reloaded modified shader '{}'", name);
+                    ++reloaded;
+                }
+            }
+        }
+        return reloaded;
     }
 
     bool ShaderLibrary::reload(const std::string_view name) {

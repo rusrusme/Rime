@@ -8,6 +8,7 @@
 #include "BufferVertexArrayTestLayer.hpp"
 #include "MaterialTestLayer.hpp"
 #include "FramebufferTextureTestLayer.hpp"
+#include "PipelineAssetTestLayer.hpp"
 #include "RenderContextTestLayer.hpp"
 #include "RenderTestLayer.hpp"
 #include "ScenePipelineTestLayer.hpp"
@@ -23,7 +24,8 @@ public:
         // push_layer(std::make_unique<FramebufferTextureTestLayer>());
         // push_layer(std::make_unique<BufferVertexArrayTestLayer>());
         // push_layer(std::make_unique<MaterialTestLayer>());
-        push_layer(std::make_unique<ScenePipelineTestLayer>());
+        // push_layer(std::make_unique<ScenePipelineTestLayer>());
+        push_layer(std::make_unique<PipelineAssetTestLayer>());
     }
 
     ~TestBench()

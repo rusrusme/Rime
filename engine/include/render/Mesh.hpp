@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <memory>
 #include <span>
+#include <filesystem>
 #include <vector>
 #include <glm/glm.hpp>
 
@@ -52,6 +53,8 @@ namespace engine {
         Mesh& operator=(const Mesh&)     = delete;
         Mesh(Mesh&&) noexcept            = default;
         Mesh& operator=(Mesh&&) noexcept = default;
+
+        [[nodiscard]] static std::shared_ptr<Mesh> load(const std::filesystem::path& filepath);
 
         [[nodiscard]] static std::shared_ptr<Mesh> create_cube();
         [[nodiscard]] static std::shared_ptr<Mesh> create_plane();

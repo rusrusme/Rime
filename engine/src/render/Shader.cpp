@@ -111,22 +111,32 @@ namespace engine {
         }
     }
 
-    Shader::Shader(std::filesystem::path filepath, std::vector<std::filesystem::path> include_roots)
+    Shader::Shader(std::filesystem::path filepath,
+                   std::vector<std::filesystem::path> include_roots,
+                   std::vector<ShaderDefine> defines)
         : name_(filepath.stem().string()),
           filepath_(std::move(filepath)),
-          include_roots_(std::move(include_roots)) {
+          include_roots_(std::move(include_roots)),
+          defines_(std::move(defines)) {
         reload();
     }
 
-    Shader::Shader(std::string name, const std::string_view source, std::vector<std::filesystem::path> include_roots)
+    Shader::Shader(std::string name,
+                   const std::string_view source,
+                   std::vector<std::filesystem::path> include_roots,
+                   std::vector<ShaderDefine> defines)
         : name_(std::move(name)),
-          include_roots_(std::move(include_roots)) {
-        auto preprocessed = ShaderPreprocessor::preprocess_source(source, {}, include_roots_);
+          include_roots_(std::move(include_roots)),
+          defines_(std::move(defines)) {
+        auto preprocessed = ShaderPreprocessor::preprocess_source(source, {}, include_roots_, defines_);
         if (!preprocessed) {
             CORE_ERROR("[Shader] Preprocessing failed for '{}': {}", name_, preprocessed.error());
             return;
         }
         renderer_id_ = compile_and_link(name_, *preprocessed);
+        if (renderer_id_ != 0) {
+            capture_dependencies(std::move(preprocessed->included_files));
+        }
     }
 
     Shader::~Shader() {
@@ -138,16 +148,22 @@ namespace engine {
           name_(std::move(other.name_)),
           filepath_(std::move(other.filepath_)),
           include_roots_(std::move(other.include_roots_)),
+          defines_(std::move(other.defines_)),
+          dependencies_(std::move(other.dependencies_)),
+          dependency_timestamps_(std::move(other.dependency_timestamps_)),
           uniform_cache_(std::move(other.uniform_cache_)) {}
 
     Shader& Shader::operator=(Shader&& other) noexcept {
         if (this != &other) {
             release();
-            renderer_id_   = std::exchange(other.renderer_id_, 0);
-            name_          = std::move(other.name_);
-            filepath_      = std::move(other.filepath_);
-            include_roots_ = std::move(other.include_roots_);
-            uniform_cache_ = std::move(other.uniform_cache_);
+            renderer_id_           = std::exchange(other.renderer_id_, 0);
+            name_                  = std::move(other.name_);
+            filepath_              = std::move(other.filepath_);
+            include_roots_         = std::move(other.include_roots_);
+            defines_               = std::move(other.defines_);
+            dependencies_          = std::move(other.dependencies_);
+            dependency_timestamps_ = std::move(other.dependency_timestamps_);
+            uniform_cache_         = std::move(other.uniform_cache_);
         }
         return *this;
     }
@@ -155,23 +171,57 @@ namespace engine {
     bool Shader::reload() {
         if (filepath_.empty()) {
             CORE_WARN("[Shader] Cannot reload in-memory shader '{}'", name_);
+            refresh_dependency_timestamps();
             return false;
         }
 
-        auto preprocessed = ShaderPreprocessor::preprocess_file(filepath_, include_roots_);
+        auto preprocessed = ShaderPreprocessor::preprocess_file(filepath_, include_roots_, defines_);
         if (!preprocessed) {
             CORE_ERROR("[Shader] Preprocessing failed for '{}': {}", name_, preprocessed.error());
+            refresh_dependency_timestamps();
             return false;
         }
 
         const uint32_t new_program = compile_and_link(name_, *preprocessed);
         if (new_program == 0) {
+            refresh_dependency_timestamps();
             return false;
         }
 
         release();
         renderer_id_ = new_program;
+        capture_dependencies(std::move(preprocessed->included_files));
         return true;
+    }
+
+    bool Shader::needs_reload() const {
+        if (filepath_.empty() || dependency_timestamps_.empty()) {
+            return false;
+        }
+
+        std::error_code ec;
+        for (const auto& [path, saved_time] : dependency_timestamps_) {
+            const auto current_time = std::filesystem::last_write_time(path, ec);
+            if (!ec && current_time != saved_time) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void Shader::capture_dependencies(std::vector<std::filesystem::path> files) {
+        dependencies_.clear();
+        dependency_timestamps_.clear();
+
+        std::error_code ec;
+        for (auto& path : files) {
+            if (path.empty() || path == "<memory>") continue;
+            const auto mtime = std::filesystem::last_write_time(path, ec);
+            if (!ec) {
+                dependency_timestamps_.emplace_back(path, mtime);
+            }
+            dependencies_.push_back(std::move(path));
+        }
     }
 
     bool Shader::reload(const std::span<const std::filesystem::path> include_roots) {
@@ -253,5 +303,15 @@ namespace engine {
             renderer_id_ = 0;
         }
         uniform_cache_.clear();
+    }
+
+    void Shader::refresh_dependency_timestamps() {
+        std::error_code ec;
+        for (auto& [path, saved_time] : dependency_timestamps_) {
+            const auto current_time = std::filesystem::last_write_time(path, ec);
+            if (!ec) {
+                saved_time = current_time;
+            }
+        }
     }
 }
