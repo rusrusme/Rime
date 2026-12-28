@@ -6,7 +6,7 @@
             "label": "GreenGlass",
             "material": {
                 "handle": 14032494913135418738,
-                "path": "assets://materials/GreenGlass.mat"
+                "path": "editor://materials/GreenGlass.mat"
             },
             "mesh": {
                 "handle": 1,
@@ -36,7 +36,7 @@
             "label": "RedGlass",
             "material": {
                 "handle": 182967961613759861,
-                "path": "assets://materials/RedGlass.mat"
+                "path": "editor://materials/RedGlass.mat"
             },
             "mesh": {
                 "handle": 1,
@@ -66,7 +66,7 @@
             "label": "BlueGlass",
             "material": {
                 "handle": 12007295344985554002,
-                "path": "assets://materials/BlueGlass.mat"
+                "path": "editor://materials/BlueGlass.mat"
             },
             "mesh": {
                 "handle": 1,
@@ -96,7 +96,7 @@
             "label": "OffscreenCube_11",
             "material": {
                 "handle": 689908322839000827,
-                "path": "assets://materials/OffscreenCluster.mat"
+                "path": "editor://materials/OffscreenCluster.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -126,7 +126,7 @@
             "label": "OffscreenCube_10",
             "material": {
                 "handle": 689908322839000827,
-                "path": "assets://materials/OffscreenCluster.mat"
+                "path": "editor://materials/OffscreenCluster.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -156,7 +156,7 @@
             "label": "OffscreenCube_9",
             "material": {
                 "handle": 689908322839000827,
-                "path": "assets://materials/OffscreenCluster.mat"
+                "path": "editor://materials/OffscreenCluster.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -186,7 +186,7 @@
             "label": "OffscreenCube_8",
             "material": {
                 "handle": 689908322839000827,
-                "path": "assets://materials/OffscreenCluster.mat"
+                "path": "editor://materials/OffscreenCluster.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -216,7 +216,7 @@
             "label": "OffscreenCube_7",
             "material": {
                 "handle": 689908322839000827,
-                "path": "assets://materials/OffscreenCluster.mat"
+                "path": "editor://materials/OffscreenCluster.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -246,7 +246,7 @@
             "label": "OffscreenCube_6",
             "material": {
                 "handle": 689908322839000827,
-                "path": "assets://materials/OffscreenCluster.mat"
+                "path": "editor://materials/OffscreenCluster.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -276,7 +276,7 @@
             "label": "OffscreenCube_5",
             "material": {
                 "handle": 689908322839000827,
-                "path": "assets://materials/OffscreenCluster.mat"
+                "path": "editor://materials/OffscreenCluster.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -306,7 +306,7 @@
             "label": "OffscreenCube_4",
             "material": {
                 "handle": 689908322839000827,
-                "path": "assets://materials/OffscreenCluster.mat"
+                "path": "editor://materials/OffscreenCluster.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -336,7 +336,7 @@
             "label": "OffscreenCube_3",
             "material": {
                 "handle": 689908322839000827,
-                "path": "assets://materials/OffscreenCluster.mat"
+                "path": "editor://materials/OffscreenCluster.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -366,7 +366,7 @@
             "label": "OffscreenCube_2",
             "material": {
                 "handle": 689908322839000827,
-                "path": "assets://materials/OffscreenCluster.mat"
+                "path": "editor://materials/OffscreenCluster.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -396,7 +396,7 @@
             "label": "OffscreenCube_1",
             "material": {
                 "handle": 689908322839000827,
-                "path": "assets://materials/OffscreenCluster.mat"
+                "path": "editor://materials/OffscreenCluster.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -426,7 +426,7 @@
             "label": "OffscreenCube_0",
             "material": {
                 "handle": 689908322839000827,
-                "path": "assets://materials/OffscreenCluster.mat"
+                "path": "editor://materials/OffscreenCluster.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -456,7 +456,7 @@
             "label": "Cube_15",
             "material": {
                 "handle": 5473825310717468779,
-                "path": "assets://materials/SatinCeramic.mat"
+                "path": "editor://materials/SatinCeramic.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -486,7 +486,7 @@
             "label": "Sphere_14",
             "material": {
                 "handle": 15956990006528688695,
-                "path": "assets://materials/BrushedSteel.mat"
+                "path": "editor://materials/BrushedSteel.mat"
             },
             "mesh": {
                 "handle": 4,
@@ -516,7 +516,7 @@
             "label": "Cube_13",
             "material": {
                 "handle": 5473825310717468779,
-                "path": "assets://materials/SatinCeramic.mat"
+                "path": "editor://materials/SatinCeramic.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -546,7 +546,7 @@
             "label": "Sphere_12",
             "material": {
                 "handle": 15956990006528688695,
-                "path": "assets://materials/BrushedSteel.mat"
+                "path": "editor://materials/BrushedSteel.mat"
             },
             "mesh": {
                 "handle": 4,
@@ -576,7 +576,7 @@
             "label": "Cube_11",
             "material": {
                 "handle": 5473825310717468779,
-                "path": "assets://materials/SatinCeramic.mat"
+                "path": "editor://materials/SatinCeramic.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -606,7 +606,7 @@
             "label": "Sphere_10",
             "material": {
                 "handle": 15956990006528688695,
-                "path": "assets://materials/BrushedSteel.mat"
+                "path": "editor://materials/BrushedSteel.mat"
             },
             "mesh": {
                 "handle": 4,
@@ -636,7 +636,7 @@
             "label": "Cube_9",
             "material": {
                 "handle": 5473825310717468779,
-                "path": "assets://materials/SatinCeramic.mat"
+                "path": "editor://materials/SatinCeramic.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -666,7 +666,7 @@
             "label": "Sphere_8",
             "material": {
                 "handle": 15956990006528688695,
-                "path": "assets://materials/BrushedSteel.mat"
+                "path": "editor://materials/BrushedSteel.mat"
             },
             "mesh": {
                 "handle": 4,
@@ -696,7 +696,7 @@
             "label": "Cube_7",
             "material": {
                 "handle": 5473825310717468779,
-                "path": "assets://materials/SatinCeramic.mat"
+                "path": "editor://materials/SatinCeramic.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -726,7 +726,7 @@
             "label": "Sphere_6",
             "material": {
                 "handle": 15956990006528688695,
-                "path": "assets://materials/BrushedSteel.mat"
+                "path": "editor://materials/BrushedSteel.mat"
             },
             "mesh": {
                 "handle": 4,
@@ -756,7 +756,7 @@
             "label": "Cube_5",
             "material": {
                 "handle": 5473825310717468779,
-                "path": "assets://materials/SatinCeramic.mat"
+                "path": "editor://materials/SatinCeramic.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -786,7 +786,7 @@
             "label": "Sphere_4",
             "material": {
                 "handle": 15956990006528688695,
-                "path": "assets://materials/BrushedSteel.mat"
+                "path": "editor://materials/BrushedSteel.mat"
             },
             "mesh": {
                 "handle": 4,
@@ -816,7 +816,7 @@
             "label": "Cube_3",
             "material": {
                 "handle": 5473825310717468779,
-                "path": "assets://materials/SatinCeramic.mat"
+                "path": "editor://materials/SatinCeramic.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -846,7 +846,7 @@
             "label": "Sphere_2",
             "material": {
                 "handle": 15956990006528688695,
-                "path": "assets://materials/BrushedSteel.mat"
+                "path": "editor://materials/BrushedSteel.mat"
             },
             "mesh": {
                 "handle": 4,
@@ -876,7 +876,7 @@
             "label": "Cube_1",
             "material": {
                 "handle": 5473825310717468779,
-                "path": "assets://materials/SatinCeramic.mat"
+                "path": "editor://materials/SatinCeramic.mat"
             },
             "mesh": {
                 "handle": 3,
@@ -906,7 +906,7 @@
             "label": "Sphere_0",
             "material": {
                 "handle": 15956990006528688695,
-                "path": "assets://materials/BrushedSteel.mat"
+                "path": "editor://materials/BrushedSteel.mat"
             },
             "mesh": {
                 "handle": 4,
@@ -936,7 +936,7 @@
             "label": "Floor",
             "material": {
                 "handle": 13891879377067884864,
-                "path": "assets://materials/GlossyFloor.mat"
+                "path": "editor://materials/GlossyFloor.mat"
             },
             "mesh": {
                 "handle": 1,
@@ -966,7 +966,7 @@
             "label": "PointLight_2",
             "material": {
                 "handle": 16922049643183250636,
-                "path": "assets://materials/LightMarker_2.mat"
+                "path": "editor://materials/LightMarker_2.mat"
             },
             "mesh": {
                 "handle": 4,
@@ -1018,7 +1018,7 @@
             "label": "PointLight_1",
             "material": {
                 "handle": 14714965894901579989,
-                "path": "assets://materials/LightMarker_1.mat"
+                "path": "editor://materials/LightMarker_1.mat"
             },
             "mesh": {
                 "handle": 4,
@@ -1070,7 +1070,7 @@
             "label": "PointLight_0",
             "material": {
                 "handle": 15811766070259380721,
-                "path": "assets://materials/LightMarker_0.mat"
+                "path": "editor://materials/LightMarker_0.mat"
             },
             "mesh": {
                 "handle": 4,
