@@ -1,0 +1,1180 @@
+{
+    "entities": [
+        {
+            "active": true,
+            "id": 12218556293197004227,
+            "label": "GreenGlass",
+            "material": {
+                "handle": 14032494913135418738,
+                "path": "assets://materials/GreenGlass.mat"
+            },
+            "mesh": {
+                "handle": 1,
+                "path": "primitive://plane"
+            },
+            "transform": {
+                "position": [
+                    0.0,
+                    0.25,
+                    0.0
+                ],
+                "rotation": [
+                    90.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    2.0999999046325684,
+                    1.0,
+                    2.200000047683716
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 8681383844359783132,
+            "label": "RedGlass",
+            "material": {
+                "handle": 182967961613759861,
+                "path": "assets://materials/RedGlass.mat"
+            },
+            "mesh": {
+                "handle": 1,
+                "path": "primitive://plane"
+            },
+            "transform": {
+                "position": [
+                    -0.550000011920929,
+                    0.25,
+                    -1.25
+                ],
+                "rotation": [
+                    90.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    2.0999999046325684,
+                    1.0,
+                    2.200000047683716
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 11217139101149257358,
+            "label": "BlueGlass",
+            "material": {
+                "handle": 12007295344985554002,
+                "path": "assets://materials/BlueGlass.mat"
+            },
+            "mesh": {
+                "handle": 1,
+                "path": "primitive://plane"
+            },
+            "transform": {
+                "position": [
+                    0.550000011920929,
+                    0.25,
+                    1.25
+                ],
+                "rotation": [
+                    90.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    2.0999999046325684,
+                    1.0,
+                    2.200000047683716
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 1695600460425932839,
+            "label": "OffscreenCube_11",
+            "material": {
+                "handle": 689908322839000827,
+                "path": "assets://materials/OffscreenCluster.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    5.5,
+                    0.0,
+                    35.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.75,
+                    0.75,
+                    0.75
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 11904428498220931502,
+            "label": "OffscreenCube_10",
+            "material": {
+                "handle": 689908322839000827,
+                "path": "assets://materials/OffscreenCluster.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    4.5,
+                    0.0,
+                    35.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.75,
+                    0.75,
+                    0.75
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 16393598848589435295,
+            "label": "OffscreenCube_9",
+            "material": {
+                "handle": 689908322839000827,
+                "path": "assets://materials/OffscreenCluster.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    3.5,
+                    0.0,
+                    35.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.75,
+                    0.75,
+                    0.75
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 16862686782540941076,
+            "label": "OffscreenCube_8",
+            "material": {
+                "handle": 689908322839000827,
+                "path": "assets://materials/OffscreenCluster.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    2.5,
+                    0.0,
+                    35.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.75,
+                    0.75,
+                    0.75
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 3707407344216209876,
+            "label": "OffscreenCube_7",
+            "material": {
+                "handle": 689908322839000827,
+                "path": "assets://materials/OffscreenCluster.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    1.5,
+                    0.0,
+                    35.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.75,
+                    0.75,
+                    0.75
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 18104780713066680561,
+            "label": "OffscreenCube_6",
+            "material": {
+                "handle": 689908322839000827,
+                "path": "assets://materials/OffscreenCluster.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    0.5,
+                    0.0,
+                    35.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.75,
+                    0.75,
+                    0.75
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 2950884008806146845,
+            "label": "OffscreenCube_5",
+            "material": {
+                "handle": 689908322839000827,
+                "path": "assets://materials/OffscreenCluster.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    -0.5,
+                    0.0,
+                    35.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.75,
+                    0.75,
+                    0.75
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 14271819570454454504,
+            "label": "OffscreenCube_4",
+            "material": {
+                "handle": 689908322839000827,
+                "path": "assets://materials/OffscreenCluster.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    -1.5,
+                    0.0,
+                    35.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.75,
+                    0.75,
+                    0.75
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 6625908205257251561,
+            "label": "OffscreenCube_3",
+            "material": {
+                "handle": 689908322839000827,
+                "path": "assets://materials/OffscreenCluster.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    -2.5,
+                    0.0,
+                    35.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.75,
+                    0.75,
+                    0.75
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 7163151567641946438,
+            "label": "OffscreenCube_2",
+            "material": {
+                "handle": 689908322839000827,
+                "path": "assets://materials/OffscreenCluster.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    -3.5,
+                    0.0,
+                    35.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.75,
+                    0.75,
+                    0.75
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 831791549361319890,
+            "label": "OffscreenCube_1",
+            "material": {
+                "handle": 689908322839000827,
+                "path": "assets://materials/OffscreenCluster.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    -4.5,
+                    0.0,
+                    35.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.75,
+                    0.75,
+                    0.75
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 11168928062519274933,
+            "label": "OffscreenCube_0",
+            "material": {
+                "handle": 689908322839000827,
+                "path": "assets://materials/OffscreenCluster.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    -5.5,
+                    0.0,
+                    35.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.75,
+                    0.75,
+                    0.75
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 7770283131203294602,
+            "label": "Cube_15",
+            "material": {
+                "handle": 5473825310717468779,
+                "path": "assets://materials/SatinCeramic.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    2.9564146995544434,
+                    -0.8500000238418579,
+                    -1.2245869636535645
+                ],
+                "rotation": [
+                    0.0,
+                    -337.5,
+                    0.0
+                ],
+                "scale": [
+                    0.949999988079071,
+                    0.949999988079071,
+                    0.949999988079071
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 8934599168066735127,
+            "label": "Sphere_14",
+            "material": {
+                "handle": 15956990006528688695,
+                "path": "assets://materials/BrushedSteel.mat"
+            },
+            "mesh": {
+                "handle": 4,
+                "path": "primitive://sphere"
+            },
+            "transform": {
+                "position": [
+                    3.1112709045410156,
+                    -0.8500000238418579,
+                    -3.1112687587738037
+                ],
+                "rotation": [
+                    0.0,
+                    -315.0000305175781,
+                    0.0
+                ],
+                "scale": [
+                    0.949999988079071,
+                    0.949999988079071,
+                    0.949999988079071
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 15049225830490275856,
+            "label": "Cube_13",
+            "material": {
+                "handle": 5473825310717468779,
+                "path": "assets://materials/SatinCeramic.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    1.2245875597000122,
+                    -0.8500000238418579,
+                    -2.956414222717285
+                ],
+                "rotation": [
+                    0.0,
+                    -292.5,
+                    0.0
+                ],
+                "scale": [
+                    0.949999988079071,
+                    0.949999988079071,
+                    0.949999988079071
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 2854701158630640610,
+            "label": "Sphere_12",
+            "material": {
+                "handle": 15956990006528688695,
+                "path": "assets://materials/BrushedSteel.mat"
+            },
+            "mesh": {
+                "handle": 4,
+                "path": "primitive://sphere"
+            },
+            "transform": {
+                "position": [
+                    5.2469477651584384e-08,
+                    -0.8500000238418579,
+                    -4.400000095367432
+                ],
+                "rotation": [
+                    0.0,
+                    -270.0,
+                    0.0
+                ],
+                "scale": [
+                    0.949999988079071,
+                    0.949999988079071,
+                    0.949999988079071
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 15210019619561898329,
+            "label": "Cube_11",
+            "material": {
+                "handle": 5473825310717468779,
+                "path": "assets://materials/SatinCeramic.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    -1.224586009979248,
+                    -0.8500000238418579,
+                    -2.9564149379730225
+                ],
+                "rotation": [
+                    0.0,
+                    -247.50001525878906,
+                    0.0
+                ],
+                "scale": [
+                    0.949999988079071,
+                    0.949999988079071,
+                    0.949999988079071
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 4774392376051227209,
+            "label": "Sphere_10",
+            "material": {
+                "handle": 15956990006528688695,
+                "path": "assets://materials/BrushedSteel.mat"
+            },
+            "mesh": {
+                "handle": 4,
+                "path": "primitive://sphere"
+            },
+            "transform": {
+                "position": [
+                    -3.111269235610962,
+                    -0.8500000238418579,
+                    -3.1112704277038574
+                ],
+                "rotation": [
+                    0.0,
+                    -225.00001525878906,
+                    0.0
+                ],
+                "scale": [
+                    0.949999988079071,
+                    0.949999988079071,
+                    0.949999988079071
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 10954628728439413418,
+            "label": "Cube_9",
+            "material": {
+                "handle": 5473825310717468779,
+                "path": "assets://materials/SatinCeramic.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    -2.9564144611358643,
+                    -0.8500000238418579,
+                    -1.2245869636535645
+                ],
+                "rotation": [
+                    0.0,
+                    -202.5,
+                    0.0
+                ],
+                "scale": [
+                    0.949999988079071,
+                    0.949999988079071,
+                    0.949999988079071
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 2171182211931496088,
+            "label": "Sphere_8",
+            "material": {
+                "handle": 15956990006528688695,
+                "path": "assets://materials/BrushedSteel.mat"
+            },
+            "mesh": {
+                "handle": 4,
+                "path": "primitive://sphere"
+            },
+            "transform": {
+                "position": [
+                    -4.400000095367432,
+                    -0.8500000238418579,
+                    -3.846602112389519e-07
+                ],
+                "rotation": [
+                    0.0,
+                    -180.0,
+                    0.0
+                ],
+                "scale": [
+                    0.949999988079071,
+                    0.949999988079071,
+                    0.949999988079071
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 18235167420908520721,
+            "label": "Cube_7",
+            "material": {
+                "handle": 5473825310717468779,
+                "path": "assets://materials/SatinCeramic.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    -2.9564149379730225,
+                    -0.8500000238418579,
+                    1.2245864868164063
+                ],
+                "rotation": [
+                    0.0,
+                    -157.50001525878906,
+                    0.0
+                ],
+                "scale": [
+                    0.949999988079071,
+                    0.949999988079071,
+                    0.949999988079071
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 13813990218280660972,
+            "label": "Sphere_6",
+            "material": {
+                "handle": 15956990006528688695,
+                "path": "assets://materials/BrushedSteel.mat"
+            },
+            "mesh": {
+                "handle": 4,
+                "path": "primitive://sphere"
+            },
+            "transform": {
+                "position": [
+                    -3.111269950866699,
+                    -0.8500000238418579,
+                    3.111269950866699
+                ],
+                "rotation": [
+                    0.0,
+                    -135.0,
+                    0.0
+                ],
+                "scale": [
+                    0.949999988079071,
+                    0.949999988079071,
+                    0.949999988079071
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 16074093943586116809,
+            "label": "Cube_5",
+            "material": {
+                "handle": 5473825310717468779,
+                "path": "assets://materials/SatinCeramic.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    -1.224587321281433,
+                    -0.8500000238418579,
+                    2.9564144611358643
+                ],
+                "rotation": [
+                    0.0,
+                    -112.50000762939453,
+                    0.0
+                ],
+                "scale": [
+                    0.949999988079071,
+                    0.949999988079071,
+                    0.949999988079071
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 17103873686143286705,
+            "label": "Sphere_4",
+            "material": {
+                "handle": 15956990006528688695,
+                "path": "assets://materials/BrushedSteel.mat"
+            },
+            "mesh": {
+                "handle": 4,
+                "path": "primitive://sphere"
+            },
+            "transform": {
+                "position": [
+                    -1.9233010561947594e-07,
+                    -0.8500000238418579,
+                    4.400000095367432
+                ],
+                "rotation": [
+                    0.0,
+                    -90.0,
+                    0.0
+                ],
+                "scale": [
+                    0.949999988079071,
+                    0.949999988079071,
+                    0.949999988079071
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 14365889038101108804,
+            "label": "Cube_3",
+            "material": {
+                "handle": 5473825310717468779,
+                "path": "assets://materials/SatinCeramic.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    1.2245869636535645,
+                    -0.8500000238418579,
+                    2.9564144611358643
+                ],
+                "rotation": [
+                    0.0,
+                    -67.5,
+                    0.0
+                ],
+                "scale": [
+                    0.949999988079071,
+                    0.949999988079071,
+                    0.949999988079071
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 7258848499530116517,
+            "label": "Sphere_2",
+            "material": {
+                "handle": 15956990006528688695,
+                "path": "assets://materials/BrushedSteel.mat"
+            },
+            "mesh": {
+                "handle": 4,
+                "path": "primitive://sphere"
+            },
+            "transform": {
+                "position": [
+                    3.111269950866699,
+                    -0.8500000238418579,
+                    3.111269950866699
+                ],
+                "rotation": [
+                    0.0,
+                    -45.0,
+                    0.0
+                ],
+                "scale": [
+                    0.949999988079071,
+                    0.949999988079071,
+                    0.949999988079071
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 5747929400179176550,
+            "label": "Cube_1",
+            "material": {
+                "handle": 5473825310717468779,
+                "path": "assets://materials/SatinCeramic.mat"
+            },
+            "mesh": {
+                "handle": 3,
+                "path": "primitive://cube"
+            },
+            "transform": {
+                "position": [
+                    2.9564144611358643,
+                    -0.8500000238418579,
+                    1.224587082862854
+                ],
+                "rotation": [
+                    0.0,
+                    -22.5,
+                    0.0
+                ],
+                "scale": [
+                    0.949999988079071,
+                    0.949999988079071,
+                    0.949999988079071
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 16954127278974658862,
+            "label": "Sphere_0",
+            "material": {
+                "handle": 15956990006528688695,
+                "path": "assets://materials/BrushedSteel.mat"
+            },
+            "mesh": {
+                "handle": 4,
+                "path": "primitive://sphere"
+            },
+            "transform": {
+                "position": [
+                    4.400000095367432,
+                    -0.8500000238418579,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    -0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.949999988079071,
+                    0.949999988079071,
+                    0.949999988079071
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 4708266705012316434,
+            "label": "Floor",
+            "material": {
+                "handle": 13891879377067884864,
+                "path": "assets://materials/GlossyFloor.mat"
+            },
+            "mesh": {
+                "handle": 1,
+                "path": "primitive://plane"
+            },
+            "transform": {
+                "position": [
+                    0.0,
+                    -1.5,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    16.0,
+                    1.0,
+                    16.0
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 9577148438011952136,
+            "label": "PointLight_2",
+            "material": {
+                "handle": 16922049643183250636,
+                "path": "assets://materials/LightMarker_2.mat"
+            },
+            "mesh": {
+                "handle": 4,
+                "path": "primitive://sphere"
+            },
+            "orbit": {
+                "bob_amplitude": 0.44999998807907104,
+                "bob_phase": 4.199999809265137,
+                "bob_speed": 1.600000023841858,
+                "center": [
+                    0.0,
+                    0.8500000238418579,
+                    0.0
+                ],
+                "phase": 4.188790321350098,
+                "radius": 3.799999952316284,
+                "speed": 0.75
+            },
+            "point_light": {
+                "color": [
+                    0.20000000298023224,
+                    0.550000011920929,
+                    1.0
+                ],
+                "intensity": 18.0,
+                "radius": 11.0
+            },
+            "transform": {
+                "position": [
+                    -1.8999996185302734,
+                    0.4577910006046295,
+                    -3.2908966541290283
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.23999999463558197,
+                    0.23999999463558197,
+                    0.23999999463558197
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 3311993059528924992,
+            "label": "PointLight_1",
+            "material": {
+                "handle": 14714965894901579989,
+                "path": "assets://materials/LightMarker_1.mat"
+            },
+            "mesh": {
+                "handle": 4,
+                "path": "primitive://sphere"
+            },
+            "orbit": {
+                "bob_amplitude": 0.44999998807907104,
+                "bob_phase": 2.0999999046325684,
+                "bob_speed": 1.600000023841858,
+                "center": [
+                    0.0,
+                    0.8500000238418579,
+                    0.0
+                ],
+                "phase": 2.094395160675049,
+                "radius": 3.799999952316284,
+                "speed": 0.75
+            },
+            "point_light": {
+                "color": [
+                    0.15000000596046448,
+                    1.0,
+                    0.3799999952316284
+                ],
+                "intensity": 18.0,
+                "radius": 11.0
+            },
+            "transform": {
+                "position": [
+                    -1.9000002145767212,
+                    1.2384443283081055,
+                    3.290896415710449
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.23999999463558197,
+                    0.23999999463558197,
+                    0.23999999463558197
+                ]
+            }
+        },
+        {
+            "active": true,
+            "id": 4277196856870344793,
+            "label": "PointLight_0",
+            "material": {
+                "handle": 15811766070259380721,
+                "path": "assets://materials/LightMarker_0.mat"
+            },
+            "mesh": {
+                "handle": 4,
+                "path": "primitive://sphere"
+            },
+            "orbit": {
+                "bob_amplitude": 0.44999998807907104,
+                "bob_phase": 0.0,
+                "bob_speed": 1.600000023841858,
+                "center": [
+                    0.0,
+                    0.8500000238418579,
+                    0.0
+                ],
+                "phase": 0.0,
+                "radius": 3.799999952316284,
+                "speed": 0.75
+            },
+            "point_light": {
+                "color": [
+                    1.0,
+                    0.25,
+                    0.15000000596046448
+                ],
+                "intensity": 18.0,
+                "radius": 11.0
+            },
+            "transform": {
+                "position": [
+                    3.799999952316284,
+                    0.8500000238418579,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.23999999463558197,
+                    0.23999999463558197,
+                    0.23999999463558197
+                ]
+            }
+        },
+        {
+            "active": true,
+            "directional_light": {
+                "color": [
+                    0.75,
+                    0.8199999928474426,
+                    1.0
+                ],
+                "intensity": 0.550000011920929
+            },
+            "id": 6831701297275286081,
+            "label": "Directional Light",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    -55.0,
+                    40.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            }
+        },
+        {
+            "active": true,
+            "camera": {
+                "far_clip": 100.0,
+                "fov": 45.0,
+                "is_primary": true,
+                "near_clip": 0.10000000149011612
+            },
+            "id": 9284498288855041651,
+            "label": "Main Camera",
+            "transform": {
+                "position": [
+                    0.0,
+                    2.5,
+                    12.0
+                ],
+                "rotation": [
+                    -10.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            }
+        }
+    ],
+    "path": "C:\\Users\\rusrusme\\Downloads\\startup.scene",
+    "scene": "startup"
+}

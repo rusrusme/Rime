@@ -17,13 +17,14 @@
 namespace engine {
     void SceneSerializer::serialize(const std::string& filepath, SystemContext& context) {
         // MAIN THREAD: Build JSON in memory (fast, avoids data races)
-        std::filesystem::path path(filepath);
-        if (path.extension() != ".scene" || path.stem().empty()) {
+        const std::filesystem::path path = context.assets.resolve_path(filepath);
+        if (path.empty() || path.extension() != ".scene" || path.stem().empty()) {
             CORE_ERROR("Failed to serialize: Provided file '{}' is not a valid scene file", filepath);
             return;
         }
 
-        CORE_INFO("Serializing scene to '{0}'", filepath);
+        const std::string resolved_path = path.string();
+        CORE_INFO("Serializing scene to '{0}'", resolved_path);
 
         auto scene = context.scenes.active_scene();
         if (!scene) {
@@ -33,11 +34,11 @@ namespace engine {
 
         std::string scene_name = path.stem().string();
         scene->set_name(scene_name);
-        scene->set_path(filepath);
+        scene->set_path(resolved_path);
 
         json root;
         root["scene"]    = scene_name;
-        root["path"]     = filepath;
+        root["path"]     = resolved_path;
         root["entities"] = json::array();
 
         size_t entity_count = 0;
@@ -50,25 +51,26 @@ namespace engine {
         }
 
         // BACKGROUND THREAD: Offload disk I/O
-        std::thread([filepath, root = std::move(root), entity_count] {
-            std::ofstream out(filepath);
+        std::thread([path, root = std::move(root), entity_count] {
+            std::ofstream out(path);
             if (!out.is_open()) {
-                CORE_ERROR("Failed to serialize scene: Could not open file for writing at '{0}'", filepath);
+                CORE_ERROR("Failed to serialize scene: Could not open file for writing at '{0}'", path.string());
                 return;
             }
             out << root.dump(4);
-            CORE_INFO("Successfully saved scene '{0}' ({1} entities) [Background Thread]", filepath, entity_count);
+            CORE_INFO("Successfully saved scene '{0}' ({1} entities) [Background Thread]", path.string(), entity_count);
         }).detach();
     }
 
     bool SceneSerializer::deserialize(const std::string& filepath, SystemContext& context) {
-        std::filesystem::path path(filepath);
-        if (path.extension() != ".scene" || path.stem().empty()) {
+        const std::filesystem::path path = context.assets.resolve_path(filepath);
+        if (path.empty() || path.extension() != ".scene" || path.stem().empty()) {
             CORE_ERROR("Failed to deserialize: Provided file '{}' is not a valid scene file", filepath);
             return false;
         }
 
-        CORE_INFO("Deserializing scene from '{0}'", filepath);
+        const std::string resolved_path = path.string();
+        CORE_INFO("Deserializing scene from '{0}'", resolved_path);
 
         auto scene = context.scenes.active_scene();
         if (!scene) {
@@ -76,9 +78,9 @@ namespace engine {
             return false;
         }
 
-        std::ifstream in(filepath);
+        std::ifstream in(path);
         if (!in.is_open()) {
-            CORE_ERROR("Failed to deserialize scene: Could not open file at '{0}'", filepath);
+            CORE_ERROR("Failed to deserialize scene: Could not open file at '{0}'", resolved_path);
             return false;
         }
 
@@ -87,18 +89,18 @@ namespace engine {
             in >> root;
         }
         catch (const json::parse_error& e) {
-            CORE_ERROR("Failed to parse scene file '{0}': {1}", filepath, e.what());
+            CORE_ERROR("Failed to parse scene file '{0}': {1}", resolved_path, e.what());
             return false;
         }
 
         if (!root.contains("entities") || !root["entities"].is_array()) {
-            CORE_ERROR("Failed to deserialize scene '{0}': Missing valid 'entities' array", filepath);
+            CORE_ERROR("Failed to deserialize scene '{0}': Missing valid 'entities' array", resolved_path);
             return false;
         }
 
         scene->clear();
 
-        scene->set_path(filepath);
+        scene->set_path(resolved_path);
         std::string scene_name = root.value("scene", path.stem().string());
         scene->set_name(scene_name);
 
@@ -108,7 +110,7 @@ namespace engine {
             loaded_count++;
         }
 
-        CORE_INFO("Successfully loaded scene '{0}' ({1} entities) from '{2}'", scene_name, loaded_count, filepath);
+        CORE_INFO("Successfully loaded scene '{0}' ({1} entities) from '{2}'", scene_name, loaded_count, resolved_path);
         return true;
     }
 

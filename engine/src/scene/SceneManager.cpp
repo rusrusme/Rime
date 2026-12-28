@@ -28,20 +28,15 @@ namespace engine {
     }
 
     void SceneManager::save(const std::string& filepath, SystemContext& context) {
-        const auto scene = context.scenes.active_scene();
-        if (!scene) return;
-        SceneSerializer serializer;
-        serializer.serialize(filepath, context);
+        if (!active_scene()) return;
+        SceneSerializer::serialize(filepath, context);
     }
 
     bool SceneManager::load(const std::string& filepath, SystemContext& context) {
-        const auto scene = context.scenes.active_scene();
-        if (!scene) return false;
-        SceneSerializer serializer;
-        if (!serializer.deserialize(filepath, context)) {
-            return false;
+        if (!active_scene()) {
+            create();
         }
-        return true;
+        return SceneSerializer::deserialize(filepath, context);
     }
 
     std::shared_ptr<Scene> SceneManager::create(const std::string& name) {
