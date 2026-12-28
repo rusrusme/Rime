@@ -37,6 +37,7 @@ namespace editor {
 
             auto& settings = context.emplace<EditorSettings>();
             settings.register_category<CameraSettings>();
+            settings.register_category<SceneSettings>();
 
             context.emplace<SelectionContext>();
             context.emplace<EntityClipboard>();

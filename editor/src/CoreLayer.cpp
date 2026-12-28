@@ -5,6 +5,8 @@
 
 #include "CoreLayer.hpp"
 
+#include <ranges>
+
 #include "Config.hpp"
 #include "EditorSettings.hpp"
 #include "asset/AssetManager.hpp"
@@ -23,7 +25,6 @@
 #include "scene/SceneManager.hpp"
 #include "render/Camera.hpp"
 #include "render/CameraController.hpp"
-#include "render/MaterialSerializer.hpp"
 #include "render/SceneRenderer.hpp"
 #include "ui/panel/ViewportPanel.hpp"
 #include "util/Platform.hpp"
@@ -55,15 +56,66 @@ namespace editor {
         config::set_value("CameraController_zoom_speed", zoom_speed);
     }
 
+    void SceneSettings::on_render_ui(SystemContext& context) {
+        ImGui::Spacing();
+        ImGui::Checkbox("Load Startup Scene", &load_startup_scene);
+
+        ImGui::BeginDisabled(!load_startup_scene);
+        if (const char* preview = startup_scene.empty()
+                                      ? "None"
+                                      : startup_scene.c_str(); ImGui::BeginCombo("Startup Scene", preview)) {
+            for (const auto& meta : context.assets.registry() | std::views::values) {
+                if (meta.type != Asset::SCENE) continue;
+
+                const bool is_selected = (startup_scene == meta.virtual_path);
+                if (ImGui::Selectable(meta.virtual_path.c_str(), is_selected)) {
+                    startup_scene = meta.virtual_path;
+                }
+                if (is_selected) {
+                    ImGui::SetItemDefaultFocus();
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::EndDisabled();
+    }
+
+    void SceneSettings::load() {
+        load_startup_scene = config::get_value("Scene_load_startup_scene", load_startup_scene);
+        startup_scene      = config::get_value("Scene_startup_scene", startup_scene);
+    }
+
+    void SceneSettings::save() {
+        config::set_value("Scene_load_startup_scene", load_startup_scene);
+        config::set_value("Scene_startup_scene", startup_scene);
+    }
+
     void CoreLayer::on_attach(SystemContext& context) {
-        if (true) { // TODO: Add setting "load_startup_scene"
-            context.scenes.load("editor://scenes/startup.scene", context);
+        config::load();
+
+        auto& settings       = context.get<EditorSettings>();
+        auto& scene_settings = settings.get<SceneSettings>();
+        settings.load_all();
+
+        const auto& cam_settings = settings.get<CameraSettings>();
+        auto& cam_controller     = context.get<CameraController>();
+        cam_controller.set_orbit_speed(cam_settings.orbit_speed);
+        cam_controller.set_pan_speed(cam_settings.pan_speed);
+        cam_controller.set_zoom_speed(cam_settings.zoom_speed);
+
+        if (scene_settings.load_startup_scene &&
+            !scene_settings.startup_scene.empty() &&
+            context.scenes.load(scene_settings.startup_scene, context)) {
+            if (scene_settings.startup_scene.starts_with("editor://")) {
+                if (auto scene = context.scenes.active_scene()) {
+                    scene->set_path("");
+                    scene->set_name(SceneManager::UNTITLED_SCENE);
+                }
+            }
         }
         else {
             context.scenes.create();
         }
-        config::load();
-        context.get<EditorSettings>().load_all();
 
         msaa_fb_ = std::make_unique<Framebuffer>(FramebufferSpec{
             .width       = 1280,
@@ -188,7 +240,7 @@ namespace editor {
         }
 
         const bool is_edit_mode  = context.scenes.scene_state() == SceneState::Edit;
-        const Camera* active_cam = is_edit_mode ? &cam : nullptr;
+        const Camera* _ /*active_cam*/ = is_edit_mode ? &cam : nullptr;
 
         context.renderer.render_scene(
             context.scenes.active_scene(),
@@ -412,7 +464,7 @@ namespace editor {
 
     void CoreLayer::sync_window_title(SystemContext& context) {
         const auto scene       = context.scenes.active_scene();
-        const std::string name = scene ? scene->name() : SceneManager::DEFAULT_SCENE;
+        const std::string name = scene ? scene->name() : SceneManager::UNTITLED_SCENE;
         const bool dirty       = context.get<CommandHistory>().dirty();
         const auto state       = context.scenes.scene_state();
 

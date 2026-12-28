@@ -12,7 +12,6 @@
 #include "core/Layer.hpp"
 #include "event/EditorActions.hpp"
 #include "render/Framebuffer.hpp"
-#include "scene/Scene.hpp"
 #include "scene/ViewportGrid.hpp"
 
 namespace editor {
@@ -27,6 +26,21 @@ namespace editor {
         float zoom_speed{0.5f};
 
         [[nodiscard]] std::string_view name() const override { return "Camera"; }
+
+        void on_render_ui(SystemContext& context) override;
+
+        void load() override;
+        void save() override;
+    };
+
+    class SceneSettings : public SettingsCategory {
+    public:
+        ~SceneSettings() override = default;
+
+        bool load_startup_scene{true};
+        std::string startup_scene{"editor://scenes/startup.scene"};
+
+        [[nodiscard]] std::string_view name() const override { return "Scene"; }
 
         void on_render_ui(SystemContext& context) override;
 

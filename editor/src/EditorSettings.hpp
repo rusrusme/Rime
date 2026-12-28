@@ -10,6 +10,8 @@
 #include <typeindex>
 #include <unordered_map>
 
+#include "core/Assertions.hpp"
+
 namespace engine {
     struct SystemContext;
 }
@@ -43,7 +45,7 @@ namespace editor {
         template<typename T>
         [[nodiscard]] T& get() {
             const auto it = settings_.find(std::type_index(typeid(T)));
-            assert(it != settings_.end() && "Requested EditorSettings category does not exist!");
+            CORE_ASSERT(it != settings_.end(), "Requested EditorSettings category does not exist!");
             return *std::static_pointer_cast<T>(it->second);
         }
 

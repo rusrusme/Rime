@@ -36,7 +36,7 @@ namespace engine {
 
     class SceneManager {
     public:
-        static inline const std::string DEFAULT_SCENE = "Untitled Scene";
+        static inline const std::string UNTITLED_SCENE = "Untitled Scene";
 
         void on_attach(std::shared_ptr<Scene> scene);
         void shutdown();
@@ -45,7 +45,7 @@ namespace engine {
         void save(const std::string& filepath, SystemContext& context);
         bool load(const std::string& filepath, SystemContext& context);
 
-        std::shared_ptr<Scene> create(const std::string& name = DEFAULT_SCENE);
+        std::shared_ptr<Scene> create(const std::string& name = UNTITLED_SCENE);
 
         void on_update(float delta_time);
         void on_event(Event& event);
