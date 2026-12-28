@@ -34,11 +34,23 @@ namespace editor {
             cam_controller.set_orbit_speed(orbit_speed);
         }
         if (ImGui::SliderFloat("Pan Speed", &pan_speed, 0.1f, 1.0f, "%.1f")) {
-            cam_controller.set_orbit_speed(pan_speed);
+            cam_controller.set_pan_speed(pan_speed);
         }
         if (ImGui::SliderFloat("Zoom Speed", &zoom_speed, 0.1f, 1.0f, "%.1f")) {
-            cam_controller.set_orbit_speed(zoom_speed);
+            cam_controller.set_zoom_speed(zoom_speed);
         }
+    }
+
+    void CameraSettings::load() {
+        orbit_speed = config::get_value("CameraController_orbit_speed", orbit_speed);
+        pan_speed   = config::get_value("CameraController_pan_speed", pan_speed);
+        zoom_speed  = config::get_value("CameraController_zoom_speed", zoom_speed);
+    }
+
+    void CameraSettings::save() {
+        config::set_value("CameraController_orbit_speed", orbit_speed);
+        config::set_value("CameraController_pan_speed", pan_speed);
+        config::set_value("CameraController_zoom_speed", zoom_speed);
     }
 
     void CoreLayer::on_attach(SystemContext& context) {
@@ -47,17 +59,17 @@ namespace editor {
         context.get<EditorSettings>().load_all();
 
         msaa_fb_ = std::make_unique<Framebuffer>(FramebufferSpec{
-                                                     .width       = 1280,
-                                                     .height      = 720,
-                                                     .samples     = 4,
-                                                     .attachments = {TextureFormat::RGBA8, TextureFormat::Depth24Stencil8}
-                                                 });
+            .width       = 1280,
+            .height      = 720,
+            .samples     = 4,
+            .attachments = {TextureFormat::RGBA8, TextureFormat::Depth24Stencil8}
+        });
         resolve_fb_ = std::make_unique<Framebuffer>(FramebufferSpec{
-                                                        .width       = 1280,
-                                                        .height      = 720,
-                                                        .samples     = 1,
-                                                        .attachments = {TextureFormat::RGBA8}
-                                                    });
+            .width       = 1280,
+            .height      = 720,
+            .samples     = 1,
+            .attachments = {TextureFormat::RGBA8}
+        });
 
         context.get<SceneViewport>().framebuffer = resolve_fb_.get();
 
@@ -172,12 +184,12 @@ namespace editor {
         const Camera* active_cam = is_edit_mode ? &cam : nullptr;
 
         context.renderer.render_scene(
-                                      context.scenes.active_scene(),
-                                      context,
-                                      dt,
-                                      active_cam,
-                                      msaa_fb_.get()
-                                     );
+            context.scenes.active_scene(),
+            context,
+            dt,
+            active_cam,
+            msaa_fb_.get()
+        );
 
         if (is_edit_mode && viewport.show_grid) {
             grid_.render(context, cam, msaa_fb_.get());

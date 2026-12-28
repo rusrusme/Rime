@@ -35,7 +35,9 @@ namespace editor {
             // TODO: Replace with File -> Open Project once project management is added
             context.assets.mount("assets", EDITOR_ASSETS_DIRECTORY, true);
 
-            context.emplace<EditorSettings>();
+            auto& settings = context.emplace<EditorSettings>();
+            settings.register_category<CameraSettings>();
+
             context.emplace<SelectionContext>();
             context.emplace<EntityClipboard>();
             context.emplace<SceneViewport>();

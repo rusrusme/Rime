@@ -160,14 +160,17 @@ namespace editor {
         }
 
         layout_.on_render_ui(context);
+        settings_.on_render_ui(context);
+
         titlebar_.on_render_ui(context);
         toolbar_.on_render_ui(context);
+
         hierarchy_.on_render_ui(context);
         inspector_.on_render_ui(context);
         asset_browser_.on_render_ui(context);
         console_.on_render_ui(context);
         history_.on_render_ui(context);
-        settings_.on_render_ui(context);
+
         debug_panel_.on_render_ui(context);
 
         viewport_.on_render_ui(context);
