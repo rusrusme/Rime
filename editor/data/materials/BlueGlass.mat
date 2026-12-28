@@ -1,0 +1,22 @@
+{
+    "alpha_cutoff": 0.5,
+    "alpha_mode": "Blend",
+    "ao_strength": 1.0,
+    "base_color": [
+        0.20000000298023224,
+        0.5199999809265137,
+        0.9800000190734863,
+        0.44999998807907104
+    ],
+    "double_sided": true,
+    "emissive": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "metallic": 0.10000000149011612,
+    "name": "BlueGlass",
+    "normal_scale": 1.0,
+    "roughness": 0.15000000596046448,
+    "textures": {}
+}
