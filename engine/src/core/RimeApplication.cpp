@@ -9,7 +9,7 @@
 #include <utility>
 
 #include "LayerStack.hpp"
-#include "core/FrameLimiter.hpp"
+#include "../../include/core/FrameLimiter.hpp"
 #include "core/Instrumentor.hpp"
 #include "core/Timestep.hpp"
 #include "core/WindowSystem.hpp"

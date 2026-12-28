@@ -11,8 +11,6 @@
 #include "core/RimeApplication.hpp"
 #include "event/EditorEvents.hpp"
 #include "event/Event.hpp"
-#include "event/MouseEvents.hpp"
-#include "input/Input.hpp"
 
 namespace editor {
     void UILayer::on_attach(SystemContext& context) {
@@ -28,19 +26,24 @@ namespace editor {
         components_ = {
             &layout_,
             &titlebar_,
+            &toolbar_,
             &viewport_,
             &hierarchy_,
             &inspector_,
             &asset_browser_,
-            &console_
+            &console_,
+            &history_,
+            &settings_,
+            &debug_panel_
         };
 
         titlebar_.set_panel_entries({
-            {"Hierarchy",     Action::ToggleHierarchy,    &hierarchy_},
-            {"Inspector",     Action::ToggleInspector,    &inspector_},
-            {"Viewport",      Action::ToggleViewport,     &viewport_},
+            {"Hierarchy", Action::ToggleHierarchy, &hierarchy_},
+            {"Inspector", Action::ToggleInspector, &inspector_},
+            {"Viewport", Action::ToggleViewport, &viewport_},
             {"Asset Browser", Action::ToggleAssetBrowser, &asset_browser_},
-            {"Console",       Action::ToggleConsole,      &console_},
+            {"Console", Action::ToggleConsole, &console_},
+            {"History", Action::ToggleHistory, &history_},
         });
 
         for (auto* component : components_) {
@@ -91,9 +94,9 @@ namespace editor {
                     layout_.reset_layout();
                     return true;
                 }
-                // case Action::ToggleDebug :
-                //     debug_panel_.toggle_visible();
-                //     return true;
+                case Action::ToggleDebug:
+                    debug_panel_.toggle_visible();
+                    return true;
                 case Action::ToggleConsole:
                     console_.toggle_visible();
                     return true;
@@ -109,12 +112,12 @@ namespace editor {
                 case Action::ToggleAssetBrowser:
                     asset_browser_.toggle_visible();
                     return true;
-                // case Action::ToggleHistory :
-                //     history_panel_.toggle_visible();
-                //     return true;
-                // case Action::ToggleSettings :
-                //     settings_window_.toggle_visible();
-                //     return true;
+                case Action::ToggleHistory:
+                    history_.toggle_visible();
+                    return true;
+                case Action::ToggleSettings:
+                    settings_.toggle_visible();
+                    return true;
                 case Action::CreateEntity: {
                     hierarchy_.create_entity();
                     return true;
@@ -158,18 +161,15 @@ namespace editor {
 
         layout_.on_render_ui(context);
         titlebar_.on_render_ui(context);
-
-        // debug_panel_.on_render_ui(context);
-        // settings_window_.on_render_ui(context);
-
-        // toolbar_.on_render_ui(context);
+        toolbar_.on_render_ui(context);
         hierarchy_.on_render_ui(context);
         inspector_.on_render_ui(context);
         asset_browser_.on_render_ui(context);
         console_.on_render_ui(context);
+        history_.on_render_ui(context);
+        settings_.on_render_ui(context);
+        debug_panel_.on_render_ui(context);
 
         viewport_.on_render_ui(context);
-
-        // history_panel_.on_render_ui(context);
     }
 }

@@ -8,6 +8,7 @@
 #include <memory>
 #include <string>
 
+#include "EditorSettings.hpp"
 #include "core/Layer.hpp"
 #include "event/EditorActions.hpp"
 #include "render/Framebuffer.hpp"
@@ -15,6 +16,22 @@
 
 namespace editor {
     using namespace engine;
+
+    class CameraSettings : public SettingsCategory {
+    public:
+        ~CameraSettings() override = default;
+
+        float orbit_speed{0.5f};
+        float pan_speed{0.5f};
+        float zoom_speed{0.5f};
+
+        [[nodiscard]] std::string_view name() const override { return "Camera"; }
+
+        void on_render_ui(SystemContext& context) override;
+
+        void load() override;
+        void save() override;
+    };
 
     class CoreLayer : public Layer {
     public:
