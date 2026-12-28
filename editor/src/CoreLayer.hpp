@@ -12,6 +12,7 @@
 #include "core/Layer.hpp"
 #include "event/EditorActions.hpp"
 #include "render/Framebuffer.hpp"
+#include "scene/Scene.hpp"
 #include "scene/ViewportGrid.hpp"
 
 namespace editor {

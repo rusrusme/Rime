@@ -7,6 +7,7 @@
 
 #include "Config.hpp"
 #include "EditorSettings.hpp"
+#include "asset/AssetManager.hpp"
 #include "command/CommandHistory.hpp"
 #include "command/EditorCommands.hpp"
 #include "command/Transaction.hpp"
@@ -53,8 +54,123 @@ namespace editor {
         config::set_value("CameraController_zoom_speed", zoom_speed);
     }
 
+    // TODO Streamline material comp and material asset ( see Gemini chat )
+    //      Save this as a .scene template and remove this function afterwards
+    static void populate_pipeline_test_scene(Scene& scene, SystemContext& context) {
+        // Replace these 3 with however you fetch/register your built-in primitive AssetHandles
+        const AssetHandle sphere_handle = context.assets.handle("primitive://sphere"); // or your primitive handle
+        const AssetHandle cube_handle   = context.assets.handle("primitive://cube");
+        const AssetHandle plane_handle  = context.assets.handle("primitive://plane");
+
+        auto make_mat = [](const glm::vec4& color, float metallic, float roughness) {
+            MaterialComponent mat(color);
+            mat.metallic  = metallic;
+            mat.roughness = roughness;
+            return mat;
+        };
+
+        // 1. Directional Light
+        {
+            auto e      = scene.create_entity("Directional Light");
+            auto& tf    = e.get_component<TransformComponent>();
+            tf.rotation = {-55.0f, 40.0f, 0.0f}; // Euler angles in degrees
+            e.add_component<DirectionalLightComponent>(glm::vec3{0.75f, 0.82f, 1.00f}, 0.55f);
+        }
+
+        // 2. 3 Point Lights + Marker Spheres (at t = 0)
+        const std::array<glm::vec3, 3> light_colors = {
+            {
+                {1.00f, 0.25f, 0.15f}, // Warm red-orange
+                {0.15f, 1.00f, 0.38f}, // Emerald green
+                {0.20f, 0.55f, 1.00f}, // Electric blue
+            }
+        };
+        for (size_t i = 0; i < 3; ++i) {
+            const float angle = static_cast<float>(i) * (glm::two_pi<float>() / 3.0f);
+            const float y     = 0.85f + 0.45f * std::sin(static_cast<float>(i) * 2.1f);
+            const glm::vec3 pos{std::cos(angle) * 3.8f, y, std::sin(angle) * 3.8f};
+
+            auto e      = scene.create_entity("PointLight_" + std::to_string(i));
+            auto& tf    = e.get_component<TransformComponent>();
+            tf.position = pos;
+            tf.scale    = glm::vec3(0.24f);
+
+            e.add_component<PointLightComponent>(light_colors[i], 18.0f, 11.0f);
+            e.add_component<MeshComponent>(sphere_handle);
+            e.add_component<MaterialComponent>(make_mat(glm::vec4(light_colors[i], 1.0f), 0.0f, 1.0f));
+        }
+
+        // 3. Floor Plane
+        {
+            auto e      = scene.create_entity("Floor");
+            auto& tf    = e.get_component<TransformComponent>();
+            tf.position = {0.0f, -1.5f, 0.0f};
+            tf.scale    = {16.0f, 1.0f, 16.0f};
+
+            e.add_component<MeshComponent>(plane_handle);
+            e.add_component<MaterialComponent>(make_mat({0.14f, 0.16f, 0.20f, 1.0f}, 0.25f, 0.24f));
+        }
+
+        // 4. 16 Interleaved Opaque Objects
+        for (uint32_t i = 0; i < 16; ++i) {
+            const float angle  = (static_cast<float>(i) / 16.0f) * glm::two_pi<float>();
+            const float rad    = (i % 2 == 0) ? 4.4f : 3.2f;
+            const bool is_even = (i % 2 == 0);
+
+            auto e      = scene.create_entity((is_even ? "Sphere_" : "Cube_") + std::to_string(i));
+            auto& tf    = e.get_component<TransformComponent>();
+            tf.position = {std::cos(angle) * rad, -0.85f, std::sin(angle) * rad};
+            tf.rotation = {0.0f, glm::degrees(-angle), 0.0f};
+            tf.scale    = glm::vec3(0.95f);
+
+            e.add_component<MeshComponent>(is_even ? sphere_handle : cube_handle);
+            if (is_even) {
+                e.add_component<MaterialComponent>(make_mat({0.82f, 0.85f, 0.90f, 1.0f}, 0.95f, 0.22f));
+            }
+            else {
+                e.add_component<MaterialComponent>(make_mat({0.88f, 0.86f, 0.82f, 1.0f}, 0.05f, 0.42f));
+            }
+        }
+
+        // 5. 12 Offscreen Cubes (Frustum Culling test)
+        for (uint32_t i = 0; i < 12; ++i) {
+            auto e      = scene.create_entity("OffscreenCube_" + std::to_string(i));
+            auto& tf    = e.get_component<TransformComponent>();
+            tf.position = {-5.5f + static_cast<float>(i) * 1.0f, 0.0f, 35.0f};
+            tf.scale    = glm::vec3(0.75f);
+
+            e.add_component<MeshComponent>(cube_handle);
+            e.add_component<MaterialComponent>(make_mat({0.95f, 0.55f, 0.15f, 1.0f}, 0.15f, 0.55f));
+        }
+
+        // 6. 3 Overlapping Translucent Glass Panes
+        struct GlassSpec {
+            const char* name;
+            glm::vec3 pos;
+            glm::vec4 color;
+        };
+        const std::array<GlassSpec, 3> panes = {
+            {
+                {"BlueGlass", {0.55f, 0.25f, 1.25f}, {0.20f, 0.52f, 0.98f, 0.45f}},
+                {"RedGlass", {-0.55f, 0.25f, -1.25f}, {0.95f, 0.18f, 0.22f, 0.45f}},
+                {"GreenGlass", {0.00f, 0.25f, 0.00f}, {0.18f, 0.92f, 0.42f, 0.45f}},
+            }
+        };
+        for (const auto& pane : panes) {
+            auto e      = scene.create_entity(pane.name);
+            auto& tf    = e.get_component<TransformComponent>();
+            tf.position = pane.pos;
+            tf.rotation = {90.0f, 0.0f, 0.0f};
+            tf.scale    = {2.1f, 1.0f, 2.2f};
+
+            e.add_component<MeshComponent>(plane_handle);
+            e.add_component<MaterialComponent>(make_mat(pane.color, 0.1f, 0.15f));
+        }
+    }
+
     void CoreLayer::on_attach(SystemContext& context) {
         context.scenes.create();
+        populate_pipeline_test_scene(*context.scenes.active_scene(), context);
         config::load();
         context.get<EditorSettings>().load_all();
 
@@ -187,7 +303,8 @@ namespace editor {
             context.scenes.active_scene(),
             context,
             dt,
-            active_cam,
+            // TODO: If camera exists in ECS use it otherwise the editor camera: &cam
+            /* active_cam, */ &cam,
             msaa_fb_.get()
         );
 
