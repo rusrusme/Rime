@@ -340,7 +340,6 @@ namespace editor {
 
     void Inspector::draw_material_component(Entity entity, SystemContext& context) const {
         draw_component_header<MaterialComponent>("Material", entity, [&](auto& mat_comp) {
-            // 1. Material Asset Picker + Drag & Drop
             draw_property_label("Material Asset");
             std::string current_label = "None (Mesh Default)";
             if (mat_comp.handle != 0) {
@@ -380,9 +379,13 @@ namespace editor {
                 ImGui::EndDragDropTarget();
             }
 
-            // 2. Live-Edit the Material Asset
             const auto mat = context.assets.get<Material>(mat_comp.handle);
             if (!mat) return;
+
+            const auto& mat_meta = context.assets.metadata(mat_comp.handle);
+            const bool read_only = mat_meta.read_only;
+
+            ImGui::BeginDisabled(read_only);
 
             draw_property_label("Base Color");
             ImGui::ColorEdit4("##BaseColor", glm::value_ptr(mat->base_color_factor));
@@ -442,7 +445,7 @@ namespace editor {
                     ImGui::EndCombo();
                 }
 
-                if (ImGui::BeginDragDropTarget()) {
+                if (!read_only && ImGui::BeginDragDropTarget()) {
                     if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_BROWSER_ITEM")) {
                         const AssetHandle dropped = *static_cast<const AssetHandle*>(payload->Data);
                         const auto& meta          = context.assets.metadata(dropped);
@@ -461,9 +464,37 @@ namespace editor {
             draw_texture_slot("AO Map", "##AOTex", mat->ao_handle, mat->ao_map);
             draw_texture_slot("Emissive Map", "##EmissiveTex", mat->emissive_handle, mat->emissive_map);
 
-            // 3. Save Material back to .mat on disk
-            const auto& mat_meta = context.assets.metadata(mat_comp.handle);
-            if (!mat_meta.runtime_only && !mat_meta.filepath.empty()) {
+            ImGui::EndDisabled();
+
+            if (read_only) {
+                draw_property_label("Asset File");
+                if (ImGui::Button("Duplicate to Assets")) {
+                    const std::string base_name = mat->name.empty() ? asset_display_name(mat_meta) : mat->name;
+                    std::string candidate_name;
+                    std::string v_path;
+                    std::filesystem::path disk_path;
+
+                    for (int suffix = 0;; ++suffix) {
+                        candidate_name = (suffix == 0) ? base_name : (base_name + "_" + std::to_string(suffix));
+                        v_path         = "assets://materials/" + candidate_name + ".mat";
+                        disk_path      = context.assets.resolve_path(v_path);
+                        if (disk_path.empty() || !std::filesystem::exists(disk_path)) {
+                            break;
+                        }
+                    }
+
+                    if (!disk_path.empty()) {
+                        Material copy = *mat;
+                        copy.name     = candidate_name;
+                        if (MaterialSerializer::save(disk_path, copy, context.assets)) {
+                            if (const AssetHandle new_handle = context.assets.register_file(v_path, true); new_handle != 0) {
+                                mat_comp.handle = new_handle;
+                            }
+                        }
+                    }
+                }
+            }
+            else if (!mat_meta.runtime_only && !mat_meta.filepath.empty()) {
                 draw_property_label("Asset File");
                 if (ImGui::Button("Save Material")) {
                     MaterialSerializer::save(mat_meta.filepath, *mat, context.assets);

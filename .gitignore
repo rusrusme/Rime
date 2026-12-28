@@ -5,6 +5,10 @@
 *.meta
 *.config
 *.glb
+*.mat
 
 /logs/
 /bin/
+
+!engine/data/*/*
+!editor/data/*/*

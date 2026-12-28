@@ -74,6 +74,7 @@ namespace engine {
             return false;
         }
         out << root.dump(4);
+        CORE_INFO("[MaterialSerializer] Saved material '{}' to '{}'", mat.name, std::filesystem::absolute(filepath).string());
         return true;
     }
 

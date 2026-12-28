@@ -61,7 +61,8 @@ namespace engine {
         audio_system_.init();
 
         asset_manager_.init(shader_library_);
-        asset_manager_.mount("engine", ENGINE_DATA_DIRECTORY, false);
+        asset_manager_.mount("engine", ENGINE_DATA_DIRECTORY,
+                             {.generate_meta = false, .read_only = true});
 
         shader_library_.set_path_resolver([this](const std::string_view path) {
             return asset_manager_.resolve_path(path);

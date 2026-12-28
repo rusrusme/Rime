@@ -29,11 +29,13 @@ namespace editor {
 
     protected:
         void init(SystemContext& context) override {
-            context.assets.mount("editor", EDITOR_DATA_DIRECTORY, false);
+            context.assets.mount("editor", EDITOR_DATA_DIRECTORY,
+                                 {.generate_meta = false, .read_only = true});
             context.shaders.add_include_root(context.assets.resolve_path("editor://shaders"));
 
             // TODO: Replace with File -> Open Project once project management is added
-            context.assets.mount("assets", EDITOR_ASSETS_DIRECTORY, true);
+            context.assets.mount("assets", EDITOR_ASSETS_DIRECTORY,
+                                 {.generate_meta = true, .read_only = false});
 
             auto& settings = context.emplace<EditorSettings>();
             settings.register_category<CameraSettings>();

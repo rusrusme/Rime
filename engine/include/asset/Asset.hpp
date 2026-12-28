@@ -55,6 +55,7 @@ namespace engine {
         std::filesystem::path filepath;
         std::string virtual_path;
         bool runtime_only{false};
+        bool read_only{false};
 
         [[nodiscard]] bool valid() const { return handle != 0 && type.valid(); }
     };

@@ -9,7 +9,7 @@
 
 #include "asset/MetafileHandler.hpp"
 #include "core/Log.hpp"
-#include "../../include/render/MaterialSerializer.hpp"
+#include "render/MaterialSerializer.hpp"
 #include "render/Mesh.hpp"
 #include "render/MeshLoader.hpp"
 #include "render/Texture.hpp"
@@ -83,7 +83,7 @@ namespace engine {
         loaders_.clear();
     }
 
-    void AssetManager::mount(const std::string_view scheme, const std::filesystem::path& directory, const bool generate_meta) {
+    void AssetManager::mount(const std::string_view scheme, const std::filesystem::path& directory, const MountOptions options) {
         const std::string clean_scheme = normalize_scheme(scheme);
         if (clean_scheme.empty()) {
             CORE_ERROR("[AssetManager] Cannot mount empty scheme");
@@ -111,11 +111,12 @@ namespace engine {
             }
         }
 
-        mounts_[clean_scheme] = root;
+        mounts_[clean_scheme] = MountEntry{.root = root, .read_only = options.read_only};
         CORE_INFO("[AssetManager] Mounting '{}://' -> '{}'", clean_scheme, root.string());
 
-        size_t loaded_count  = 0;
-        size_t skipped_count = 0;
+        const bool should_generate_meta = options.generate_meta && !options.read_only;
+        size_t loaded_count             = 0;
+        size_t skipped_count            = 0;
 
         for (const auto& entry : std::filesystem::recursive_directory_iterator(root)) {
             if (!entry.is_regular_file()) continue;
@@ -131,9 +132,9 @@ namespace engine {
             }
 
             const std::string v_path = clean_scheme + "://" + rel_path.generic_string();
-            AssetMetadata meta       = MetafileHandler::resolve(file_path, generate_meta);
+            AssetMetadata meta       = MetafileHandler::resolve(file_path, should_generate_meta);
 
-            if (meta.handle == 0 && meta.type.valid() && !generate_meta) {
+            if (meta.handle == 0 && meta.type.valid() && !should_generate_meta) {
                 meta.handle = UUID::from_string(v_path);
             }
 
@@ -144,6 +145,7 @@ namespace engine {
             }
 
             meta.virtual_path = v_path;
+            meta.read_only    = options.read_only;
 
             if (const auto it = registry_.find(meta.handle);
                 it != registry_.end() && it->second.virtual_path != meta.virtual_path) {
@@ -178,10 +180,10 @@ namespace engine {
             return {};
         }
 
-        return (it->second / rel).lexically_normal();
+        return (it->second.root / rel).lexically_normal();
     }
 
-    AssetHandle AssetManager::register_file(std::string_view virtual_path, bool generate_meta) {
+    AssetHandle AssetManager::register_file(const std::string_view virtual_path, const bool generate_meta) {
         const std::string v_path = normalize_virtual_path(virtual_path);
         if (const auto it = path_to_handle_.find(v_path); it != path_to_handle_.end()) {
             return it->second;
@@ -193,13 +195,22 @@ namespace engine {
             return {0};
         }
 
-        AssetMetadata meta = MetafileHandler::resolve(filepath, generate_meta);
-        if (meta.handle == 0 && meta.type.valid() && !generate_meta) {
+        bool read_only = false;
+        if (const size_t sep = v_path.find("://"); sep != std::string::npos) {
+            if (const auto mount_it = mounts_.find(v_path.substr(0, sep)); mount_it != mounts_.end()) {
+                read_only = mount_it->second.read_only;
+            }
+        }
+
+        const bool should_generate_meta = generate_meta && !read_only;
+        AssetMetadata meta              = MetafileHandler::resolve(filepath, should_generate_meta);
+        if (meta.handle == 0 && meta.type.valid() && !should_generate_meta) {
             meta.handle = UUID::from_string(v_path);
         }
         if (!meta.valid()) return {0};
 
         meta.virtual_path       = v_path;
+        meta.read_only          = read_only;
         registry_[meta.handle]  = meta;
         path_to_handle_[v_path] = meta.handle;
         return meta.handle;
@@ -244,7 +255,8 @@ namespace engine {
                 .handle       = handle,
                 .type         = Asset::MESH,
                 .filepath     = {},
-                .virtual_path = v_path
+                .virtual_path = v_path,
+                .read_only    = true
             };
             path_to_handle_[v_path] = handle;
         };

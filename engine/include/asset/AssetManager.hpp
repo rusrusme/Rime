@@ -19,15 +19,20 @@
 namespace engine {
     class ShaderLibrary;
 
+    struct MountOptions {
+        bool generate_meta{true};
+        bool read_only{false};
+    };
+
     class AssetManager {
     public:
         template<typename T>
-        using Loader = std::function<std::shared_ptr<T>(const AssetMetadata &)>;
+        using Loader = std::function<std::shared_ptr<T>(const AssetMetadata&)>;
 
         void init(ShaderLibrary& shaders);
         void shutdown();
 
-        void mount(std::string_view scheme, const std::filesystem::path& directory, bool generate_meta = true);
+        void mount(std::string_view scheme, const std::filesystem::path& directory, MountOptions options = {});
         [[nodiscard]] std::filesystem::path resolve_path(std::string_view virtual_path) const;
 
         template<typename T>
@@ -101,17 +106,22 @@ namespace engine {
         [[nodiscard]] const std::unordered_map<AssetHandle, AssetMetadata>& registry() const { return registry_; }
 
     private:
+        struct MountEntry {
+            std::filesystem::path root;
+            bool read_only{false};
+        };
+
         struct CachedAsset {
             std::type_index type;
             std::shared_ptr<void> data;
         };
 
-        using ErasedLoader = std::function<std::shared_ptr<void>(const AssetMetadata &)>;
+        using ErasedLoader = std::function<std::shared_ptr<void>(const AssetMetadata&)>;
 
         static std::string normalize_virtual_path(std::string_view virtual_path);
         void register_primitives();
 
-        std::unordered_map<std::string, std::filesystem::path> mounts_;
+        std::unordered_map<std::string, MountEntry> mounts_;
         std::unordered_map<AssetHandle, AssetMetadata> registry_;
         std::unordered_map<std::string, AssetHandle> path_to_handle_;
         std::unordered_map<AssetHandle, CachedAsset> cache_;
