@@ -13,6 +13,7 @@
 #include "command/Transaction.hpp"
 #include "core/SystemContext.hpp"
 #include "glm/gtc/type_ptr.hpp"
+#include "render/MaterialSerializer.hpp"
 #include "render/Mesh.hpp"
 #include "ui/panel/Hierarchy.hpp"
 
@@ -338,37 +339,29 @@ namespace editor {
     }
 
     void Inspector::draw_material_component(Entity entity, SystemContext& context) const {
-        draw_component_header<MaterialComponent>("Material", entity, [&](auto& material) {
-            draw_property_label("Color");
-            ImGui::ColorEdit4("##Color", glm::value_ptr(material.color));
-
-            draw_property_label("Roughness");
-            ImGui::SliderFloat("##Roughness", &material.roughness, 0.0f, 1.0f);
-
-            draw_property_label("Metallic");
-            ImGui::SliderFloat("##Metallic", &material.metallic, 0.0f, 1.0f);
-
-            draw_property_label("Albedo Texture");
-            std::string tex_label = "None (Drag & Drop)";
-            if (material.texture_handle != 0) {
-                const auto& meta = context.assets.metadata(material.texture_handle);
+        draw_component_header<MaterialComponent>("Material", entity, [&](auto& mat_comp) {
+            // 1. Material Asset Picker + Drag & Drop
+            draw_property_label("Material Asset");
+            std::string current_label = "None (Mesh Default)";
+            if (mat_comp.handle != 0) {
+                const auto& meta = context.assets.metadata(mat_comp.handle);
                 if (meta.valid()) {
-                    tex_label = asset_display_name(meta);
+                    current_label = asset_display_name(meta);
                 }
             }
 
-            if (ImGui::BeginCombo("##TextureCombo", tex_label.c_str())) {
-                if (ImGui::Selectable("None", material.texture_handle == 0)) {
-                    material.texture_handle = {0};
+            if (ImGui::BeginCombo("##MaterialCombo", current_label.c_str())) {
+                if (ImGui::Selectable("None (Mesh Default)", mat_comp.handle == 0)) {
+                    mat_comp.handle = {0};
                 }
                 for (const auto& [handle, meta] : context.assets.registry()) {
-                    if (meta.type != Asset::TEXTURE) continue;
-                    const bool is_selected      = (material.texture_handle == handle);
+                    if (meta.type != Asset::MATERIAL) continue;
+                    const bool is_selected      = (mat_comp.handle == handle);
                     const std::string item_name = asset_display_name(meta);
 
                     push_asset_id(handle);
                     if (ImGui::Selectable(item_name.c_str(), is_selected)) {
-                        material.texture_handle = handle;
+                        mat_comp.handle = handle;
                     }
                     if (is_selected) ImGui::SetItemDefaultFocus();
                     ImGui::PopID();
@@ -378,13 +371,103 @@ namespace editor {
 
             if (ImGui::BeginDragDropTarget()) {
                 if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_BROWSER_ITEM")) {
-                    AssetHandle dropped_handle = *static_cast<const AssetHandle*>(payload->Data);
-                    const auto& meta           = context.assets.metadata(dropped_handle);
-                    if (meta.valid() && meta.type == Asset::TEXTURE) {
-                        material.texture_handle = dropped_handle;
+                    const AssetHandle dropped_handle = *static_cast<const AssetHandle*>(payload->Data);
+                    const auto& meta                 = context.assets.metadata(dropped_handle);
+                    if (meta.valid() && meta.type == Asset::MATERIAL) {
+                        mat_comp.handle = dropped_handle;
                     }
                 }
                 ImGui::EndDragDropTarget();
+            }
+
+            // 2. Live-Edit the Material Asset
+            const auto mat = context.assets.get<Material>(mat_comp.handle);
+            if (!mat) return;
+
+            draw_property_label("Base Color");
+            ImGui::ColorEdit4("##BaseColor", glm::value_ptr(mat->base_color_factor));
+
+            draw_property_label("Emissive");
+            ImGui::ColorEdit3("##Emissive", glm::value_ptr(mat->emissive_factor),
+                              ImGuiColorEditFlags_HDR | ImGuiColorEditFlags_Float);
+
+            draw_property_label("Metallic");
+            ImGui::SliderFloat("##Metallic", &mat->metallic_factor, 0.0f, 1.0f);
+
+            draw_property_label("Roughness");
+            ImGui::SliderFloat("##Roughness", &mat->roughness_factor, 0.0f, 1.0f);
+
+            draw_property_label("Alpha Mode");
+            static constexpr const char* kAlphaModes[] = {"Opaque", "Mask", "Blend"};
+            int alpha_idx                              = static_cast<int>(mat->alpha_mode);
+            if (ImGui::Combo("##AlphaMode", &alpha_idx, kAlphaModes, IM_ARRAYSIZE(kAlphaModes))) {
+                mat->alpha_mode = static_cast<AlphaMode>(alpha_idx);
+            }
+
+            if (mat->alpha_mode == AlphaMode::Mask) {
+                draw_property_label("Alpha Cutoff");
+                ImGui::SliderFloat("##AlphaCutoff", &mat->alpha_cutoff, 0.0f, 1.0f);
+            }
+
+            draw_property_label("Double Sided");
+            ImGui::Checkbox("##DoubleSided", &mat->double_sided);
+
+            // Reusable texture slot helper (keeps handle + Texture2D pointer in sync)
+            auto draw_texture_slot = [&](const char* label, const char* id,
+                                         AssetHandle& tex_handle, std::shared_ptr<Texture2D>& tex_map) {
+                draw_property_label(label);
+                std::string tex_label = "None (Drag & Drop)";
+                if (tex_handle != 0) {
+                    const auto& meta = context.assets.metadata(tex_handle);
+                    if (meta.valid()) tex_label = asset_display_name(meta);
+                }
+
+                if (ImGui::BeginCombo(id, tex_label.c_str())) {
+                    if (ImGui::Selectable("None", tex_handle == 0)) {
+                        tex_handle = {0};
+                        tex_map.reset();
+                    }
+                    for (const auto& [handle, meta] : context.assets.registry()) {
+                        if (meta.type != Asset::TEXTURE) continue;
+                        const bool is_selected = (tex_handle == handle);
+
+                        push_asset_id(handle);
+                        if (ImGui::Selectable(asset_display_name(meta).c_str(), is_selected)) {
+                            tex_handle = handle;
+                            tex_map    = context.assets.get<Texture2D>(handle);
+                        }
+                        if (is_selected) ImGui::SetItemDefaultFocus();
+                        ImGui::PopID();
+                    }
+                    ImGui::EndCombo();
+                }
+
+                if (ImGui::BeginDragDropTarget()) {
+                    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_BROWSER_ITEM")) {
+                        const AssetHandle dropped = *static_cast<const AssetHandle*>(payload->Data);
+                        const auto& meta          = context.assets.metadata(dropped);
+                        if (meta.valid() && meta.type == Asset::TEXTURE) {
+                            tex_handle = dropped;
+                            tex_map    = context.assets.get<Texture2D>(dropped);
+                        }
+                    }
+                    ImGui::EndDragDropTarget();
+                }
+            };
+
+            draw_texture_slot("Albedo Map", "##AlbedoTex", mat->albedo_handle, mat->albedo_map);
+            draw_texture_slot("Normal Map", "##NormalTex", mat->normal_handle, mat->normal_map);
+            draw_texture_slot("MR Map", "##MRTex", mat->metallic_roughness_handle, mat->metallic_roughness_map);
+            draw_texture_slot("AO Map", "##AOTex", mat->ao_handle, mat->ao_map);
+            draw_texture_slot("Emissive Map", "##EmissiveTex", mat->emissive_handle, mat->emissive_map);
+
+            // 3. Save Material back to .mat on disk
+            const auto& mat_meta = context.assets.metadata(mat_comp.handle);
+            if (!mat_meta.runtime_only && !mat_meta.filepath.empty()) {
+                draw_property_label("Asset File");
+                if (ImGui::Button("Save Material")) {
+                    MaterialSerializer::save(mat_meta.filepath, *mat, context.assets);
+                }
             }
         });
     }
@@ -472,7 +555,7 @@ namespace editor {
         if (ImGui::BeginPopup("AddComponentPopup")) {
             if (!entity.has_component<MaterialComponent>()) {
                 if (ImGui::MenuItem("Material")) {
-                    entity.add_component<MaterialComponent>(glm::vec4{1.0f, 1.0f, 1.0f, 1.0f});
+                    entity.add_component<MaterialComponent>();
                     ImGui::CloseCurrentPopup();
                 }
             }

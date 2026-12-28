@@ -38,6 +38,8 @@ namespace engine {
                     };
         }
 
+        AssetHandle register_file(std::string_view virtual_path, bool generate_meta = true);
+
         template<typename T>
         AssetHandle emplace(std::shared_ptr<T> asset, AssetType type, std::string_view virtual_path = {}) {
             if (!asset) return {0};

@@ -9,6 +9,7 @@
 
 #include "asset/MetafileHandler.hpp"
 #include "core/Log.hpp"
+#include "../../include/render/MaterialSerializer.hpp"
 #include "render/Mesh.hpp"
 #include "render/MeshLoader.hpp"
 #include "render/Texture.hpp"
@@ -48,6 +49,11 @@ namespace engine {
                 CORE_ERROR("[AssetManager] Failed to load mesh '{}'", meta.filepath.string());
             }
             return mesh;
+        });
+
+        register_loader<Material>([this](const AssetMetadata& meta) -> std::shared_ptr<Material> {
+            if (meta.type != Asset::MATERIAL) return nullptr;
+            return MaterialSerializer::load(meta.filepath, *this);
         });
 
         register_loader<Texture2D>([](const AssetMetadata& meta) -> std::shared_ptr<Texture2D> {
@@ -173,6 +179,30 @@ namespace engine {
         }
 
         return (it->second / rel).lexically_normal();
+    }
+
+    AssetHandle AssetManager::register_file(std::string_view virtual_path, bool generate_meta) {
+        const std::string v_path = normalize_virtual_path(virtual_path);
+        if (const auto it = path_to_handle_.find(v_path); it != path_to_handle_.end()) {
+            return it->second;
+        }
+
+        const std::filesystem::path filepath = resolve_path(v_path);
+        if (filepath.empty() || !std::filesystem::exists(filepath)) {
+            CORE_WARN("[AssetManager] register_file failed: '{}' does not exist", v_path);
+            return {0};
+        }
+
+        AssetMetadata meta = MetafileHandler::resolve(filepath, generate_meta);
+        if (meta.handle == 0 && meta.type.valid() && !generate_meta) {
+            meta.handle = UUID::from_string(v_path);
+        }
+        if (!meta.valid()) return {0};
+
+        meta.virtual_path       = v_path;
+        registry_[meta.handle]  = meta;
+        path_to_handle_[v_path] = meta.handle;
+        return meta.handle;
     }
 
     void AssetManager::unload(const AssetHandle handle) {

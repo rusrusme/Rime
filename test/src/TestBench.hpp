@@ -24,8 +24,8 @@ public:
         // push_layer(std::make_unique<FramebufferTextureTestLayer>());
         // push_layer(std::make_unique<BufferVertexArrayTestLayer>());
         // push_layer(std::make_unique<MaterialTestLayer>());
-        // push_layer(std::make_unique<ScenePipelineTestLayer>());
-        push_layer(std::make_unique<PipelineAssetTestLayer>());
+        push_layer(std::make_unique<ScenePipelineTestLayer>());
+        // push_layer(std::make_unique<PipelineAssetTestLayer>());
     }
 
     ~TestBench()

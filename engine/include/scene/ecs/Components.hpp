@@ -73,22 +73,23 @@ namespace engine {
     };
 
     struct MaterialComponent {
-        glm::vec4 color{1.0f};
-        AssetHandle texture_handle{0};
-        AssetHandle normal_texture_handle{0};
-        AssetHandle metallic_roughness_texture_handle{0};
-
-        float roughness{0.5f};
-        float metallic{0.0f};
+        AssetHandle handle{0};
 
         MaterialComponent() = default;
+        MaterialComponent(const AssetHandle h) : handle(h) {}
+    };
 
-        MaterialComponent(
-            const glm::vec4 color,
-            const AssetHandle texture = {0},
-            const AssetHandle normal  = {0},
-            const AssetHandle pbr     = {0}
-        ) : color(color), texture_handle(texture), normal_texture_handle(normal), metallic_roughness_texture_handle(pbr) {}
+    struct OrbitComponent {
+        glm::vec3 center{0.0f, 0.85f, 0.0f};
+        float radius{3.8f};
+        float speed{0.75f};
+        float phase{0.0f};
+
+        float bob_amplitude{0.45f};
+        float bob_speed{1.6f};
+        float bob_phase{0.0f};
+
+        float elapsed{0.0f};
     };
 
     struct CameraComponent {

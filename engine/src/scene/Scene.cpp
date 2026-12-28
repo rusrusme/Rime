@@ -11,6 +11,7 @@
 #include "core/Log.hpp"
 #include "scene/ecs/Entity.hpp"
 #include "core/Instrumentor.hpp"
+#include "scene/ecs/OrbitSystem.hpp"
 
 // #include "render/camera/CameraSystem.hpp"
 
@@ -89,6 +90,8 @@ namespace engine {
     }
 
     void Scene::on_init() {
+        systems_.add_system<OrbitSystem>();
+
         CORE_TRACE("Scene initialized");
     }
 

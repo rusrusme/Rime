@@ -238,7 +238,7 @@ namespace editor {
             auto asset_handle = context.assets.handle(path);
 
             entity.add_component<MeshComponent>(asset_handle);
-            entity.add_component<MaterialComponent>(glm::vec4{1.0f, 0.5f, 0.2f, 1.0f});
+            entity.add_component<MaterialComponent>();
             record_entity_creation(entity, context);
         }
     }

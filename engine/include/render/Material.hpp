@@ -12,6 +12,7 @@
 
 #include "render/ShaderData.hpp"
 #include "render/Texture.hpp"
+#include "asset/Asset.hpp"
 
 namespace engine {
     enum class AlphaMode : uint8_t {
@@ -39,6 +40,13 @@ namespace engine {
 
         AlphaMode alpha_mode{AlphaMode::Opaque};
         bool double_sided{false};
+
+        // Source handles for serialization
+        AssetHandle albedo_handle{0};
+        AssetHandle normal_handle{0};
+        AssetHandle metallic_roughness_handle{0};
+        AssetHandle ao_handle{0};
+        AssetHandle emissive_handle{0};
 
         [[nodiscard]] MaterialUniformData to_uniform_data() const noexcept {
             return MaterialUniformData{

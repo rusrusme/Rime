@@ -148,9 +148,35 @@ namespace engine {
 
         // MaterialComponent
         if (entity.has_component<MaterialComponent>()) {
-            auto& mc                = entity.get_component<MaterialComponent>();
+            const auto& mc          = entity.get_component<MaterialComponent>();
             entity_json["material"] = {
-                {"color", serialize_vec4(mc.color)}
+                {"handle", static_cast<uint64_t>(mc.handle)},
+                {"path", assets.metadata(mc.handle).virtual_path}
+            };
+        }
+
+        // CameraComponent
+        if (entity.has_component<CameraComponent>()) {
+            const auto& cc        = entity.get_component<CameraComponent>();
+            entity_json["camera"] = {
+                {"fov", cc.fov},
+                {"near_clip", cc.near_clip},
+                {"far_clip", cc.far_clip},
+                {"is_primary", cc.is_primary}
+            };
+        }
+
+        // OrbitComponent
+        if (entity.has_component<OrbitComponent>()) {
+            const auto& oc       = entity.get_component<OrbitComponent>();
+            entity_json["orbit"] = {
+                {"center", serialize_vec3(oc.center)},
+                {"radius", oc.radius},
+                {"speed", oc.speed},
+                {"phase", oc.phase},
+                {"bob_amplitude", oc.bob_amplitude},
+                {"bob_speed", oc.bob_speed},
+                {"bob_phase", oc.bob_phase}
             };
         }
 
@@ -220,14 +246,39 @@ namespace engine {
         // Material
         if (entity_json.contains("material")) {
             const auto& m = entity_json["material"];
-            glm::vec4 color{1.0f};
-            if (m.is_object() && m.contains("color")) {
-                color = deserialize_vec4(m["color"]);
+            AssetHandle handle{0};
+            if (m.is_object()) {
+                if (m.contains("handle")) handle = AssetHandle(m["handle"].get<uint64_t>());
+                if (!assets.metadata(handle).valid() && m.contains("path")) {
+                    handle = assets.handle(m["path"].get<std::string>());
+                }
             }
-            else if (m.is_array()) { // Backward compatibility
-                color = deserialize_vec4(m);
-            }
-            entity.add_component<MaterialComponent>(color);
+            entity.add_component<MaterialComponent>(handle);
+        }
+
+        // Camera
+        if (entity_json.contains("camera")) {
+            const auto& c = entity_json["camera"];
+            entity.add_component<CameraComponent>(
+                c.value("fov", 45.0f),
+                c.value("near_clip", 0.1f),
+                c.value("far_clip", 1000.0f),
+                c.value("is_primary", true)
+            );
+        }
+
+        // Orbit
+        if (entity_json.contains("orbit")) {
+            const auto& o = entity_json["orbit"];
+            OrbitComponent oc{};
+            if (o.contains("center")) oc.center = deserialize_vec3(o["center"]);
+            oc.radius        = o.value("radius", 3.8f);
+            oc.speed         = o.value("speed", 0.75f);
+            oc.phase         = o.value("phase", 0.0f);
+            oc.bob_amplitude = o.value("bob_amplitude", 0.45f);
+            oc.bob_speed     = o.value("bob_speed", 1.6f);
+            oc.bob_phase     = o.value("bob_phase", 0.0f);
+            entity.add_component<OrbitComponent>(oc);
         }
 
         // Directional Light

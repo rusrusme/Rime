@@ -23,6 +23,7 @@
 #include "scene/SceneManager.hpp"
 #include "render/Camera.hpp"
 #include "render/CameraController.hpp"
+#include "render/MaterialSerializer.hpp"
 #include "render/SceneRenderer.hpp"
 #include "ui/panel/ViewportPanel.hpp"
 #include "util/Platform.hpp"
@@ -54,50 +55,99 @@ namespace editor {
         config::set_value("CameraController_zoom_speed", zoom_speed);
     }
 
-    // TODO Streamline material comp and material asset ( see Gemini chat )
-    //      Save this as a .scene template and remove this function afterwards
     static void populate_pipeline_test_scene(Scene& scene, SystemContext& context) {
-        // Replace these 3 with however you fetch/register your built-in primitive AssetHandles
-        const AssetHandle sphere_handle = context.assets.handle("primitive://sphere"); // or your primitive handle
+        const AssetHandle sphere_handle = context.assets.handle("primitive://sphere");
         const AssetHandle cube_handle   = context.assets.handle("primitive://cube");
         const AssetHandle plane_handle  = context.assets.handle("primitive://plane");
 
-        auto make_mat = [](const glm::vec4& color, float metallic, float roughness) {
-            MaterialComponent mat(color);
-            mat.metallic  = metallic;
-            mat.roughness = roughness;
-            return mat;
+        auto save_mat = [&](const std::string& filename, const Material& mat) -> AssetHandle {
+            const std::string v_path = "assets://materials/" + filename + ".mat";
+            const auto disk_path     = context.assets.resolve_path(v_path);
+            MaterialSerializer::save(disk_path, mat, context.assets);
+            return context.assets.register_file(v_path, true);
         };
+
+        // 0. Main Camera (needed for Play mode!)
+        {
+            auto cam    = scene.create_entity("Main Camera");
+            auto& tf    = cam.get_component<TransformComponent>();
+            tf.position = {0.0f, 2.5f, 12.0f};
+            tf.rotation = {-10.0f, 0.0f, 0.0f};
+            cam.add_component<CameraComponent>(45.0f, 0.1f, 100.0f, true);
+        }
+
+        // Materials (saved as .mat assets so .scene reloads identically)
+        const AssetHandle floor_mat = save_mat("GlossyFloor", Material{
+                                                   .name              = "GlossyFloor",
+                                                   .base_color_factor = {0.14f, 0.16f, 0.20f, 1.0f},
+                                                   .metallic_factor   = 0.25f,
+                                                   .roughness_factor  = 0.24f
+                                               });
+        const AssetHandle dark_metal_mat = save_mat("BrushedSteel", Material{
+                                                        .name              = "BrushedSteel",
+                                                        .base_color_factor = {0.82f, 0.85f, 0.90f, 1.0f},
+                                                        .metallic_factor   = 0.95f,
+                                                        .roughness_factor  = 0.22f
+                                                    });
+        const AssetHandle satin_ceramic_mat = save_mat("SatinCeramic", Material{
+                                                           .name              = "SatinCeramic",
+                                                           .base_color_factor = {0.88f, 0.86f, 0.82f, 1.0f},
+                                                           .metallic_factor   = 0.05f,
+                                                           .roughness_factor  = 0.42f
+                                                       });
+        const AssetHandle offscreen_mat = save_mat("OffscreenCluster", Material{
+                                                       .name              = "OffscreenCluster",
+                                                       .base_color_factor = {0.95f, 0.55f, 0.15f, 1.0f},
+                                                       .metallic_factor   = 0.15f,
+                                                       .roughness_factor  = 0.55f
+                                                   });
 
         // 1. Directional Light
         {
             auto e      = scene.create_entity("Directional Light");
             auto& tf    = e.get_component<TransformComponent>();
-            tf.rotation = {-55.0f, 40.0f, 0.0f}; // Euler angles in degrees
+            tf.rotation = {-55.0f, 40.0f, 0.0f};
             e.add_component<DirectionalLightComponent>(glm::vec3{0.75f, 0.82f, 1.00f}, 0.55f);
         }
 
-        // 2. 3 Point Lights + Marker Spheres (at t = 0)
+        // 2. 3 Orbiting Point Lights + Emissive Marker Spheres
         const std::array<glm::vec3, 3> light_colors = {
             {
-                {1.00f, 0.25f, 0.15f}, // Warm red-orange
-                {0.15f, 1.00f, 0.38f}, // Emerald green
-                {0.20f, 0.55f, 1.00f}, // Electric blue
+                {1.00f, 0.25f, 0.15f},
+                {0.15f, 1.00f, 0.38f},
+                {0.20f, 0.55f, 1.00f},
             }
         };
         for (size_t i = 0; i < 3; ++i) {
-            const float angle = static_cast<float>(i) * (glm::two_pi<float>() / 3.0f);
-            const float y     = 0.85f + 0.45f * std::sin(static_cast<float>(i) * 2.1f);
-            const glm::vec3 pos{std::cos(angle) * 3.8f, y, std::sin(angle) * 3.8f};
+            const float phase     = static_cast<float>(i) * (glm::two_pi<float>() / 3.0f);
+            const float bob_phase = static_cast<float>(i) * 2.1f;
+            const float y         = 0.85f + 0.45f * std::sin(bob_phase);
+
+            const AssetHandle bulb_mat = save_mat("LightMarker_" + std::to_string(i), Material{
+                                                      .name              = "LightMarker_" + std::to_string(i),
+                                                      .base_color_factor = {0.02f, 0.02f, 0.02f, 1.0f},
+                                                      .emissive_factor   = light_colors[i] * 2.2f,
+                                                      .metallic_factor   = 0.0f,
+                                                      .roughness_factor  = 1.0f
+                                                  });
 
             auto e      = scene.create_entity("PointLight_" + std::to_string(i));
             auto& tf    = e.get_component<TransformComponent>();
-            tf.position = pos;
+            tf.position = {std::cos(phase) * 3.8f, y, std::sin(phase) * 3.8f};
             tf.scale    = glm::vec3(0.24f);
 
             e.add_component<PointLightComponent>(light_colors[i], 18.0f, 11.0f);
             e.add_component<MeshComponent>(sphere_handle);
-            e.add_component<MaterialComponent>(make_mat(glm::vec4(light_colors[i], 1.0f), 0.0f, 1.0f));
+            e.add_component<MaterialComponent>(bulb_mat);
+            e.add_component<OrbitComponent>(OrbitComponent{
+                .center        = {0.0f, 0.85f, 0.0f},
+                .radius        = 3.8f,
+                .speed         = 0.75f,
+                .phase         = phase,
+                .bob_amplitude = 0.45f,
+                .bob_speed     = 1.6f,
+                .bob_phase     = bob_phase
+            });
         }
 
         // 3. Floor Plane
@@ -106,9 +156,8 @@ namespace editor {
             auto& tf    = e.get_component<TransformComponent>();
             tf.position = {0.0f, -1.5f, 0.0f};
             tf.scale    = {16.0f, 1.0f, 16.0f};
-
             e.add_component<MeshComponent>(plane_handle);
-            e.add_component<MaterialComponent>(make_mat({0.14f, 0.16f, 0.20f, 1.0f}, 0.25f, 0.24f));
+            e.add_component<MaterialComponent>(floor_mat);
         }
 
         // 4. 16 Interleaved Opaque Objects
@@ -124,23 +173,17 @@ namespace editor {
             tf.scale    = glm::vec3(0.95f);
 
             e.add_component<MeshComponent>(is_even ? sphere_handle : cube_handle);
-            if (is_even) {
-                e.add_component<MaterialComponent>(make_mat({0.82f, 0.85f, 0.90f, 1.0f}, 0.95f, 0.22f));
-            }
-            else {
-                e.add_component<MaterialComponent>(make_mat({0.88f, 0.86f, 0.82f, 1.0f}, 0.05f, 0.42f));
-            }
+            e.add_component<MaterialComponent>(is_even ? dark_metal_mat : satin_ceramic_mat);
         }
 
-        // 5. 12 Offscreen Cubes (Frustum Culling test)
+        // 5. 12 Offscreen Cubes
         for (uint32_t i = 0; i < 12; ++i) {
             auto e      = scene.create_entity("OffscreenCube_" + std::to_string(i));
             auto& tf    = e.get_component<TransformComponent>();
             tf.position = {-5.5f + static_cast<float>(i) * 1.0f, 0.0f, 35.0f};
             tf.scale    = glm::vec3(0.75f);
-
             e.add_component<MeshComponent>(cube_handle);
-            e.add_component<MaterialComponent>(make_mat({0.95f, 0.55f, 0.15f, 1.0f}, 0.15f, 0.55f));
+            e.add_component<MaterialComponent>(offscreen_mat);
         }
 
         // 6. 3 Overlapping Translucent Glass Panes
@@ -157,14 +200,22 @@ namespace editor {
             }
         };
         for (const auto& pane : panes) {
+            const AssetHandle glass_mat = save_mat(pane.name, Material{
+                                                       .name              = pane.name,
+                                                       .base_color_factor = pane.color,
+                                                       .metallic_factor   = 0.1f,
+                                                       .roughness_factor  = 0.15f,
+                                                       .alpha_mode        = AlphaMode::Blend,
+                                                       .double_sided      = true
+                                                   });
+
             auto e      = scene.create_entity(pane.name);
             auto& tf    = e.get_component<TransformComponent>();
             tf.position = pane.pos;
             tf.rotation = {90.0f, 0.0f, 0.0f};
             tf.scale    = {2.1f, 1.0f, 2.2f};
-
             e.add_component<MeshComponent>(plane_handle);
-            e.add_component<MaterialComponent>(make_mat(pane.color, 0.1f, 0.15f));
+            e.add_component<MaterialComponent>(glass_mat);
         }
     }
 

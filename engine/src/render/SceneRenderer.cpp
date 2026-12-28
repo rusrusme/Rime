@@ -211,20 +211,20 @@ namespace engine {
 
     void SceneRenderer::submit(const Mesh* mesh, const glm::mat4& transform, const Material* material_override) {
         submit(RenderObject{
-                   .mesh              = mesh,
-                   .transform         = transform,
-                   .material_override = material_override
-               });
+            .mesh              = mesh,
+            .transform         = transform,
+            .material_override = material_override
+        });
     }
 
     void SceneRenderer::submit(const Mesh* mesh, const glm::mat4& transform, Material material_override) {
         if (!mesh) return;
         const Material& stored = transient_materials_.emplace_back(std::move(material_override));
         submit(RenderObject{
-                   .mesh              = mesh,
-                   .transform         = transform,
-                   .material_override = &stored
-               });
+            .mesh              = mesh,
+            .transform         = transform,
+            .material_override = &stored
+        });
     }
 
     void SceneRenderer::render_scene(const std::shared_ptr<Scene>& scene,
@@ -294,30 +294,30 @@ namespace engine {
             const auto active_dir_view = scene->view<TransformComponent, DirectionalLightComponent>(exclude<DisabledComponent>);
             for (const auto& [entity_handle, transform, dir_light] : active_dir_view.each()) {
                 set_directional_light(DirectionalLight{
-                                          .direction = -transform.get_forward(),
-                                          .color     = dir_light.color,
-                                          .intensity = dir_light.intensity
-                                      });
+                    .direction = -transform.get_forward(),
+                    .color     = dir_light.color,
+                    .intensity = dir_light.intensity
+                });
                 found_active_dir = true;
                 break;
             }
             if (!found_active_dir) {
                 set_directional_light(DirectionalLight{
-                                          .direction = {0.0f, 1.0f, 0.0f},
-                                          .color     = {0.0f, 0.0f, 0.0f},
-                                          .intensity = 0.0f
-                                      });
+                    .direction = {0.0f, 1.0f, 0.0f},
+                    .color     = {0.0f, 0.0f, 0.0f},
+                    .intensity = 0.0f
+                });
             }
         }
 
         const auto point_light_view = scene->view<TransformComponent, PointLightComponent>(exclude<DisabledComponent>);
         for (const auto& [entity_handle, transform, point_light] : point_light_view.each()) {
             submit_point_light(PointLight{
-                                   .position  = transform.position,
-                                   .color     = point_light.color,
-                                   .intensity = point_light.intensity,
-                                   .radius    = point_light.radius
-                               });
+                .position  = transform.position,
+                .color     = point_light.color,
+                .intensity = point_light.intensity,
+                .radius    = point_light.radius
+            });
         }
 
         const auto mesh_view = scene->view<TransformComponent, MeshComponent>(exclude<DisabledComponent>);
@@ -325,24 +325,16 @@ namespace engine {
             const std::shared_ptr<Mesh> mesh_asset = context.assets.get<Mesh>(mesh_comp.handle);
             if (!mesh_asset) continue;
 
+            const Material* mat_override = nullptr;
             Entity entity{entity_handle, scene.get()};
             if (entity.has_component<MaterialComponent>()) {
                 const auto& mat_comp = entity.get_component<MaterialComponent>();
-                Material override_mat{
-                    .albedo_map             = context.assets.get<Texture2D>(mat_comp.texture_handle),
-                    .normal_map             = context.assets.get<Texture2D>(mat_comp.normal_texture_handle),
-                    .metallic_roughness_map = context.assets.get<Texture2D>(mat_comp.metallic_roughness_texture_handle),
-                    .base_color_factor      = mat_comp.color,
-                    .metallic_factor        = mat_comp.metallic,
-                    .roughness_factor       = mat_comp.roughness
-                };
-                submit(mesh_asset.get(), transform.get_matrix(), std::move(override_mat));
+                if (const auto mat_asset = context.assets.get<Material>(mat_comp.handle)) {
+                    mat_override = mat_asset.get();
+                }
             }
-            else {
-                submit(mesh_asset.get(), transform.get_matrix());
-            }
+            submit(mesh_asset.get(), transform.get_matrix(), mat_override);
         }
-
         end_scene(target_framebuffer, fb_width, fb_height);
     }
 
@@ -411,12 +403,12 @@ namespace engine {
 
         ScopedDebugGroup debug_group(*render_context_, "Opaque Pass");
         render_context_->apply_state(RenderState{
-                                         .depth_test  = true,
-                                         .depth_write = true,
-                                         .depth_func  = DepthFunc::Less,
-                                         .blend_mode  = BlendMode::None,
-                                         .wireframe   = settings_.wireframe
-                                     });
+            .depth_test  = true,
+            .depth_write = true,
+            .depth_func  = DepthFunc::Less,
+            .blend_mode  = BlendMode::None,
+            .wireframe   = settings_.wireframe
+        });
 
         mesh_shader_->bind();
         mesh_vao_->bind();
@@ -431,12 +423,12 @@ namespace engine {
 
         ScopedDebugGroup debug_group(*render_context_, "Transparent Pass");
         render_context_->apply_state(RenderState{
-                                         .depth_test  = true,
-                                         .depth_write = false,
-                                         .depth_func  = DepthFunc::Less,
-                                         .blend_mode  = BlendMode::Alpha,
-                                         .wireframe   = settings_.wireframe
-                                     });
+            .depth_test  = true,
+            .depth_write = false,
+            .depth_func  = DepthFunc::Less,
+            .blend_mode  = BlendMode::Alpha,
+            .wireframe   = settings_.wireframe
+        });
 
         mesh_shader_->bind();
         mesh_vao_->bind();
