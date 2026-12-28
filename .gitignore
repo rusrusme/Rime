@@ -5,6 +5,7 @@
 *.meta
 *.config
 *.glb
+*.mat
 
 /logs/
 /bin/
