@@ -1,24 +1,29 @@
 //
-// Copyright (c) 2026 rusrusme 
+// Copyright (c) 2026 rusrusme
 // All rights reserved.
 //
 
 #include "input/Input.hpp"
+
+#include <unordered_map>
+#include <imgui.h>
 
 #include "core/RimeApplication.hpp"
 #include "core/WindowSystem.hpp"
 
 namespace engine {
     bool Input::mouse_captured() {
-        // TODO
-        // return ImGui::GetIO().WantCaptureMouse;
-        return false;
+        if (!ImGui::GetCurrentContext()) {
+            return false;
+        }
+        return ImGui::GetIO().WantCaptureMouse;
     }
 
     bool Input::keyboard_captured() {
-        // TODO
-        // return ImGui::GetIO().WantTextInput;
-        return false;
+        if (!ImGui::GetCurrentContext()) {
+            return false;
+        }
+        return ImGui::GetIO().WantTextInput;
     }
 
     bool Input::mouse_button_pressed(const int key) {
@@ -52,7 +57,7 @@ namespace engine {
         }
 
         static std::unordered_map<int, bool> key_states;
-        auto window = RimeApplication::get().window().native();
+        auto* window = RimeApplication::get().window().native();
         if (!window) return false;
 
         const bool is_pressed = window::key_pressed(window, key);
