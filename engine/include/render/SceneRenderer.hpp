@@ -12,6 +12,7 @@
 #include <glm/glm.hpp>
 
 #include "render/Buffer.hpp"
+#include "render/Framebuffer.hpp"
 #include "render/Frustum.hpp"
 #include "render/Material.hpp"
 #include "render/RenderObject.hpp"
@@ -20,7 +21,6 @@
 
 namespace engine {
     class Camera;
-    class Framebuffer;
     class Mesh;
     class RenderContext;
     class Scene;
@@ -33,6 +33,7 @@ namespace engine {
         glm::vec3 direction{0.4f, 0.8f, 0.6f}; // Direction toward the light source
         glm::vec3 color{1.0f, 1.0f, 1.0f};
         float intensity{2.5f};
+        bool cast_shadows{true};
     };
 
     struct PointLight {
@@ -42,16 +43,29 @@ namespace engine {
         float radius{10.0f};
     };
 
+    struct ShadowSettings {
+        bool enabled{true};
+        uint32_t resolution{2048};
+        float max_distance{300.0f};
+        float split_lambda{0.75f};
+        float depth_bias{0.0005f};
+        float normal_bias{1.5f};      // World texel multiplier for normal-offset bias
+        float caster_padding{250.0f}; // Extra light-space pullback for tall off-screen casters
+        bool debug_cascades{false};
+    };
+
     struct SceneRenderSettings {
         glm::vec4 clear_color{0.1f, 0.1f, 0.12f, 1.0f};
         bool frustum_culling{true};
         bool wireframe{false};
+        ShadowSettings shadows{};
     };
 
     struct RenderStats {
         uint32_t submitted_objects{0};
         uint32_t submitted_submeshes{0};
         uint32_t culled_submeshes{0};
+        uint32_t shadow_draws{0};
         uint32_t opaque_draws{0};
         uint32_t transparent_draws{0};
         uint32_t draw_calls{0};
@@ -74,7 +88,7 @@ namespace engine {
         void init(RenderContext& render_context, ShaderLibrary& shader_library);
         void shutdown();
 
-        void set_settings(const SceneRenderSettings& settings) noexcept { settings_ = settings; }
+        void set_settings(const SceneRenderSettings& settings);
         [[nodiscard]] const SceneRenderSettings& settings() const noexcept { return settings_; }
         [[nodiscard]] const RenderStats& stats() const noexcept { return stats_; }
 
@@ -102,6 +116,7 @@ namespace engine {
 
         [[nodiscard]] const Texture2D& white_texture() const noexcept { return *white_texture_; }
         [[nodiscard]] const Texture2D& flat_normal_texture() const noexcept { return *flat_normal_texture_; }
+        [[nodiscard]] const Framebuffer* shadow_framebuffer() const noexcept { return shadow_fbo_.get(); }
 
     private:
         struct DrawCommand {
@@ -112,13 +127,24 @@ namespace engine {
             float distance_sq{0.0f};
         };
 
+        struct ShadowDrawCommand {
+            const Mesh* mesh{nullptr};
+            const Material* material{nullptr};
+            uint32_t transform_index{0};
+            uint32_t submesh_index{0};
+            AABB world_bounds{};
+            bool alpha_masked{false};
+        };
+
         // Frame preparation & target lifecycle
         void upload_lights();
+        void compute_shadow_cascades();
         void sort_queues();
         void begin_render_target(Framebuffer* target_framebuffer, uint32_t default_fb_width, uint32_t default_fb_height);
         void end_render_target(Framebuffer* target_framebuffer);
 
         // Render passes
+        void render_shadow_pass();
         void render_opaque_pass();
         void render_transparent_pass();
 
@@ -134,8 +160,12 @@ namespace engine {
         std::unique_ptr<Buffer> frame_ubo_;
         std::unique_ptr<Buffer> material_ubo_;
         std::unique_ptr<Buffer> light_ubo_;
+        std::unique_ptr<Buffer> shadow_ubo_;
+        std::unique_ptr<Framebuffer> shadow_fbo_;
         std::unique_ptr<VertexArray> mesh_vao_;
         std::shared_ptr<Shader> mesh_shader_;
+        std::shared_ptr<Shader> shadow_opaque_shader_;
+        std::shared_ptr<Shader> shadow_masked_shader_;
 
         std::unique_ptr<Texture2D> white_texture_;
         std::unique_ptr<Texture2D> flat_normal_texture_;
@@ -144,10 +174,17 @@ namespace engine {
         RenderStats stats_{};
 
         Frustum frustum_{};
+        glm::mat4 camera_view_{1.0f};
+        glm::mat4 camera_projection_{1.0f};
+        glm::mat4 camera_view_projection_{1.0f};
         glm::vec3 camera_position_{0.0f};
+
         LightUniformData light_data_{};
+        ShadowUniformData shadow_data_{};
+        bool directional_cast_shadows_{true};
 
         std::vector<glm::mat4> transforms_;
+        std::vector<ShadowDrawCommand> shadow_queue_;
         std::vector<DrawCommand> opaque_queue_;
         std::vector<DrawCommand> transparent_queue_;
         std::deque<Material> transient_materials_;

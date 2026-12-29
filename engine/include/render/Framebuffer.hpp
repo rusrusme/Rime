@@ -15,6 +15,7 @@ namespace engine {
     struct FramebufferSpec {
         uint32_t width = 0;
         uint32_t height = 0;
+        uint32_t layers = 1;
         uint32_t samples = 1;
         bool depth_compare = false; // Enables hardware PCF on depth attachment (shadow maps)
         std::vector<TextureFormat> attachments;
@@ -32,6 +33,7 @@ namespace engine {
         Framebuffer& operator=(Framebuffer&& other) noexcept;
 
         void bind() const;
+        void bind_layer(uint32_t layer) const;
         static void unbind();
 
         void resize(uint32_t width, uint32_t height);

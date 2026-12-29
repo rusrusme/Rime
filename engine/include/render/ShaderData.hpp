@@ -75,4 +75,17 @@ namespace engine {
     };
 
     static_assert(sizeof(LightUniformData) == 576, "LightUniformData must match std140 576-byte layout");
+
+    constexpr uint32_t SHADOW_UBO_BINDING = 4;
+    constexpr uint32_t SHADOW_MAP_SLOT = 5;
+    constexpr uint32_t SHADOW_CASCADE_COUNT = 4;
+
+    struct alignas(16) ShadowUniformData {
+        glm::mat4 light_space_matrices[SHADOW_CASCADE_COUNT]{}; // offset 0   (256 bytes)
+        glm::vec4 cascade_splits{0.0f};                         // offset 256 (view-space far depth per cascade)
+        glm::vec4 cascade_texel_sizes{0.0f};                    // offset 272 (world meters per shadow texel)
+        glm::vec4 shadow_params{0.0005f, 1.5f, 0.0f, 0.0f};     // offset 288 (x=depth_bias, y=normal_bias, z=enabled, w=debug)
+    };
+
+    static_assert(sizeof(ShadowUniformData) == 304, "ShadowUniformData must match std140 304-byte layout");
 }

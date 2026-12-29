@@ -12,6 +12,7 @@
 #include "RenderContextTestLayer.hpp"
 #include "RenderTestLayer.hpp"
 #include "ScenePipelineTestLayer.hpp"
+#include "ShadowTestLayer.hpp"
 #include "core/RimeApplication.hpp"
 
 using namespace engine;
@@ -24,8 +25,9 @@ public:
         // push_layer(std::make_unique<FramebufferTextureTestLayer>());
         // push_layer(std::make_unique<BufferVertexArrayTestLayer>());
         // push_layer(std::make_unique<MaterialTestLayer>());
-        push_layer(std::make_unique<ScenePipelineTestLayer>());
+        // push_layer(std::make_unique<ScenePipelineTestLayer>());
         // push_layer(std::make_unique<PipelineAssetTestLayer>());
+        push_layer(std::make_unique<ShadowTestLayer>());
     }
 
     ~TestBench()

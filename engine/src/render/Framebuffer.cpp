@@ -5,6 +5,7 @@
 
 #include "render/Framebuffer.hpp"
 
+#include <algorithm>
 #include <utility>
 #include <glad/glad.h>
 
@@ -46,6 +47,37 @@ namespace engine {
 
     void Framebuffer::bind() const {
         CORE_ASSERT(renderer_id_ != 0, "Cannot bind an invalid framebuffer");
+        glBindFramebuffer(GL_FRAMEBUFFER, renderer_id_);
+        glViewport(0, 0, static_cast<GLsizei>(spec_.width), static_cast<GLsizei>(spec_.height));
+    }
+
+    void Framebuffer::bind_layer(const uint32_t layer) const {
+        CORE_ASSERT(renderer_id_ != 0, "Cannot bind an invalid framebuffer");
+        CORE_ASSERT(layer < spec_.layers, "Framebuffer layer index out of bounds");
+
+        for (size_t i = 0; i < color_attachments_.size(); ++i) {
+            glNamedFramebufferTextureLayer(
+                renderer_id_,
+                static_cast<GLenum>(GL_COLOR_ATTACHMENT0 + i),
+                color_attachments_[i].renderer_id(),
+                0,
+                static_cast<GLint>(layer)
+            );
+        }
+
+        if (depth_attachment_.valid()) {
+            const GLenum attachment_type = (depth_attachment_.spec().format == TextureFormat::Depth24Stencil8)
+                                           ? GL_DEPTH_STENCIL_ATTACHMENT
+                                           : GL_DEPTH_ATTACHMENT;
+            glNamedFramebufferTextureLayer(
+                renderer_id_,
+                attachment_type,
+                depth_attachment_.renderer_id(),
+                0,
+                static_cast<GLint>(layer)
+            );
+        }
+
         glBindFramebuffer(GL_FRAMEBUFFER, renderer_id_);
         glViewport(0, 0, static_cast<GLsizei>(spec_.width), static_cast<GLsizei>(spec_.height));
     }
@@ -217,6 +249,7 @@ namespace engine {
         }
 
         release();
+        spec_.layers = std::max(spec_.layers, 1u);
 
         std::vector<TextureFormat> color_formats;
         TextureFormat depth_format = TextureFormat::None;
@@ -241,6 +274,7 @@ namespace engine {
             TextureSpec tex_spec{};
             tex_spec.width = spec_.width;
             tex_spec.height = spec_.height;
+            tex_spec.layers = spec_.layers;
             tex_spec.samples = spec_.samples;
             tex_spec.format = color_formats[i];
             tex_spec.min_filter = filter;
@@ -253,18 +287,20 @@ namespace engine {
             color_attachments_.emplace_back(tex_spec);
             spec_.samples = color_attachments_.back().samples();
 
-            glNamedFramebufferTexture(
-                renderer_id_,
-                static_cast<GLenum>(GL_COLOR_ATTACHMENT0 + i),
-                color_attachments_.back().renderer_id(),
-                0
-            );
+            const auto attachment = static_cast<GLenum>(GL_COLOR_ATTACHMENT0 + i);
+            if (spec_.layers > 1) {
+                glNamedFramebufferTextureLayer(renderer_id_, attachment, color_attachments_.back().renderer_id(), 0, 0);
+            }
+            else {
+                glNamedFramebufferTexture(renderer_id_, attachment, color_attachments_.back().renderer_id(), 0);
+            }
         }
 
         if (depth_format != TextureFormat::None) {
             TextureSpec depth_spec{};
             depth_spec.width = spec_.width;
             depth_spec.height = spec_.height;
+            depth_spec.layers = spec_.layers;
             depth_spec.samples = spec_.samples;
             depth_spec.format = depth_format;
             depth_spec.min_filter = spec_.depth_compare ? TextureFilter::Linear : TextureFilter::Nearest;
@@ -282,7 +318,12 @@ namespace engine {
             const GLenum attachment_type = (depth_format == TextureFormat::Depth24Stencil8)
                                            ? GL_DEPTH_STENCIL_ATTACHMENT
                                            : GL_DEPTH_ATTACHMENT;
-            glNamedFramebufferTexture(renderer_id_, attachment_type, depth_attachment_.renderer_id(), 0);
+            if (spec_.layers > 1) {
+                glNamedFramebufferTextureLayer(renderer_id_, attachment_type, depth_attachment_.renderer_id(), 0, 0);
+            }
+            else {
+                glNamedFramebufferTexture(renderer_id_, attachment_type, depth_attachment_.renderer_id(), 0);
+            }
         }
 
         apply_draw_buffers();

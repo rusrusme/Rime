@@ -51,6 +51,8 @@ namespace engine {
         [[nodiscard]] uint32_t renderer_id() const noexcept { return renderer_id_; }
         [[nodiscard]] uint32_t width() const noexcept { return spec_.width; }
         [[nodiscard]] uint32_t height() const noexcept { return spec_.height; }
+        [[nodiscard]] uint32_t layers() const noexcept { return spec_.layers; }
+        [[nodiscard]] bool is_array() const noexcept { return spec_.layers > 1; }
         [[nodiscard]] uint32_t samples() const noexcept { return spec_.samples; }
         [[nodiscard]] uint32_t mip_levels() const noexcept { return mip_levels_; }
         [[nodiscard]] bool is_multisampled() const noexcept { return spec_.samples > 1; }

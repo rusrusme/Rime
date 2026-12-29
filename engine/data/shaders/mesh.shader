@@ -31,6 +31,7 @@ void main() {
 #frag
 #include "common/material.glsl"
 #include "common/lighting.glsl"
+#include "common/shadows.glsl"
 
 const float PI = 3.14159265359;
 
@@ -125,10 +126,12 @@ void main() {
     vec3 V  = camera_view_dir(v_WorldPos);
     vec3 f0 = mix(vec3(0.04), base_color.rgb, metallic);
 
-    // Directional light
+    // Directional light + CSM shadow visibility
     vec3 dir_L        = normalize(u_DirectionalLight.direction_intensity.xyz);
     vec3 dir_radiance = u_DirectionalLight.color_pad.rgb * u_DirectionalLight.direction_intensity.w;
-    vec3 direct       = evaluate_pbr(N, V, dir_L, base_color.rgb, metallic, roughness, f0) * dir_radiance;
+    float view_depth  = -(u_View * vec4(v_WorldPos, 1.0)).z;
+    float shadow      = calculate_directional_shadow(v_WorldPos, view_depth, N, dir_L);
+    vec3 direct       = evaluate_pbr(N, V, dir_L, base_color.rgb, metallic, roughness, f0) * dir_radiance * shadow;
 
     // Point lights (smooth windowed inverse-square attenuation)
     uint count = min(u_PointLightCount, MAX_POINT_LIGHTS);
@@ -150,5 +153,8 @@ void main() {
 
     vec3 ambient = base_color.rgb * u_Ambient.rgb * u_Ambient.w * ao;
     vec3 color   = ambient + direct + emissive;
+    if (u_ShadowParams.w > 0.5) {
+        color = mix(color, color * shadow_cascade_debug_tint(view_depth), 0.45);
+    }
     o_Color      = vec4(color, base_color.a);
 }

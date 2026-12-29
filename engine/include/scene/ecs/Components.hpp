@@ -148,10 +148,12 @@ namespace engine {
     struct DirectionalLightComponent {
         glm::vec3 color{1.0f, 1.0f, 1.0f};
         float intensity{1.0f};
+        bool cast_shadows{true};
 
         DirectionalLightComponent() = default;
 
-        DirectionalLightComponent(const glm::vec3& color, float intensity = 1.0f) : color(color), intensity(intensity) {}
+        DirectionalLightComponent(const glm::vec3& color, const float intensity = 1.0f, const bool cast_shadows = true)
+            : color(color), intensity(intensity), cast_shadows(cast_shadows) {}
     };
 
     struct PointLightComponent {

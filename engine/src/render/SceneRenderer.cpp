@@ -6,7 +6,10 @@
 #include "render/SceneRenderer.hpp"
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <utility>
+#include <glm/gtc/matrix_transform.hpp>
 
 #include "asset/AssetManager.hpp"
 #include "core/Assertions.hpp"
@@ -14,7 +17,6 @@
 #include "core/SystemContext.hpp"
 #include "core/Window.hpp"
 #include "render/Camera.hpp"
-#include "render/Framebuffer.hpp"
 #include "render/Mesh.hpp"
 #include "render/RenderContext.hpp"
 #include "render/Shader.hpp"
@@ -36,11 +38,23 @@ namespace engine {
         frame_ubo_ = std::make_unique<Buffer>(sizeof(FrameUniformData), nullptr, BufferUsage::Dynamic);
         material_ubo_ = std::make_unique<Buffer>(sizeof(MaterialUniformData), nullptr, BufferUsage::Dynamic);
         light_ubo_ = std::make_unique<Buffer>(sizeof(LightUniformData), nullptr, BufferUsage::Dynamic);
+        shadow_ubo_ = std::make_unique<Buffer>(sizeof(ShadowUniformData), nullptr, BufferUsage::Dynamic);
 
         camera_ubo_->bind_uniform(CAMERA_UBO_BINDING);
         frame_ubo_->bind_uniform(FRAME_UBO_BINDING);
         material_ubo_->bind_uniform(MATERIAL_UBO_BINDING);
         light_ubo_->bind_uniform(LIGHT_UBO_BINDING);
+        shadow_ubo_->bind_uniform(SHADOW_UBO_BINDING);
+
+        const uint32_t shadow_res = std::max(settings_.shadows.resolution, 256u);
+        shadow_fbo_ = std::make_unique<Framebuffer>(FramebufferSpec{
+            .width         = shadow_res,
+            .height        = shadow_res,
+            .layers        = SHADOW_CASCADE_COUNT,
+            .samples       = 1,
+            .depth_compare = true,
+            .attachments   = {TextureFormat::Depth32F}
+        });
 
         constexpr uint8_t white_px[4] = {255, 255, 255, 255};
         constexpr uint8_t flat_normal_px[4] = {128, 128, 255, 255};
@@ -61,23 +75,33 @@ namespace engine {
         mesh_vao_ = std::make_unique<VertexArray>(Vertex::layout());
 
         mesh_shader_ = shader_library_->load("mesh", "engine://shaders/mesh.shader");
+        shadow_opaque_shader_ = shader_library_->load("shadow_opaque", "engine://shaders/shadow.shader");
+        shadow_masked_shader_ = shader_library_->load("shadow_masked", "engine://shaders/shadow.shader", {
+                                                          {.name = "ALPHA_TEST", .value = ""}
+                                                      });
 
         transforms_.reserve(1024);
+        shadow_queue_.reserve(1024);
         opaque_queue_.reserve(1024);
         transparent_queue_.reserve(256);
     }
 
     void SceneRenderer::shutdown() {
+        shadow_queue_.clear();
         opaque_queue_.clear();
         transparent_queue_.clear();
         transforms_.clear();
         transient_materials_.clear();
         last_bound_material_ = nullptr;
         last_bound_mesh_ = nullptr;
+        shadow_masked_shader_.reset();
+        shadow_opaque_shader_.reset();
         mesh_shader_.reset();
         mesh_vao_.reset();
         flat_normal_texture_.reset();
         white_texture_.reset();
+        shadow_fbo_.reset();
+        shadow_ubo_.reset();
         light_ubo_.reset();
         material_ubo_.reset();
         frame_ubo_.reset();
@@ -86,22 +110,36 @@ namespace engine {
         render_context_ = nullptr;
     }
 
+    void SceneRenderer::set_settings(const SceneRenderSettings& settings) {
+        settings_ = settings;
+        settings_.shadows.resolution = std::max(settings_.shadows.resolution, 256u);
+
+        if (shadow_fbo_ && shadow_fbo_->width() != settings_.shadows.resolution) {
+            shadow_fbo_->resize(settings_.shadows.resolution, settings_.shadows.resolution);
+        }
+    }
+
     void SceneRenderer::begin_scene(const CameraUniformData& camera_data, const FrameUniformData& frame_data) {
         CORE_ASSERT(render_context_ != nullptr, "SceneRenderer::init() must be called first");
 
         stats_ = {};
         transforms_.clear();
+        shadow_queue_.clear();
         opaque_queue_.clear();
         transparent_queue_.clear();
         transient_materials_.clear();
         last_bound_material_ = nullptr;
         last_bound_mesh_ = nullptr;
 
-        frustum_ = Frustum::from_view_projection(camera_data.view_projection);
+        camera_view_ = camera_data.view;
+        camera_projection_ = camera_data.projection;
+        camera_view_projection_ = camera_data.view_projection;
         camera_position_ = glm::vec3(camera_data.position);
+        frustum_ = Frustum::from_view_projection(camera_data.view_projection);
 
         // Reset lights to defaults each frame (callers can override via set_* / submit_point_light)
         light_data_ = LightUniformData{};
+        directional_cast_shadows_ = true;
 
         camera_ubo_->bind_uniform(CAMERA_UBO_BINDING);
         camera_ubo_->set_data(&camera_data, sizeof(CameraUniformData), 0);
@@ -111,6 +149,7 @@ namespace engine {
 
         material_ubo_->bind_uniform(MATERIAL_UBO_BINDING);
         light_ubo_->bind_uniform(LIGHT_UBO_BINDING);
+        shadow_ubo_->bind_uniform(SHADOW_UBO_BINDING);
     }
 
     void SceneRenderer::set_directional_light(const DirectionalLight& light) {
@@ -118,6 +157,7 @@ namespace engine {
         const glm::vec3 dir = len > 1e-6f ? (light.direction / len) : glm::vec3(0.0f, 1.0f, 0.0f);
         light_data_.directional.direction_intensity = glm::vec4(dir, light.intensity);
         light_data_.directional.color_pad = glm::vec4(light.color, 0.0f);
+        directional_cast_shadows_ = light.cast_shadows;
     }
 
     void SceneRenderer::set_ambient_light(const glm::vec3& color, const float intensity) {
@@ -143,16 +183,14 @@ namespace engine {
         upload_lights();
         sort_queues();
 
-        // (Future offscreen pre-passes, e.g. render_shadow_pass(), run here)
+        // 2. Offscreen shadow pre-pass
+        render_shadow_pass();
 
-        // 2. Main render target passes
+        // 3. Main render target passes
         begin_render_target(target_framebuffer, default_fb_width, default_fb_height);
         render_opaque_pass();
-        // (Future skybox pass runs here)
         render_transparent_pass();
         end_render_target(target_framebuffer);
-
-        // (Future post-process / resolve passes run here)
     }
 
     void SceneRenderer::submit(const RenderObject& object) {
@@ -177,16 +215,28 @@ namespace engine {
             const AABB& local_bounds = has_sub_bounds ? submesh.bounds : mesh.bounds();
             const AABB world_bounds = Frustum::transform_aabb(local_bounds, object.transform);
 
-            if (settings_.frustum_culling && !frustum_.intersects_aabb(world_bounds)) {
-                ++stats_.culled_submeshes;
-                continue;
-            }
-
             const Material* mat = object.material_override
                                   ? object.material_override
                                   : (submesh.material_index < materials.size()
                                      ? &materials[submesh.material_index]
                                      : &default_material);
+
+            // Queue shadow casters BEFORE camera frustum culling so off-camera geometry still casts shadows
+            if (settings_.shadows.enabled && mat->alpha_mode != AlphaMode::Blend) {
+                shadow_queue_.push_back(ShadowDrawCommand{
+                    .mesh            = object.mesh,
+                    .material        = mat,
+                    .transform_index = xf_index,
+                    .submesh_index   = i,
+                    .world_bounds    = world_bounds,
+                    .alpha_masked    = (mat->alpha_mode == AlphaMode::Mask)
+                });
+            }
+
+            if (settings_.frustum_culling && !frustum_.intersects_aabb(world_bounds)) {
+                ++stats_.culled_submeshes;
+                continue;
+            }
 
             const glm::vec3 world_center = (world_bounds.min + world_bounds.max) * 0.5f;
             const glm::vec3 delta = world_center - camera_position_;
@@ -286,26 +336,26 @@ namespace engine {
 
         begin_scene(camera_data, frame_data);
 
-        // Lighting: if the scene contains any DirectionalLightComponent, let it own the sun
-        // (so disabling it in the Hierarchy actually turns it off); otherwise keep the default studio light.
         const auto all_dir_lights = scene->view<DirectionalLightComponent>();
         if (!all_dir_lights.empty()) {
             bool found_active_dir = false;
             const auto active_dir_view = scene->view<TransformComponent, DirectionalLightComponent>(exclude<DisabledComponent>);
             for (const auto& [entity_handle, transform, dir_light] : active_dir_view.each()) {
                 set_directional_light(DirectionalLight{
-                    .direction = -transform.get_forward(),
-                    .color     = dir_light.color,
-                    .intensity = dir_light.intensity
+                    .direction    = -transform.get_forward(),
+                    .color        = dir_light.color,
+                    .intensity    = dir_light.intensity,
+                    .cast_shadows = dir_light.cast_shadows
                 });
                 found_active_dir = true;
                 break;
             }
             if (!found_active_dir) {
                 set_directional_light(DirectionalLight{
-                    .direction = {0.0f, 1.0f, 0.0f},
-                    .color     = {0.0f, 0.0f, 0.0f},
-                    .intensity = 0.0f
+                    .direction    = {0.0f, 1.0f, 0.0f},
+                    .color        = {0.0f, 0.0f, 0.0f},
+                    .intensity    = 0.0f,
+                    .cast_shadows = false
                 });
             }
         }
@@ -335,6 +385,7 @@ namespace engine {
             }
             submit(mesh_asset.get(), transform.get_matrix(), mat_override);
         }
+
         end_scene(target_framebuffer, fb_width, fb_height);
     }
 
@@ -348,7 +399,124 @@ namespace engine {
         light_ubo_->set_data(&light_data_, sizeof(LightUniformData), 0);
     }
 
+    void SceneRenderer::compute_shadow_cascades() {
+        // Extract near/far clip planes from standard right-handed OpenGL perspective projection
+        const float p22 = camera_projection_[2][2];
+        const float p32 = camera_projection_[3][2];
+        float cam_near = 0.1f;
+        float cam_far = 1000.0f;
+
+        if (std::abs(p22 - 1.0f) > 1e-5f && std::abs(p22 + 1.0f) > 1e-5f) {
+            const float n = p32 / (p22 - 1.0f);
+            const float f = p32 / (p22 + 1.0f);
+            if (n > 0.0f && f > n) {
+                cam_near = n;
+                cam_far = f;
+            }
+        }
+
+        const float shadow_far = std::max(std::min(cam_far, settings_.shadows.max_distance), cam_near + 1.0f);
+        const float lambda = std::clamp(settings_.shadows.split_lambda, 0.0f, 1.0f);
+
+        // Practical split scheme (blend between uniform and logarithmic)
+        std::array<float, SHADOW_CASCADE_COUNT> splits{};
+        for (uint32_t i = 0; i < SHADOW_CASCADE_COUNT; ++i) {
+            const float p = static_cast<float>(i + 1) / static_cast<float>(SHADOW_CASCADE_COUNT);
+            const float log_s = cam_near * std::pow(shadow_far / cam_near, p);
+            const float uni_s = cam_near + (shadow_far - cam_near) * p;
+            splits[i] = uni_s + (log_s - uni_s) * lambda;
+            shadow_data_.cascade_splits[static_cast<int>(i)] = splits[i];
+        }
+
+        // Unproject the 8 NDC corners of the full camera frustum into world space
+        const glm::mat4 inv_vp = glm::inverse(camera_view_projection_);
+        std::array<glm::vec3, 4> near_corners{};
+        std::array<glm::vec3, 4> far_corners{};
+
+        constexpr std::array<glm::vec2, 4> ndc_xy = {
+            {
+                {-1.0f, -1.0f},
+                {1.0f, -1.0f},
+                {1.0f, 1.0f},
+                {-1.0f, 1.0f},
+            }
+        };
+
+        for (size_t i = 0; i < 4; ++i) {
+            glm::vec4 n_pt = inv_vp * glm::vec4(ndc_xy[i], -1.0f, 1.0f);
+            glm::vec4 f_pt = inv_vp * glm::vec4(ndc_xy[i], 1.0f, 1.0f);
+            near_corners[i] = glm::vec3(n_pt) / n_pt.w;
+            far_corners[i] = glm::vec3(f_pt) / f_pt.w;
+        }
+
+        // Fixed light-view orientation (depends only on light direction -> zero rotational drift)
+        const glm::vec3 light_dir = glm::normalize(glm::vec3(light_data_.directional.direction_intensity));
+        const glm::vec3 up = (std::abs(light_dir.y) > 0.99f) ? glm::vec3(0.0f, 0.0f, 1.0f) : glm::vec3(0.0f, 1.0f, 0.0f);
+        const glm::mat4 light_view = glm::lookAt(glm::vec3(0.0f), -light_dir, up);
+
+        const float inv_cam_range = 1.0f / std::max(cam_far - cam_near, 1e-4f);
+        const auto resolution = static_cast<float>(shadow_fbo_->width());
+
+        float prev_split = cam_near;
+        for (uint32_t c = 0; c < SHADOW_CASCADE_COUNT; ++c) {
+            const float t0 = (prev_split - cam_near) * inv_cam_range;
+            const float t1 = (splits[c] - cam_near) * inv_cam_range;
+
+            std::array<glm::vec3, 8> slice_corners{};
+            glm::vec3 center{0.0f};
+            for (size_t i = 0; i < 4; ++i) {
+                slice_corners[i] = glm::mix(near_corners[i], far_corners[i], t0);
+                slice_corners[i + 4] = glm::mix(near_corners[i], far_corners[i], t1);
+                center += slice_corners[i] + slice_corners[i + 4];
+            }
+            center *= 0.125f;
+
+            // Rotationally invariant bounding sphere prevents shadow swimming during camera turns
+            float radius = 0.0f;
+            for (const glm::vec3& corner : slice_corners) {
+                radius = std::max(radius, glm::length(corner - center));
+            }
+            radius = std::ceil(radius * 16.0f) / 16.0f;
+
+            const float texel_size = (2.0f * radius) / resolution;
+            shadow_data_.cascade_texel_sizes[static_cast<int>(c)] = texel_size;
+
+            // Snap cascade center in light-view space to integer texel increments
+            glm::vec3 ls_center = glm::vec3(light_view * glm::vec4(center, 1.0f));
+            ls_center.x = std::floor(ls_center.x / texel_size) * texel_size;
+            ls_center.y = std::floor(ls_center.y / texel_size) * texel_size;
+
+            // Extend closer-to-light Z boundary so tall off-screen casters (mountains/towers) stay inside
+            const float z_pad = std::max(radius * 2.0f, settings_.shadows.caster_padding);
+            const float max_ls_z = ls_center.z + radius + z_pad;
+            const float min_ls_z = ls_center.z - radius;
+
+            const glm::mat4 light_proj = glm::ortho(
+                ls_center.x - radius, ls_center.x + radius,
+                ls_center.y - radius, ls_center.y + radius,
+                -max_ls_z, -min_ls_z
+            );
+
+            shadow_data_.light_space_matrices[c] = light_proj * light_view;
+            prev_split = splits[c];
+        }
+
+        shadow_data_.shadow_params = glm::vec4(
+            settings_.shadows.depth_bias,
+            settings_.shadows.normal_bias,
+            1.0f,
+            settings_.shadows.debug_cascades ? 1.0f : 0.0f
+        );
+    }
+
     void SceneRenderer::sort_queues() {
+        // Group shadow casters: opaque first (sorted by mesh), then alpha-masked (sorted by material, mesh)
+        std::ranges::sort(shadow_queue_, [](const ShadowDrawCommand& a, const ShadowDrawCommand& b) {
+            if (a.alpha_masked != b.alpha_masked) return !a.alpha_masked;
+            if (a.alpha_masked && a.material != b.material) return a.material < b.material;
+            return a.mesh < b.mesh;
+        });
+
         // Minimize material switches -> mesh switches -> front-to-back early-Z
         std::ranges::sort(opaque_queue_, [](const DrawCommand& a, const DrawCommand& b) {
             if (a.material != b.material) return a.material < b.material;
@@ -395,6 +563,99 @@ namespace engine {
     // -------------------------------------------------------------------------
     // Render passes
     // -------------------------------------------------------------------------
+
+    void SceneRenderer::render_shadow_pass() {
+        const bool active = settings_.shadows.enabled &&
+                directional_cast_shadows_ &&
+                light_data_.directional.direction_intensity.w > 0.0f &&
+                shadow_fbo_ && shadow_fbo_->valid() &&
+                shadow_opaque_shader_ && shadow_opaque_shader_->valid() &&
+                !shadow_queue_.empty();
+
+        if (!active) {
+            shadow_data_.shadow_params = glm::vec4(0.0f);
+            shadow_ubo_->bind_uniform(SHADOW_UBO_BINDING);
+            shadow_ubo_->set_data(&shadow_data_, sizeof(ShadowUniformData), 0);
+            if (shadow_fbo_ && shadow_fbo_->has_depth_attachment()) {
+                shadow_fbo_->depth_attachment().bind(SHADOW_MAP_SLOT);
+            }
+            return;
+        }
+
+        ScopedDebugGroup debug_group(*render_context_, "CSM Shadow Pass");
+
+        compute_shadow_cascades();
+        shadow_ubo_->bind_uniform(SHADOW_UBO_BINDING);
+        shadow_ubo_->set_data(&shadow_data_, sizeof(ShadowUniformData), 0);
+
+        // Keep back-face culling (not front-face) so open terrain meshes still cast shadows;
+        // polygon_offset + shader normal bias handle shadow acne cleanly.
+        render_context_->apply_state(RenderState{
+            .depth_test     = true,
+            .depth_write    = true,
+            .depth_func     = DepthFunc::Less,
+            .blend_mode     = BlendMode::None,
+            .cull_mode      = CullMode::Back,
+            .color_write    = false,
+            .polygon_offset = true,
+            .poly_factor    = 1.5f,
+            .poly_units     = 2.0f
+        });
+
+        mesh_vao_->bind();
+
+        for (uint32_t c = 0; c < SHADOW_CASCADE_COUNT; ++c) {
+            shadow_fbo_->bind_layer(c);
+            shadow_fbo_->clear_depth(1.0f);
+
+            const glm::mat4& light_vp = shadow_data_.light_space_matrices[c];
+            const Frustum cascade_frustum = Frustum::from_view_projection(light_vp);
+
+            last_bound_mesh_ = nullptr;
+            last_bound_material_ = nullptr;
+            const Shader* active_shader = nullptr;
+
+            for (const ShadowDrawCommand& cmd : shadow_queue_) {
+                if (!cascade_frustum.intersects_aabb(cmd.world_bounds)) {
+                    continue;
+                }
+
+                const Shader* target_shader = cmd.alpha_masked ? shadow_masked_shader_.get() : shadow_opaque_shader_.get();
+                if (!target_shader || !target_shader->valid()) {
+                    continue;
+                }
+
+                if (active_shader != target_shader) {
+                    active_shader = target_shader;
+                    active_shader->bind();
+                    active_shader->set_mat4("u_LightSpaceMatrix", light_vp);
+                }
+
+                bind_mesh(*cmd.mesh);
+                if (cmd.alpha_masked) {
+                    bind_material(*cmd.material);
+                }
+
+                render_context_->set_cull_mode(cmd.material->double_sided ? CullMode::None : CullMode::Back);
+                active_shader->set_mat4("u_Model", transforms_[cmd.transform_index]);
+
+                const Submesh& submesh = cmd.mesh->submeshes()[cmd.submesh_index];
+                render_context_->draw_indexed(submesh.index_count, submesh.first_index, submesh.vertex_offset);
+
+                ++stats_.shadow_draws;
+                ++stats_.draw_calls;
+                stats_.triangle_count += submesh.index_count / 3;
+            }
+        }
+
+        Shader::unbind();
+        Framebuffer::unbind();
+        render_context_->set_color_write(true);
+        render_context_->set_polygon_offset(false);
+
+        // Bind cascaded shadow map array for opaque & transparent passes
+        shadow_fbo_->depth_attachment().bind(SHADOW_MAP_SLOT);
+    }
 
     void SceneRenderer::render_opaque_pass() {
         if (!mesh_shader_ || !mesh_shader_->valid() || opaque_queue_.empty()) {
