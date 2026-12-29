@@ -3,7 +3,7 @@
 // All rights reserved.
 //
 
-#include "../../include/render/MaterialSerializer.hpp"
+#include "render/MaterialSerializer.hpp"
 
 #include <fstream>
 #include <nlohmann/json.hpp>
