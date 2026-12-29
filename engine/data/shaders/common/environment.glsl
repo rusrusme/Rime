@@ -47,7 +47,7 @@ vec3 evaluate_procedural_sky(vec3 dir, vec3 sun_dir, vec3 sun_color, bool includ
     if (y < 0.0) {
         float ground_t = smoothstep(0.0, -0.35, y);
         vec3 ground    = u_SkyGroundMaxLod.rgb * mix(0.05, 1.0, day_factor);
-        sky            = mix(horizon, ground, ground_t);
+        sky            = mix(sky, ground, ground_t);
     }
 
     return max(sky * u_SkyZenithIntensity.w, vec3(0.0));
