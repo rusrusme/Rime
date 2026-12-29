@@ -176,11 +176,13 @@ namespace engine {
         [[nodiscard]] const Texture2D& flat_normal_texture() const noexcept { return *flat_normal_texture_; }
         [[nodiscard]] const Framebuffer* shadow_framebuffer() const noexcept { return shadow_fbo_.get(); }
         [[nodiscard]] const Framebuffer* hdr_framebuffer() const noexcept { return hdr_fbo_.get(); }
+        [[nodiscard]] ShaderLibrary* shader_library() const noexcept { return shader_library_; }
 
     private:
         static constexpr uint32_t BLOOM_MIP_COUNT = 5;
 
         struct DrawCommand {
+            const Shader* shader{nullptr};
             const Mesh* mesh{nullptr};
             const Material* material{nullptr};
             uint32_t transform_index{0};
@@ -217,8 +219,8 @@ namespace engine {
         void render_post_process_pass(Framebuffer* target_framebuffer, uint32_t default_fb_width, uint32_t default_fb_height);
 
         // Low-level draw helpers
-        void draw_queue(const std::vector<DrawCommand>& queue, const Shader& shader);
-        void bind_material(const Material& material);
+        void draw_queue(const std::vector<DrawCommand>& queue);
+        void bind_material(const Material& material, const Shader* active_shader = nullptr);
         void bind_mesh(const Mesh& mesh);
 
         RenderContext* render_context_{nullptr};
@@ -280,6 +282,7 @@ namespace engine {
         std::vector<DrawCommand> transparent_queue_;
         std::deque<Material> transient_materials_;
 
+        const Shader* last_bound_shader_{nullptr};
         const Material* last_bound_material_{nullptr};
         const Mesh* last_bound_mesh_{nullptr};
         float total_time_{0.0f};

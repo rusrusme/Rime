@@ -1,20 +1,23 @@
 //
-// Copyright (c) 2026 rusrusme 
+// Copyright (c) 2026 rusrusme
 // All rights reserved.
 //
 
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <glm/glm.hpp>
 
+#include "asset/Asset.hpp"
 #include "render/ShaderData.hpp"
 #include "render/Texture.hpp"
-#include "asset/Asset.hpp"
 
 namespace engine {
+    class Shader;
+
     enum class AlphaMode : uint8_t {
         Opaque = 0,
         Mask,
@@ -47,6 +50,11 @@ namespace engine {
         AssetHandle metallic_roughness_handle{0};
         AssetHandle ao_handle{0};
         AssetHandle emissive_handle{0};
+
+        // Optional custom forward shader (nullptr = default engine mesh shader)
+        std::shared_ptr<Shader> shader;
+        // Optional callback invoked once per material bind (for custom uniforms / slots >= CUSTOM_TEXTURE_SLOT_START)
+        std::function<void(const Shader&)> on_bind;
 
         [[nodiscard]] MaterialUniformData to_uniform_data() const noexcept {
             return MaterialUniformData{

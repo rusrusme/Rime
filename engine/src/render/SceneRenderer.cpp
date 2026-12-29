@@ -118,6 +118,7 @@ namespace engine {
         transparent_queue_.clear();
         transforms_.clear();
         transient_materials_.clear();
+        last_bound_shader_ = nullptr;
         last_bound_material_ = nullptr;
         last_bound_mesh_ = nullptr;
         cached_hdri_cubemap_.reset();
@@ -226,6 +227,7 @@ namespace engine {
         opaque_queue_.clear();
         transparent_queue_.clear();
         transient_materials_.clear();
+        last_bound_shader_ = nullptr;
         last_bound_material_ = nullptr;
         last_bound_mesh_ = nullptr;
 
@@ -363,7 +365,12 @@ namespace engine {
             const glm::vec3 delta = world_center - camera_position_;
             const float dist_sq = glm::dot(delta, delta);
 
+            const Shader* resolved_shader = (mat->shader && mat->shader->valid())
+                                            ? mat->shader.get()
+                                            : mesh_shader_.get();
+
             DrawCommand cmd{
+                .shader          = resolved_shader,
                 .mesh            = object.mesh,
                 .material        = mat,
                 .transform_index = xf_index,
@@ -710,6 +717,7 @@ namespace engine {
         });
 
         std::ranges::sort(opaque_queue_, [](const DrawCommand& a, const DrawCommand& b) {
+            if (a.shader != b.shader) return a.shader < b.shader;
             if (a.material != b.material) return a.material < b.material;
             if (a.mesh != b.mesh) return a.mesh < b.mesh;
             return a.distance_sq < b.distance_sq;
@@ -934,7 +942,7 @@ namespace engine {
     }
 
     void SceneRenderer::render_opaque_pass() {
-        if (!mesh_shader_ || !mesh_shader_->valid() || opaque_queue_.empty()) {
+        if (opaque_queue_.empty()) {
             return;
         }
 
@@ -947,9 +955,8 @@ namespace engine {
             .wireframe   = settings_.wireframe
         });
 
-        mesh_shader_->bind();
         mesh_vao_->bind();
-        draw_queue(opaque_queue_, *mesh_shader_);
+        draw_queue(opaque_queue_);
         Shader::unbind();
     }
 
@@ -981,7 +988,7 @@ namespace engine {
     }
 
     void SceneRenderer::render_transparent_pass() {
-        if (!mesh_shader_ || !mesh_shader_->valid() || transparent_queue_.empty()) {
+        if (transparent_queue_.empty()) {
             return;
         }
 
@@ -994,9 +1001,8 @@ namespace engine {
             .wireframe   = settings_.wireframe
         });
 
-        mesh_shader_->bind();
         mesh_vao_->bind();
-        draw_queue(transparent_queue_, *mesh_shader_);
+        draw_queue(transparent_queue_);
         Shader::unbind();
     }
 
@@ -1114,16 +1120,28 @@ namespace engine {
     // Low-level draw helpers
     // -------------------------------------------------------------------------
 
-    void SceneRenderer::draw_queue(const std::vector<DrawCommand>& queue, const Shader& shader) {
+    void SceneRenderer::draw_queue(const std::vector<DrawCommand>& queue) {
+        last_bound_shader_ = nullptr;
         last_bound_material_ = nullptr;
         last_bound_mesh_ = nullptr;
 
         for (const DrawCommand& cmd : queue) {
+            const Shader* shader = (cmd.shader && cmd.shader->valid()) ? cmd.shader : mesh_shader_.get();
+            if (!shader || !shader->valid()) {
+                continue;
+            }
+
+            if (last_bound_shader_ != shader) {
+                last_bound_shader_ = shader;
+                last_bound_material_ = nullptr;
+                shader->bind();
+            }
+
             bind_mesh(*cmd.mesh);
-            bind_material(*cmd.material);
+            bind_material(*cmd.material, shader);
 
             render_context_->set_cull_mode(cmd.material->double_sided ? CullMode::None : CullMode::Back);
-            shader.set_mat4("u_Model", transforms_[cmd.transform_index]);
+            shader->set_mat4("u_Model", transforms_[cmd.transform_index]);
 
             const Submesh& submesh = cmd.mesh->submeshes()[cmd.submesh_index];
             render_context_->draw_indexed(submesh.index_count, submesh.first_index, submesh.vertex_offset);
@@ -1133,7 +1151,7 @@ namespace engine {
         }
     }
 
-    void SceneRenderer::bind_material(const Material& material) {
+    void SceneRenderer::bind_material(const Material& material, const Shader* active_shader) {
         if (last_bound_material_ == &material) {
             return;
         }
@@ -1154,6 +1172,10 @@ namespace engine {
         mr.bind(MATERIAL_SLOT_METALLIC_ROUGHNESS);
         ao.bind(MATERIAL_SLOT_AO);
         emiss.bind(MATERIAL_SLOT_EMISSIVE);
+
+        if (active_shader && material.on_bind) {
+            material.on_bind(*active_shader);
+        }
     }
 
     void SceneRenderer::bind_mesh(const Mesh& mesh) {

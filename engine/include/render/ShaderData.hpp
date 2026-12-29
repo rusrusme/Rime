@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2026 rusrusme 
+// Copyright (c) 2026 rusrusme
 // All rights reserved.
 //
 
@@ -13,14 +13,20 @@ namespace engine {
     constexpr uint32_t FRAME_UBO_BINDING = 1;
     constexpr uint32_t MATERIAL_UBO_BINDING = 2;
     constexpr uint32_t LIGHT_UBO_BINDING = 3;
+    constexpr uint32_t SHADOW_UBO_BINDING = 4;
+    constexpr uint32_t ENVIRONMENT_UBO_BINDING = 5;
 
     constexpr uint32_t MATERIAL_SLOT_ALBEDO = 0;
     constexpr uint32_t MATERIAL_SLOT_NORMAL = 1;
     constexpr uint32_t MATERIAL_SLOT_METALLIC_ROUGHNESS = 2;
     constexpr uint32_t MATERIAL_SLOT_AO = 3;
     constexpr uint32_t MATERIAL_SLOT_EMISSIVE = 4;
+    constexpr uint32_t SHADOW_MAP_SLOT = 5;
+    constexpr uint32_t SKY_CUBEMAP_SLOT = 6;
+    constexpr uint32_t CUSTOM_TEXTURE_SLOT_START = 7;
 
     constexpr uint32_t MAX_POINT_LIGHTS = 16;
+    constexpr uint32_t SHADOW_CASCADE_COUNT = 4;
 
     struct alignas(16) CameraUniformData {
         glm::mat4 view{1.0f};
@@ -76,10 +82,6 @@ namespace engine {
 
     static_assert(sizeof(LightUniformData) == 576, "LightUniformData must match std140 576-byte layout");
 
-    constexpr uint32_t SHADOW_UBO_BINDING = 4;
-    constexpr uint32_t SHADOW_MAP_SLOT = 5;
-    constexpr uint32_t SHADOW_CASCADE_COUNT = 4;
-
     struct alignas(16) ShadowUniformData {
         glm::mat4 light_space_matrices[SHADOW_CASCADE_COUNT]{}; // offset 0   (256 bytes)
         glm::vec4 cascade_splits{0.0f};                         // offset 256 (view-space far depth per cascade)
@@ -89,16 +91,14 @@ namespace engine {
 
     static_assert(sizeof(ShadowUniformData) == 304, "ShadowUniformData must match std140 304-byte layout");
 
-    constexpr uint32_t ENVIRONMENT_UBO_BINDING = 5;
-    constexpr uint32_t SKY_CUBEMAP_SLOT        = 6;
-
     struct alignas(16) EnvironmentUniformData {
-        glm::vec4 sky_zenith_intensity{0.08f, 0.24f, 0.62f, 1.0f};   // offset 0:  rgb = linear zenith, w = sky_intensity
-        glm::vec4 sky_horizon_falloff{0.48f, 0.66f, 0.88f, 0.65f};   // offset 16: rgb = linear horizon, w = horizon_falloff
-        glm::vec4 sky_ground_max_lod{0.14f, 0.12f, 0.10f, 0.0f};     // offset 32: rgb = linear ground bounce, w = cubemap max_lod
-        glm::vec4 sky_params{0.0f, 0.9999f, 32.0f, 0.8f};            // offset 48: x = SkyMode, y = sun_disk_cos, z = sun_disk_intensity, w = ibl_intensity
-        glm::vec4 fog_color_density{0.48f, 0.66f, 0.88f, 0.0f};      // offset 64: rgb = linear fog color, w = fog_density
-        glm::vec4 fog_params{0.0f, 100.0f, 1500.0f, 1.0f};           // offset 80: x = FogMode, y = fog_start, z = fog_end, w = fog_match_sky (0/1)
+        glm::vec4 sky_zenith_intensity{0.08f, 0.24f, 0.62f, 1.0f}; // offset 0:  rgb = linear zenith, w = sky_intensity
+        glm::vec4 sky_horizon_falloff{0.48f, 0.66f, 0.88f, 0.65f}; // offset 16: rgb = linear horizon, w = horizon_falloff
+        glm::vec4 sky_ground_max_lod{0.14f, 0.12f, 0.10f, 0.0f};   // offset 32: rgb = linear ground bounce, w = cubemap max_lod
+        glm::vec4 sky_params{0.0f, 0.9999f, 32.0f, 0.8f};          // offset 48: x = SkyMode, y = sun_disk_cos, z = sun_disk_intensity, w = ibl_intensity
+        glm::vec4 fog_color_density{0.48f, 0.66f, 0.88f, 0.0f};    // offset 64: rgb = linear fog color, w = fog_density
+        glm::vec4 fog_params{0.0f, 100.0f, 1500.0f, 1.0f};         // offset 80: x = FogMode, y = fog_start, z = fog_end, w = fog_match_sky (0/1)
     };
+
     static_assert(sizeof(EnvironmentUniformData) == 96, "EnvironmentUniformData must match std140 96-byte layout");
 }
