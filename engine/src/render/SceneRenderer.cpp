@@ -15,6 +15,7 @@
 #include "asset/AssetManager.hpp"
 #include "core/Assertions.hpp"
 #include "core/Instrumentor.hpp"
+#include "core/Log.hpp"
 #include "core/SystemContext.hpp"
 #include "core/Window.hpp"
 #include "render/Camera.hpp"
@@ -40,12 +41,14 @@ namespace engine {
         material_ubo_ = std::make_unique<Buffer>(sizeof(MaterialUniformData), nullptr, BufferUsage::Dynamic);
         light_ubo_ = std::make_unique<Buffer>(sizeof(LightUniformData), nullptr, BufferUsage::Dynamic);
         shadow_ubo_ = std::make_unique<Buffer>(sizeof(ShadowUniformData), nullptr, BufferUsage::Dynamic);
+        environment_ubo_ = std::make_unique<Buffer>(sizeof(EnvironmentUniformData), nullptr, BufferUsage::Dynamic);
 
         camera_ubo_->bind_uniform(CAMERA_UBO_BINDING);
         frame_ubo_->bind_uniform(FRAME_UBO_BINDING);
         material_ubo_->bind_uniform(MATERIAL_UBO_BINDING);
         light_ubo_->bind_uniform(LIGHT_UBO_BINDING);
         shadow_ubo_->bind_uniform(SHADOW_UBO_BINDING);
+        environment_ubo_->bind_uniform(ENVIRONMENT_UBO_BINDING);
 
         const uint32_t shadow_res = std::max(settings_.shadows.resolution, 256u);
         shadow_fbo_ = std::make_unique<Framebuffer>(FramebufferSpec{
@@ -59,6 +62,7 @@ namespace engine {
 
         constexpr uint8_t white_px[4] = {255, 255, 255, 255};
         constexpr uint8_t flat_normal_px[4] = {128, 128, 255, 255};
+        constexpr uint8_t black_px[4] = {0, 0, 0, 255};
         constexpr TextureSpec fallback_spec{
             .width            = 1,
             .height           = 1,
@@ -73,6 +77,17 @@ namespace engine {
         white_texture_ = std::make_unique<Texture2D>(fallback_spec, white_px, sizeof(white_px));
         flat_normal_texture_ = std::make_unique<Texture2D>(fallback_spec, flat_normal_px, sizeof(flat_normal_px));
 
+        fallback_cubemap_ = std::make_unique<TextureCube>(TextureCubeSpec{
+            .size             = 1,
+            .format           = TextureFormat::RGBA8,
+            .min_filter       = TextureFilter::Nearest,
+            .mag_filter       = TextureFilter::Nearest,
+            .generate_mipmaps = false
+        });
+        for (uint32_t face = 0; face < 6; ++face) {
+            fallback_cubemap_->set_face_data(face, black_px, sizeof(black_px));
+        }
+
         mesh_vao_ = std::make_unique<VertexArray>(Vertex::layout());
         fullscreen_vao_ = std::make_unique<VertexArray>(VertexArray::create_empty());
 
@@ -81,6 +96,8 @@ namespace engine {
         shadow_masked_shader_ = shader_library_->load("shadow_masked", "engine://shaders/shadow.shader", {
                                                           {.name = "ALPHA_TEST", .value = ""}
                                                       });
+        sky_shader_ = shader_library_->load("sky", "engine://shaders/sky.shader");
+        equirect_to_cubemap_shader_ = shader_library_->load("equirect_to_cubemap", "engine://shaders/equirect_to_cubemap.shader");
         bloom_downsample_shader_ = shader_library_->load("bloom_downsample", "engine://shaders/bloom.shader", {
                                                              {.name = "BLOOM_DOWNSAMPLE", .value = ""}
                                                          });
@@ -103,14 +120,22 @@ namespace engine {
         transient_materials_.clear();
         last_bound_material_ = nullptr;
         last_bound_mesh_ = nullptr;
+        cached_hdri_cubemap_.reset();
+        cached_hdri_handle_ = AssetHandle{0};
+        cached_hdri_resolution_ = 0;
+        active_sky_.cubemap.reset();
+        settings_.sky.cubemap.reset();
         tonemap_shader_.reset();
         bloom_upsample_shader_.reset();
         bloom_downsample_shader_.reset();
+        equirect_to_cubemap_shader_.reset();
+        sky_shader_.reset();
         shadow_masked_shader_.reset();
         shadow_opaque_shader_.reset();
         mesh_shader_.reset();
         fullscreen_vao_.reset();
         mesh_vao_.reset();
+        fallback_cubemap_.reset();
         flat_normal_texture_.reset();
         white_texture_.reset();
         bloom_mips_.clear();
@@ -120,6 +145,7 @@ namespace engine {
         hdr_height_ = 0;
         hdr_samples_ = 1;
         shadow_fbo_.reset();
+        environment_ubo_.reset();
         shadow_ubo_.reset();
         light_ubo_.reset();
         material_ubo_.reset();
@@ -136,6 +162,59 @@ namespace engine {
         if (shadow_fbo_ && shadow_fbo_->width() != settings_.shadows.resolution) {
             shadow_fbo_->resize(settings_.shadows.resolution, settings_.shadows.resolution);
         }
+    }
+
+    std::shared_ptr<TextureCube> SceneRenderer::create_cubemap_from_equirectangular(
+        const Texture2D& equirectangular,
+        const uint32_t resolution) const {
+        CORE_ASSERT(render_context_ != nullptr, "SceneRenderer::init() must be called first");
+        if (!equirectangular.valid() || !equirect_to_cubemap_shader_ || !equirect_to_cubemap_shader_->valid()) {
+            CORE_ERROR("[SceneRenderer] Cannot bake cubemap from equirectangular texture");
+            return nullptr;
+        }
+
+        const uint32_t size = std::max(resolution, 64u);
+        auto cubemap = std::make_shared<TextureCube>(TextureCubeSpec{
+            .size             = size,
+            .format           = TextureFormat::RGBA16F,
+            .min_filter       = TextureFilter::Linear,
+            .mag_filter       = TextureFilter::Linear,
+            .generate_mipmaps = true
+        });
+        if (!cubemap->valid()) {
+            return nullptr;
+        }
+
+        ScopedDebugGroup dbg(*render_context_, "Equirectangular to Cubemap");
+        equirect_to_cubemap_shader_->bind();
+        equirectangular.bind(0);
+        cubemap->bind_image(0, ImageAccess::WriteOnly, 0);
+
+        const uint32_t groups = (size + 15u) / 16u;
+        render_context_->dispatch_compute(groups, groups, 6);
+        render_context_->memory_barrier(MemoryBarrier::ShaderImageAccess | MemoryBarrier::TextureFetch);
+        Shader::unbind();
+
+        cubemap->generate_mipmaps();
+        return cubemap;
+    }
+
+    std::shared_ptr<TextureCube> SceneRenderer::load_hdri_cubemap(
+        const std::filesystem::path& filepath,
+        const uint32_t resolution) const {
+        TextureSpec spec{};
+        spec.format = TextureFormat::RGBA16F;
+        spec.min_filter = TextureFilter::Linear;
+        spec.mag_filter = TextureFilter::Linear;
+        spec.wrap_s = TextureWrap::Repeat;
+        spec.wrap_t = TextureWrap::ClampToEdge;
+        spec.generate_mipmaps = false;
+
+        const Texture2D equirect(filepath, spec, true);
+        if (!equirect.valid()) {
+            return nullptr;
+        }
+        return create_cubemap_from_equirectangular(equirect, resolution);
     }
 
     void SceneRenderer::begin_scene(const CameraUniformData& camera_data, const FrameUniformData& frame_data) {
@@ -156,9 +235,11 @@ namespace engine {
         camera_position_ = glm::vec3(camera_data.position);
         frustum_ = Frustum::from_view_projection(camera_data.view_projection);
 
-        // Reset lights to defaults each frame (callers can override via set_* / submit_point_light)
+        // Reset per-frame lights and environment to defaults/settings
         light_data_ = LightUniformData{};
         directional_cast_shadows_ = true;
+        active_sky_ = settings_.sky;
+        active_fog_ = settings_.fog;
 
         camera_ubo_->bind_uniform(CAMERA_UBO_BINDING);
         camera_ubo_->set_data(&camera_data, sizeof(CameraUniformData), 0);
@@ -169,6 +250,7 @@ namespace engine {
         material_ubo_->bind_uniform(MATERIAL_UBO_BINDING);
         light_ubo_->bind_uniform(LIGHT_UBO_BINDING);
         shadow_ubo_->bind_uniform(SHADOW_UBO_BINDING);
+        environment_ubo_->bind_uniform(ENVIRONMENT_UBO_BINDING);
     }
 
     void SceneRenderer::set_directional_light(const DirectionalLight& light) {
@@ -193,6 +275,14 @@ namespace engine {
         };
     }
 
+    void SceneRenderer::set_sky(const SkySettings& sky) {
+        active_sky_ = sky;
+    }
+
+    void SceneRenderer::set_fog(const FogSettings& fog) {
+        active_fog_ = fog;
+    }
+
     void SceneRenderer::end_scene(Framebuffer* target_framebuffer,
                                   const uint32_t default_fb_width,
                                   const uint32_t default_fb_height) {
@@ -206,16 +296,17 @@ namespace engine {
 
         // 1. Frame preparation
         upload_lights();
+        upload_environment();
         sort_queues();
         ensure_hdr_targets(out_width, out_height);
 
         // 2. Offscreen shadow pre-pass
         render_shadow_pass();
 
-        // 3. Linear HDR geometry passes (MSAA or single-sampled)
+        // 3. Linear HDR geometry & sky passes (MSAA or single-sampled)
         begin_hdr_target();
         render_opaque_pass();
-        // (Future procedural sky pass runs here)
+        render_sky_pass();
         render_transparent_pass();
         resolve_hdr_target();
 
@@ -252,7 +343,6 @@ namespace engine {
                                      ? &materials[submesh.material_index]
                                      : &default_material);
 
-            // Queue shadow casters BEFORE camera frustum culling so off-camera geometry still casts shadows
             if (settings_.shadows.enabled && mat->alpha_mode != AlphaMode::Blend) {
                 shadow_queue_.push_back(ShadowDrawCommand{
                     .mesh            = object.mesh,
@@ -366,6 +456,48 @@ namespace engine {
 
         begin_scene(camera_data, frame_data);
 
+        // Optional ECS SkyComponent overrides settings_.sky / settings_.fog for this frame
+        const auto sky_view = scene->view<SkyComponent>(exclude<DisabledComponent>);
+        for (const auto& [entity_handle, sky_comp] : sky_view.each()) {
+            std::shared_ptr<TextureCube> cubemap;
+            if (sky_comp.mode == SkyMode::Cubemap && sky_comp.hdri_handle != 0) {
+                const uint32_t res = std::max(sky_comp.cubemap_resolution, 64u);
+                if (cached_hdri_handle_ != sky_comp.hdri_handle ||
+                    cached_hdri_resolution_ != res ||
+                    !cached_hdri_cubemap_) {
+                    if (const auto equirect = context.assets.get<Texture2D>(sky_comp.hdri_handle)) {
+                        cached_hdri_cubemap_ = create_cubemap_from_equirectangular(*equirect, res);
+                        cached_hdri_handle_ = sky_comp.hdri_handle;
+                        cached_hdri_resolution_ = res;
+                    }
+                }
+                cubemap = cached_hdri_cubemap_;
+            }
+
+            set_sky(SkySettings{
+                .mode               = sky_comp.mode,
+                .cubemap            = std::move(cubemap),
+                .zenith_color       = sky_comp.zenith_color,
+                .horizon_color      = sky_comp.horizon_color,
+                .ground_color       = sky_comp.ground_color,
+                .horizon_falloff    = sky_comp.horizon_falloff,
+                .intensity          = sky_comp.intensity,
+                .ibl_intensity      = sky_comp.ibl_intensity,
+                .sun_disk_size      = sky_comp.sun_disk_size,
+                .sun_disk_intensity = sky_comp.sun_disk_intensity
+            });
+
+            set_fog(FogSettings{
+                .mode      = sky_comp.fog_mode,
+                .color     = sky_comp.fog_color,
+                .density   = sky_comp.fog_density,
+                .start     = sky_comp.fog_start,
+                .end       = sky_comp.fog_end,
+                .match_sky = sky_comp.fog_match_sky
+            });
+            break;
+        }
+
         const auto all_dir_lights = scene->view<DirectionalLightComponent>();
         if (!all_dir_lights.empty()) {
             bool found_active_dir = false;
@@ -427,6 +559,44 @@ namespace engine {
         stats_.point_light_count = light_data_.point_light_count;
         light_ubo_->bind_uniform(LIGHT_UBO_BINDING);
         light_ubo_->set_data(&light_data_, sizeof(LightUniformData), 0);
+    }
+
+    void SceneRenderer::upload_environment() {
+        SkyMode effective_mode = active_sky_.mode;
+        if (effective_mode == SkyMode::Cubemap && (!active_sky_.cubemap || !active_sky_.cubemap->valid())) {
+            effective_mode = SkyMode::Procedural;
+        }
+
+        const TextureCube& cube = (effective_mode == SkyMode::Cubemap && active_sky_.cubemap)
+                                  ? *active_sky_.cubemap
+                                  : *fallback_cubemap_;
+        cube.bind(SKY_CUBEMAP_SLOT);
+
+        const float max_lod = static_cast<float>(std::max(cube.mip_levels(), 1u) - 1u);
+        const float sun_rad = glm::radians(std::clamp(active_sky_.sun_disk_size, 0.05f, 15.0f));
+        const float sun_disk_cos = std::cos(sun_rad);
+
+        env_data_ = EnvironmentUniformData{
+            .sky_zenith_intensity = glm::vec4(active_sky_.zenith_color, std::max(active_sky_.intensity, 0.0f)),
+            .sky_horizon_falloff  = glm::vec4(active_sky_.horizon_color, std::clamp(active_sky_.horizon_falloff, 0.0f, 1.0f)),
+            .sky_ground_max_lod   = glm::vec4(active_sky_.ground_color, max_lod),
+            .sky_params           = glm::vec4(
+                static_cast<float>(effective_mode),
+                sun_disk_cos,
+                std::max(active_sky_.sun_disk_intensity, 0.0f),
+                std::max(active_sky_.ibl_intensity, 0.0f)
+            ),
+            .fog_color_density = glm::vec4(active_fog_.color, std::max(active_fog_.density, 0.0f)),
+            .fog_params        = glm::vec4(
+                static_cast<float>(active_fog_.mode),
+                active_fog_.start,
+                std::max(active_fog_.end, active_fog_.start + 1e-3f),
+                active_fog_.match_sky ? 1.0f : 0.0f
+            )
+        };
+
+        environment_ubo_->bind_uniform(ENVIRONMENT_UBO_BINDING);
+        environment_ubo_->set_data(&env_data_, sizeof(EnvironmentUniformData), 0);
     }
 
     void SceneRenderer::compute_shadow_cascades() {
@@ -628,7 +798,6 @@ namespace engine {
         Framebuffer& target = (hdr_samples_ > 1 && hdr_msaa_fbo_) ? *hdr_msaa_fbo_ : *hdr_fbo_;
         target.bind();
 
-        // Convert sRGB clear_color into linear space so HDR + gamma output matches user expectations
         const float gamma = std::max(settings_.post_process.gamma, 1.0f);
         const auto& cc = settings_.clear_color;
         const float r = std::pow(std::max(cc.r, 0.0f), gamma);
@@ -784,6 +953,33 @@ namespace engine {
         Shader::unbind();
     }
 
+    void SceneRenderer::render_sky_pass() {
+        if (active_sky_.mode == SkyMode::None || !sky_shader_ || !sky_shader_->valid()) {
+            return;
+        }
+
+        ScopedDebugGroup debug_group(*render_context_, "Sky Pass");
+        render_context_->apply_state(RenderState{
+            .depth_test  = true,
+            .depth_write = false,
+            .depth_func  = DepthFunc::LessEqual,
+            .blend_mode  = BlendMode::None,
+            .cull_mode   = CullMode::None,
+            .wireframe   = false
+        });
+
+        const glm::mat4 rot_view = glm::mat4(glm::mat3(camera_view_));
+        const glm::mat4 inv_sky_view_proj = glm::inverse(camera_projection_ * rot_view);
+
+        sky_shader_->bind();
+        sky_shader_->set_mat4("u_InvSkyViewProj", inv_sky_view_proj);
+
+        fullscreen_vao_->bind();
+        render_context_->draw_arrays(3);
+
+        Shader::unbind();
+    }
+
     void SceneRenderer::render_transparent_pass() {
         if (!mesh_shader_ || !mesh_shader_->valid() || transparent_queue_.empty()) {
             return;
@@ -824,7 +1020,6 @@ namespace engine {
 
         fullscreen_vao_->bind();
 
-        // 1. Progressive 13-tap downsample (mip 0 applies soft-knee threshold + Karis average)
         bloom_downsample_shader_->bind();
         bloom_downsample_shader_->set_float("u_Threshold", std::max(pp.bloom_threshold, 0.0f));
         bloom_downsample_shader_->set_float("u_SoftKnee", std::clamp(pp.bloom_soft_knee, 0.0f, 1.0f));
@@ -846,7 +1041,6 @@ namespace engine {
             src_h = bloom_mips_[i].height();
         }
 
-        // 2. Progressive 9-tap tent upsample with additive blending back up to mip 0
         if (bloom_mips_.size() > 1) {
             render_context_->set_blend_mode(BlendMode::Additive);
             bloom_upsample_shader_->bind();

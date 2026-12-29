@@ -32,6 +32,7 @@ void main() {
 #include "common/material.glsl"
 #include "common/lighting.glsl"
 #include "common/shadows.glsl"
+#include "common/environment.glsl"
 
 const float PI = 3.14159265359;
 
@@ -151,10 +152,15 @@ void main() {
         }
     }
 
-    vec3 ambient = base_color.rgb * u_Ambient.rgb * u_Ambient.w * ao;
-    vec3 color   = ambient + direct + emissive;
+    vec3 ambient = evaluate_environment_ambient(
+        N, V, base_color.rgb, metallic, roughness, f0,
+        dir_L, u_DirectionalLight.color_pad.rgb, ao, u_Ambient
+    );
+    vec3 color = ambient + direct + emissive;
+    color      = apply_distance_fog(color, v_WorldPos, camera_position(), dir_L, u_DirectionalLight.color_pad.rgb);
+
     if (u_ShadowParams.w > 0.5) {
         color = mix(color, color * shadow_cascade_debug_tint(view_depth), 0.45);
     }
-    o_Color      = vec4(color, base_color.a);
+    o_Color = vec4(color, base_color.a);
 }

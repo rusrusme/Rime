@@ -88,4 +88,17 @@ namespace engine {
     };
 
     static_assert(sizeof(ShadowUniformData) == 304, "ShadowUniformData must match std140 304-byte layout");
+
+    constexpr uint32_t ENVIRONMENT_UBO_BINDING = 5;
+    constexpr uint32_t SKY_CUBEMAP_SLOT        = 6;
+
+    struct alignas(16) EnvironmentUniformData {
+        glm::vec4 sky_zenith_intensity{0.08f, 0.24f, 0.62f, 1.0f};   // offset 0:  rgb = linear zenith, w = sky_intensity
+        glm::vec4 sky_horizon_falloff{0.48f, 0.66f, 0.88f, 0.65f};   // offset 16: rgb = linear horizon, w = horizon_falloff
+        glm::vec4 sky_ground_max_lod{0.14f, 0.12f, 0.10f, 0.0f};     // offset 32: rgb = linear ground bounce, w = cubemap max_lod
+        glm::vec4 sky_params{0.0f, 0.9999f, 32.0f, 0.8f};            // offset 48: x = SkyMode, y = sun_disk_cos, z = sun_disk_intensity, w = ibl_intensity
+        glm::vec4 fog_color_density{0.48f, 0.66f, 0.88f, 0.0f};      // offset 64: rgb = linear fog color, w = fog_density
+        glm::vec4 fog_params{0.0f, 100.0f, 1500.0f, 1.0f};           // offset 80: x = FogMode, y = fog_start, z = fog_end, w = fog_match_sky (0/1)
+    };
+    static_assert(sizeof(EnvironmentUniformData) == 96, "EnvironmentUniformData must match std140 96-byte layout");
 }

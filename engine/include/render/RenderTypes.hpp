@@ -148,4 +148,16 @@ namespace engine {
         float poly_factor = 0.0f;
         float poly_units = 0.0f;
     };
+
+    enum class SkyMode : uint8_t {
+        None = 0,
+        Procedural,
+        Cubemap
+    };
+
+    enum class FogMode : uint8_t {
+        None = 0,
+        Linear,
+        Exp2
+    };
 }

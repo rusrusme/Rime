@@ -15,6 +15,7 @@
 
 #include "asset/Asset.hpp"
 #include "asset/UUID.hpp"
+#include "render/RenderTypes.hpp"
 
 namespace engine {
     // Data
@@ -165,6 +166,28 @@ namespace engine {
 
         PointLightComponent(const glm::vec3& color, const float intensity = 1.0f, const float radius = 10.0f)
             : color(color), intensity(intensity), radius(radius) {}
+    };
+
+    struct SkyComponent {
+        SkyMode mode{SkyMode::Procedural};
+        AssetHandle hdri_handle{0}; // Optional equirectangular Texture2D asset (used when mode == SkyMode::Cubemap)
+        uint32_t cubemap_resolution{1024};
+
+        glm::vec3 zenith_color{0.08f, 0.24f, 0.62f};
+        glm::vec3 horizon_color{0.48f, 0.66f, 0.88f};
+        glm::vec3 ground_color{0.14f, 0.12f, 0.10f};
+        float horizon_falloff{0.65f};
+        float intensity{1.0f};
+        float ibl_intensity{0.8f};
+        float sun_disk_size{0.8f};       // Angular radius in degrees
+        float sun_disk_intensity{32.0f}; // Linear HDR intensity (blooms naturally)
+
+        FogMode fog_mode{FogMode::None};
+        glm::vec3 fog_color{0.48f, 0.66f, 0.88f};
+        float fog_density{0.0006f};
+        float fog_start{200.0f};
+        float fog_end{1800.0f};
+        bool fog_match_sky{true};
     };
 
     // Physics
