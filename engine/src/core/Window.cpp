@@ -94,7 +94,7 @@ namespace engine {
         if (!window_handle_) return;
 
         const bool is_minimized = window::minimized(window_handle_);
-        const bool is_max       = window::maximized(window_handle_);
+        const bool is_max = window::maximized(window_handle_);
 
         config::IS_MAXIMIZED = is_max;
 

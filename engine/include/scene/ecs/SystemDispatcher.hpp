@@ -47,7 +47,7 @@ namespace engine {
 
             // Must implement at least one hook
             constexpr bool has_update = HasValidOnUpdate<T>;
-            constexpr bool has_event  = HasValidOnEvent<T>;
+            constexpr bool has_event = HasValidOnEvent<T>;
 
             static_assert(has_update || has_event,
                           "[Scene::add_system] Type does not qualify as an engine system. "

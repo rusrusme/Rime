@@ -91,8 +91,8 @@ namespace editor {
 
             // Active commands are bright; undone (redoable) commands are dimmed
             ImVec4 text_color = is_executed
-                                    ? (is_active_head ? ImVec4(0.4f, 0.9f, 0.4f, 1.0f) : ImVec4(0.9f, 0.9f, 0.9f, 1.0f))
-                                    : ImVec4(0.45f, 0.45f, 0.45f, 1.0f);
+                                ? (is_active_head ? ImVec4(0.4f, 0.9f, 0.4f, 1.0f) : ImVec4(0.9f, 0.9f, 0.9f, 1.0f))
+                                : ImVec4(0.45f, 0.45f, 0.45f, 1.0f);
 
             ImGui::PushStyleColor(ImGuiCol_Text, text_color);
 

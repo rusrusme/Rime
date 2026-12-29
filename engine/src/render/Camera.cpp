@@ -23,15 +23,15 @@ namespace engine {
     }
 
     void Camera::orbit(float delta_yaw, float delta_pitch) {
-        yaw_   += delta_yaw;
+        yaw_ += delta_yaw;
         pitch_ = std::clamp(pitch_ + delta_pitch, -89.0f, 89.0f);
         update_camera();
     }
 
     void Camera::pan(const glm::vec2& delta) {
         const glm::vec3 forward = glm::normalize(target_ - position_);
-        const glm::vec3 right   = glm::normalize(glm::cross(forward, glm::vec3(0.0f, 1.0f, 0.0f)));
-        const glm::vec3 up      = glm::normalize(glm::cross(right, forward));
+        const glm::vec3 right = glm::normalize(glm::cross(forward, glm::vec3(0.0f, 1.0f, 0.0f)));
+        const glm::vec3 up = glm::normalize(glm::cross(right, forward));
 
         target_ += right * delta.x + up * delta.y;
         update_camera();
@@ -83,19 +83,19 @@ namespace engine {
     }
 
     void Camera::update_camera() {
-        const float yaw_rad   = glm::radians(yaw_);
+        const float yaw_rad = glm::radians(yaw_);
         const float pitch_rad = glm::radians(pitch_);
 
         position_.x = target_.x + distance_ * std::cos(pitch_rad) * std::sin(yaw_rad);
         position_.y = target_.y + distance_ * std::sin(pitch_rad);
         position_.z = target_.z + distance_ * std::cos(pitch_rad) * std::cos(yaw_rad);
 
-        view_            = glm::lookAt(position_, target_, glm::vec3(0.0f, 1.0f, 0.0f));
+        view_ = glm::lookAt(position_, target_, glm::vec3(0.0f, 1.0f, 0.0f));
         view_projection_ = projection_ * view_;
     }
 
     void Camera::update_projection() {
-        projection_      = glm::perspective(glm::radians(fov_), aspect_ratio_, near_clip_, far_clip_);
+        projection_ = glm::perspective(glm::radians(fov_), aspect_ratio_, near_clip_, far_clip_);
         view_projection_ = projection_ * view_;
     }
 }

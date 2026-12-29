@@ -27,7 +27,7 @@ namespace engine {
     class AssetManager {
     public:
         template<typename T>
-        using Loader = std::function<std::shared_ptr<T>(const AssetMetadata&)>;
+        using Loader = std::function<std::shared_ptr<T>(const AssetMetadata &)>;
 
         void init(ShaderLibrary& shaders);
         void shutdown();
@@ -73,8 +73,8 @@ namespace engine {
             const std::type_index requested_type(typeid(T));
             if (const auto it = cache_.find(handle); it != cache_.end()) {
                 return it->second.type == requested_type
-                           ? std::static_pointer_cast<T>(it->second.data)
-                           : nullptr;
+                       ? std::static_pointer_cast<T>(it->second.data)
+                       : nullptr;
             }
 
             const auto& meta = metadata(handle);
@@ -116,7 +116,7 @@ namespace engine {
             std::shared_ptr<void> data;
         };
 
-        using ErasedLoader = std::function<std::shared_ptr<void>(const AssetMetadata&)>;
+        using ErasedLoader = std::function<std::shared_ptr<void>(const AssetMetadata &)>;
 
         static std::string normalize_virtual_path(std::string_view virtual_path);
         void register_primitives();

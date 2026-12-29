@@ -17,9 +17,9 @@
 namespace engine {
     namespace {
         struct GLFormatInfo {
-            GLenum internal_format   = 0;
-            GLenum data_format       = 0;
-            GLenum data_type         = 0;
+            GLenum internal_format = 0;
+            GLenum data_format = 0;
+            GLenum data_type = 0;
             uint32_t bytes_per_pixel = 0; // CPU upload pixel stride for data_format + data_type
         };
 
@@ -100,11 +100,11 @@ namespace engine {
             return;
         }
 
-        spec_.samples              = 1;
+        spec_.samples = 1;
         const std::string path_str = filepath.string();
 
-        int width    = 0;
-        int height   = 0;
+        int width = 0;
+        int height = 0;
         int channels = 0;
 
         stbi_set_flip_vertically_on_load(flip_y ? 1 : 0);
@@ -116,7 +116,7 @@ namespace engine {
                 return;
             }
 
-            spec_.width  = static_cast<uint32_t>(width);
+            spec_.width = static_cast<uint32_t>(width);
             spec_.height = static_cast<uint32_t>(height);
             if (spec_.format != TextureFormat::RGBA32F) {
                 spec_.format = TextureFormat::RGBA16F;
@@ -130,13 +130,13 @@ namespace engine {
         }
 
         const int desired_channels = (spec_.format == TextureFormat::R8) ? 1 : 4;
-        stbi_uc* pixels            = stbi_load(path_str.c_str(), &width, &height, &channels, desired_channels);
+        stbi_uc* pixels = stbi_load(path_str.c_str(), &width, &height, &channels, desired_channels);
         if (!pixels) {
             CORE_ERROR("[Texture2D] Failed to decode image '{}': {}", path_str, stbi_failure_reason());
             return;
         }
 
-        spec_.width  = static_cast<uint32_t>(width);
+        spec_.width = static_cast<uint32_t>(width);
         spec_.height = static_cast<uint32_t>(height);
         if (desired_channels == 1) {
             spec_.format = TextureFormat::R8;
@@ -164,8 +164,8 @@ namespace engine {
         if (this != &other) {
             release();
             renderer_id_ = std::exchange(other.renderer_id_, 0);
-            mip_levels_  = std::exchange(other.mip_levels_, 1);
-            spec_        = other.spec_;
+            mip_levels_ = std::exchange(other.mip_levels_, 1);
+            spec_ = other.spec_;
         }
         return *this;
     }
@@ -182,7 +182,7 @@ namespace engine {
         CORE_ASSERT(data != nullptr, "Texture upload data is null");
         CORE_ASSERT(x + width <= spec_.width && y + height <= spec_.height, "Texture sub-upload out of bounds");
 
-        const GLFormatInfo info    = to_gl_format(spec_.format);
+        const GLFormatInfo info = to_gl_format(spec_.format);
         const size_t expected_size = static_cast<size_t>(width) * static_cast<size_t>(height) * info.bytes_per_pixel;
         CORE_ASSERT(size == expected_size, "Texture upload size does not match region dimensions/format");
 
@@ -223,7 +223,7 @@ namespace engine {
     void Texture2D::bind_image(const uint32_t unit, const ImageAccess access, const uint32_t mip_level) const {
         CORE_ASSERT(renderer_id_ != 0, "Cannot bind an invalid texture as an image");
         CORE_ASSERT(!is_multisampled(), "Multisampled textures cannot be bound as shader images");
-        CORE_ASSERT(mip_level < mip_levels_, "Image mip level out of range");
+        CORE_ASSERT(mip_level<mip_levels_, "Image mip level out of range");
         CORE_ASSERT(!is_depth_format(spec_.format) && spec_.format != TextureFormat::RGB8 &&
                     spec_.format != TextureFormat::SRGBA8,
                     "TextureFormat is not supported for shader image load/store");
@@ -262,8 +262,8 @@ namespace engine {
 
         const GLFormatInfo info = to_gl_format(spec_.format);
         const bool multisampled = spec_.samples > 1;
-        const bool is_integer   = is_integer_format(spec_.format);
-        const bool is_depth     = is_depth_format(spec_.format);
+        const bool is_integer = is_integer_format(spec_.format);
+        const bool is_depth = is_depth_format(spec_.format);
 
         if (multisampled) {
             mip_levels_ = 1;
@@ -281,7 +281,7 @@ namespace engine {
         }
 
         const bool use_mips = spec_.generate_mipmaps && !is_integer && !is_depth;
-        mip_levels_         = use_mips ? std::bit_width(std::max(spec_.width, spec_.height)) : 1u;
+        mip_levels_ = use_mips ? std::bit_width(std::max(spec_.width, spec_.height)) : 1u;
 
         glCreateTextures(GL_TEXTURE_2D, 1, &renderer_id_);
         glTextureStorage2D(

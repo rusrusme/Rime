@@ -46,8 +46,8 @@ namespace editor {
 
     void CameraSettings::load() {
         orbit_speed = config::get_value("CameraController_orbit_speed", orbit_speed);
-        pan_speed   = config::get_value("CameraController_pan_speed", pan_speed);
-        zoom_speed  = config::get_value("CameraController_zoom_speed", zoom_speed);
+        pan_speed = config::get_value("CameraController_pan_speed", pan_speed);
+        zoom_speed = config::get_value("CameraController_zoom_speed", zoom_speed);
     }
 
     void CameraSettings::save() {
@@ -62,8 +62,8 @@ namespace editor {
 
         ImGui::BeginDisabled(!load_startup_scene);
         if (const char* preview = startup_scene.empty()
-                                      ? "None"
-                                      : startup_scene.c_str(); ImGui::BeginCombo("Startup Scene", preview)) {
+                                  ? "None"
+                                  : startup_scene.c_str(); ImGui::BeginCombo("Startup Scene", preview)) {
             for (const auto& meta : context.assets.registry() | std::views::values) {
                 if (meta.type != Asset::SCENE) continue;
 
@@ -82,7 +82,7 @@ namespace editor {
 
     void SceneSettings::load() {
         load_startup_scene = config::get_value("Scene_load_startup_scene", load_startup_scene);
-        startup_scene      = config::get_value("Scene_startup_scene", startup_scene);
+        startup_scene = config::get_value("Scene_startup_scene", startup_scene);
     }
 
     void SceneSettings::save() {
@@ -93,12 +93,12 @@ namespace editor {
     void CoreLayer::on_attach(SystemContext& context) {
         config::load();
 
-        auto& settings       = context.get<EditorSettings>();
+        auto& settings = context.get<EditorSettings>();
         auto& scene_settings = settings.get<SceneSettings>();
         settings.load_all();
 
         const auto& cam_settings = settings.get<CameraSettings>();
-        auto& cam_controller     = context.get<CameraController>();
+        auto& cam_controller = context.get<CameraController>();
         cam_controller.set_orbit_speed(cam_settings.orbit_speed);
         cam_controller.set_pan_speed(cam_settings.pan_speed);
         cam_controller.set_zoom_speed(cam_settings.zoom_speed);
@@ -190,12 +190,12 @@ namespace editor {
     void CoreLayer::on_update(SystemContext& context, float dt) {
         PROFILE_FUNCTION();
 
-        auto& cam            = context.get<Camera>();
+        auto& cam = context.get<Camera>();
         auto& cam_controller = context.get<CameraController>();
         const auto& viewport = context.get<SceneViewport>();
 
-        const bool rmb                = Input::mouse_button_pressed(Mouse::MOUSE_BUTTON_RIGHT);
-        const bool mmb                = Input::mouse_button_pressed(Mouse::MOUSE_BUTTON_MIDDLE);
+        const bool rmb = Input::mouse_button_pressed(Mouse::MOUSE_BUTTON_RIGHT);
+        const bool mmb = Input::mouse_button_pressed(Mouse::MOUSE_BUTTON_MIDDLE);
         const bool is_nav_button_down = rmb || mmb;
 
         if (controlling_cam_) {
@@ -226,10 +226,10 @@ namespace editor {
     void CoreLayer::on_render(SystemContext& context, float dt) {
         PROFILE_FUNCTION();
 
-        auto& cam            = context.get<Camera>();
+        auto& cam = context.get<Camera>();
         const auto& viewport = context.get<SceneViewport>();
 
-        const auto width  = static_cast<uint32_t>(viewport.size.x);
+        const auto width = static_cast<uint32_t>(viewport.size.x);
         const auto height = static_cast<uint32_t>(viewport.size.y);
 
         if (width > 0 && height > 0 &&
@@ -239,7 +239,7 @@ namespace editor {
             cam.set_viewport_size(width, height);
         }
 
-        const bool is_edit_mode  = context.scenes.scene_state() == SceneState::Edit;
+        const bool is_edit_mode = context.scenes.scene_state() == SceneState::Edit;
         const Camera* _ /*active_cam*/ = is_edit_mode ? &cam : nullptr;
 
         context.renderer.render_scene(
@@ -261,9 +261,9 @@ namespace editor {
     void CoreLayer::on_event(SystemContext& context, Event& event) {
         PROFILE_FUNCTION();
 
-        auto& cam            = context.get<Camera>();
+        auto& cam = context.get<Camera>();
         auto& cam_controller = context.get<CameraController>();
-        auto& viewport       = context.get<SceneViewport>();
+        auto& viewport = context.get<SceneViewport>();
 
         EventDispatcher dispatcher(event);
 
@@ -295,8 +295,8 @@ namespace editor {
             }
 
             const ShortcutContext current_context = viewport.hovered || viewport.focused
-                                                        ? ShortcutContext::Viewport
-                                                        : Shortcuts::active_context();
+                                                    ? ShortcutContext::Viewport
+                                                    : Shortcuts::active_context();
 
             if (const auto action = Shortcuts::find_action(e.key_code(), active_modifier, current_context)) {
                 EventQueue::submit<EditorActionEvent>(*action);
@@ -422,16 +422,16 @@ namespace editor {
 
         nlohmann::json pasted = clipboard.snapshot;
         const UUID new_uuid{};
-        pasted["id"]    = static_cast<uint64_t>(new_uuid);
+        pasted["id"] = static_cast<uint64_t>(new_uuid);
         pasted["label"] = pasted.value("label", std::string("Entity")) + " (Copy)";
 
         auto& history = context.get<CommandHistory>();
         Transaction tx("Paste Entity", history);
         history.record(std::make_unique<CreateEntityCommand>(std::move(pasted)), context);
 
-        auto& selection           = context.get<SelectionContext>();
+        auto& selection = context.get<SelectionContext>();
         selection.selected_entity = {};
-        selection.selected_uuid   = new_uuid;
+        selection.selected_uuid = new_uuid;
     }
 
     void CoreLayer::toggle_play(SystemContext& context) {
@@ -463,10 +463,10 @@ namespace editor {
     }
 
     void CoreLayer::sync_window_title(SystemContext& context) {
-        const auto scene       = context.scenes.active_scene();
+        const auto scene = context.scenes.active_scene();
         const std::string name = scene ? scene->name() : SceneManager::UNTITLED_SCENE;
-        const bool dirty       = context.get<CommandHistory>().dirty();
-        const auto state       = context.scenes.scene_state();
+        const bool dirty = context.get<CommandHistory>().dirty();
+        const auto state = context.scenes.scene_state();
 
         std::string title = std::string(engine::config::ENGINE_TITLE) + " - " + name;
         if (dirty) {

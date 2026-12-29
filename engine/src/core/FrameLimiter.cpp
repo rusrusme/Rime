@@ -16,6 +16,7 @@
 namespace {
     HANDLE create_timer() {
 
+
 #ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
 #define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
 #endif
@@ -72,9 +73,9 @@ namespace engine {
         const int fps = config::target_fps();
         if (fps > 0 && fps < INT32_MAX) {
             const double target_frame_time = 1.0 / static_cast<double>(fps);
-            next_frame_time_               += target_frame_time;
+            next_frame_time_ += target_frame_time;
 
-            const double now            = Clock::current_time();
+            const double now = Clock::current_time();
             const double time_remaining = next_frame_time_ - now;
 
             if (time_remaining > 0.0) {

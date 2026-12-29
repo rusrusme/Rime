@@ -35,12 +35,12 @@ namespace engine {
 
         if (submeshes_.empty()) {
             submeshes_.push_back(Submesh{
-                                     .index_count    = index_count_,
-                                     .first_index    = 0,
-                                     .vertex_offset  = 0,
-                                     .material_index = 0,
-                                     .bounds         = bounds_
-                                 });
+                .index_count    = index_count_,
+                .first_index    = 0,
+                .vertex_offset  = 0,
+                .material_index = 0,
+                .bounds         = bounds_
+            });
         }
     }
 
@@ -91,7 +91,7 @@ namespace engine {
             20, 21, 22, 22, 23, 20  // Left
         };
 
-        return std::make_shared<Mesh>(vertices, indices);
+        return std::make_shared < Mesh > (vertices, indices);
     }
 
     std::shared_ptr<Mesh> Mesh::create_plane() {
@@ -108,7 +108,7 @@ namespace engine {
             2, 3, 0
         };
 
-        return std::make_shared<Mesh>(vertices, indices);
+        return std::make_shared < Mesh > (vertices, indices);
     }
 
     std::shared_ptr<Mesh> Mesh::create_circle(uint32_t segments) {
@@ -125,11 +125,11 @@ namespace engine {
 
         // Center vertex
         vertices.push_back(Vertex{
-                               .position = {0.0f, 0.0f, 0.0f},
-                               .normal   = {0.0f, 1.0f, 0.0f},
-                               .uv       = {0.5f, 0.5f},
-                               .tangent  = {1.0f, 0.0f, 0.0f, 1.0f}
-                           });
+            .position = {0.0f, 0.0f, 0.0f},
+            .normal   = {0.0f, 1.0f, 0.0f},
+            .uv       = {0.5f, 0.5f},
+            .tangent  = {1.0f, 0.0f, 0.0f, 1.0f}
+        });
 
         // Rim vertices (XZ plane facing +Y)
         for (uint32_t i = 0; i < segments; ++i) {
@@ -141,23 +141,23 @@ namespace engine {
             const float z = -radius * sin_a;
 
             vertices.push_back(Vertex{
-                                   .position = {x, 0.0f, z},
-                                   .normal   = {0.0f, 1.0f, 0.0f},
-                                   .uv       = {0.5f + (cos_a * 0.5f), 0.5f + (sin_a * 0.5f)},
-                                   .tangent  = {1.0f, 0.0f, 0.0f, 1.0f}
-                               });
+                .position = {x, 0.0f, z},
+                .normal   = {0.0f, 1.0f, 0.0f},
+                .uv       = {0.5f + (cos_a * 0.5f), 0.5f + (sin_a * 0.5f)},
+                .tangent  = {1.0f, 0.0f, 0.0f, 1.0f}
+            });
         }
 
         for (uint32_t i = 0; i < segments; ++i) {
             const uint32_t current = i + 1;
-            const uint32_t next    = ((i + 1) % segments) + 1;
+            const uint32_t next = ((i + 1) % segments) + 1;
 
             indices.push_back(0);
             indices.push_back(current);
             indices.push_back(next);
         }
 
-        return std::make_shared<Mesh>(vertices, indices);
+        return std::make_shared < Mesh > (vertices, indices);
     }
 
     std::shared_ptr<Mesh> Mesh::create_sphere(uint32_t latitude_segments, uint32_t longitude_segments) {
@@ -172,14 +172,14 @@ namespace engine {
         constexpr float radius = 0.5f;
 
         for (uint32_t lat = 0; lat <= latitude_segments; ++lat) {
-            const float v         = static_cast<float>(lat) / static_cast<float>(latitude_segments);
-            const float theta     = v * glm::pi<float>();
+            const float v = static_cast<float>(lat) / static_cast<float>(latitude_segments);
+            const float theta = v * glm::pi<float>();
             const float sin_theta = std::sin(theta);
             const float cos_theta = std::cos(theta);
 
             for (uint32_t lon = 0; lon <= longitude_segments; ++lon) {
-                const float u       = static_cast<float>(lon) / static_cast<float>(longitude_segments);
-                const float phi     = u * glm::two_pi<float>();
+                const float u = static_cast<float>(lon) / static_cast<float>(longitude_segments);
+                const float phi = u * glm::two_pi<float>();
                 const float sin_phi = std::sin(phi);
                 const float cos_phi = std::cos(phi);
 
@@ -188,11 +188,11 @@ namespace engine {
                 const glm::vec4 tangent{cos_phi, 0.0f, -sin_phi, 1.0f};
 
                 vertices.push_back(Vertex{
-                                       .position = position,
-                                       .normal   = normal,
-                                       .uv       = {u, 1.0f - v},
-                                       .tangent  = tangent
-                                   });
+                    .position = position,
+                    .normal   = normal,
+                    .uv       = {u, 1.0f - v},
+                    .tangent  = tangent
+                });
             }
         }
 
@@ -217,7 +217,7 @@ namespace engine {
             }
         }
 
-        return std::make_shared<Mesh>(vertices, indices);
+        return std::make_shared < Mesh > (vertices, indices);
     }
 
     std::shared_ptr<Mesh> Mesh::create_cylinder(uint32_t segments) {
@@ -228,14 +228,14 @@ namespace engine {
         std::vector<Vertex> vertices;
         std::vector<uint32_t> indices;
 
-        constexpr float radius      = 0.5f;
+        constexpr float radius = 0.5f;
         constexpr float half_height = 0.5f;
 
         // Barrel Body (CCW facing outwards)
         const auto side_start_index = static_cast<uint32_t>(vertices.size());
         for (uint32_t i = 0; i <= segments; ++i) {
-            const float u       = static_cast<float>(i) / static_cast<float>(segments);
-            const float phi     = u * glm::two_pi<float>();
+            const float u = static_cast<float>(i) / static_cast<float>(segments);
+            const float phi = u * glm::two_pi<float>();
             const float cos_phi = std::cos(phi);
             const float sin_phi = std::sin(phi);
 
@@ -245,24 +245,24 @@ namespace engine {
             const glm::vec4 tangent{cos_phi, 0.0f, -sin_phi, 1.0f};
 
             vertices.push_back(Vertex{
-                                   .position = {x, half_height, z},
-                                   .normal   = normal,
-                                   .uv       = {u, 1.0f},
-                                   .tangent  = tangent
-                               });
+                .position = {x, half_height, z},
+                .normal   = normal,
+                .uv       = {u, 1.0f},
+                .tangent  = tangent
+            });
 
             vertices.push_back(Vertex{
-                                   .position = {x, -half_height, z},
-                                   .normal   = normal,
-                                   .uv       = {u, 0.0f},
-                                   .tangent  = tangent
-                               });
+                .position = {x, -half_height, z},
+                .normal   = normal,
+                .uv       = {u, 0.0f},
+                .tangent  = tangent
+            });
         }
 
         for (uint32_t i = 0; i < segments; ++i) {
-            const uint32_t top_left     = side_start_index + (i * 2);
-            const uint32_t bottom_left  = top_left + 1;
-            const uint32_t top_right    = side_start_index + ((i + 1) * 2);
+            const uint32_t top_left = side_start_index + (i * 2);
+            const uint32_t bottom_left = top_left + 1;
+            const uint32_t top_right = side_start_index + ((i + 1) * 2);
             const uint32_t bottom_right = top_right + 1;
 
             indices.push_back(bottom_left);
@@ -277,24 +277,24 @@ namespace engine {
         // Top Cap (+Y) -> CCW viewed from +Y
         const auto top_center_index = static_cast<uint32_t>(vertices.size());
         vertices.push_back(Vertex{
-                               .position = {0.0f, half_height, 0.0f},
-                               .normal   = {0.0f, 1.0f, 0.0f},
-                               .uv       = {0.5f, 0.5f},
-                               .tangent  = {1.0f, 0.0f, 0.0f, 1.0f}
-                           });
+            .position = {0.0f, half_height, 0.0f},
+            .normal   = {0.0f, 1.0f, 0.0f},
+            .uv       = {0.5f, 0.5f},
+            .tangent  = {1.0f, 0.0f, 0.0f, 1.0f}
+        });
 
         const auto top_ring_start = static_cast<uint32_t>(vertices.size());
         for (uint32_t i = 0; i <= segments; ++i) {
             const float phi = (static_cast<float>(i) / static_cast<float>(segments)) * glm::two_pi<float>();
-            const float x   = radius * std::sin(phi);
-            const float z   = radius * std::cos(phi);
+            const float x = radius * std::sin(phi);
+            const float z = radius * std::cos(phi);
 
             vertices.push_back(Vertex{
-                                   .position = {x, half_height, z},
-                                   .normal   = {0.0f, 1.0f, 0.0f},
-                                   .uv       = {0.5f + (x / (2.0f * radius)), 0.5f + (z / (2.0f * radius))},
-                                   .tangent  = {1.0f, 0.0f, 0.0f, 1.0f}
-                               });
+                .position = {x, half_height, z},
+                .normal   = {0.0f, 1.0f, 0.0f},
+                .uv       = {0.5f + (x / (2.0f * radius)), 0.5f + (z / (2.0f * radius))},
+                .tangent  = {1.0f, 0.0f, 0.0f, 1.0f}
+            });
         }
 
         for (uint32_t i = 0; i < segments; ++i) {
@@ -306,24 +306,24 @@ namespace engine {
         // Bottom Cap (-Y) -> CCW viewed from -Y
         const auto bottom_center_index = static_cast<uint32_t>(vertices.size());
         vertices.push_back(Vertex{
-                               .position = {0.0f, -half_height, 0.0f},
-                               .normal   = {0.0f, -1.0f, 0.0f},
-                               .uv       = {0.5f, 0.5f},
-                               .tangent  = {1.0f, 0.0f, 0.0f, 1.0f}
-                           });
+            .position = {0.0f, -half_height, 0.0f},
+            .normal   = {0.0f, -1.0f, 0.0f},
+            .uv       = {0.5f, 0.5f},
+            .tangent  = {1.0f, 0.0f, 0.0f, 1.0f}
+        });
 
         const auto bottom_ring_start = static_cast<uint32_t>(vertices.size());
         for (uint32_t i = 0; i <= segments; ++i) {
             const float phi = (static_cast<float>(i) / static_cast<float>(segments)) * glm::two_pi<float>();
-            const float x   = radius * std::sin(phi);
-            const float z   = radius * std::cos(phi);
+            const float x = radius * std::sin(phi);
+            const float z = radius * std::cos(phi);
 
             vertices.push_back(Vertex{
-                                   .position = {x, -half_height, z},
-                                   .normal   = {0.0f, -1.0f, 0.0f},
-                                   .uv       = {0.5f + (x / (2.0f * radius)), 0.5f - (z / (2.0f * radius))},
-                                   .tangent  = {1.0f, 0.0f, 0.0f, 1.0f}
-                               });
+                .position = {x, -half_height, z},
+                .normal   = {0.0f, -1.0f, 0.0f},
+                .uv       = {0.5f + (x / (2.0f * radius)), 0.5f - (z / (2.0f * radius))},
+                .tangent  = {1.0f, 0.0f, 0.0f, 1.0f}
+            });
         }
 
         for (uint32_t i = 0; i < segments; ++i) {
@@ -332,15 +332,15 @@ namespace engine {
             indices.push_back(bottom_ring_start + i);
         }
 
-        return std::make_shared<Mesh>(vertices, indices);
+        return std::make_shared < Mesh > (vertices, indices);
     }
 
     std::shared_ptr<Mesh> Mesh::create_pyramid() {
         // Face normals (slope has run 0.5 for rise 1.0)
         const glm::vec3 n_front = glm::normalize(glm::vec3(0.0f, 0.5f, 1.0f));
-        const glm::vec3 n_back  = glm::normalize(glm::vec3(0.0f, 0.5f, -1.0f));
+        const glm::vec3 n_back = glm::normalize(glm::vec3(0.0f, 0.5f, -1.0f));
         const glm::vec3 n_right = glm::normalize(glm::vec3(1.0f, 0.5f, 0.0f));
-        const glm::vec3 n_left  = glm::normalize(glm::vec3(-1.0f, 0.5f, 0.0f));
+        const glm::vec3 n_left = glm::normalize(glm::vec3(-1.0f, 0.5f, 0.0f));
 
         const Vertex vertices[] = {
             // Bottom (-Y)
@@ -383,6 +383,6 @@ namespace engine {
             13, 14, 15
         };
 
-        return std::make_shared<Mesh>(vertices, indices);
+        return std::make_shared < Mesh > (vertices, indices);
     }
 }

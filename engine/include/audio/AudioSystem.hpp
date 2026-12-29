@@ -17,7 +17,7 @@ namespace engine {
 
     class AudioSystem {
     public:
-        AudioSystem()  = default;
+        AudioSystem() = default;
         ~AudioSystem() = default;
 
         void init();

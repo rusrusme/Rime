@@ -76,9 +76,9 @@ namespace editor {
 
     void Titlebar::edit_menu(SystemContext& context) {
         const bool is_edit_mode = (context.scenes.scene_state() == SceneState::Edit);
-        const auto& history     = context.get<CommandHistory>();
+        const auto& history = context.get<CommandHistory>();
         const bool has_selected = static_cast<bool>(context.get<SelectionContext>().selected_entity);
-        const bool has_clip     = context.get<EntityClipboard>().has_data();
+        const bool has_clip = context.get<EntityClipboard>().has_data();
 
         if (ImGui::BeginMenu("Edit")) {
             if (ImGui::MenuItem("Undo", shortcut_cstr(Action::Undo), false, is_edit_mode && history.can_undo())) {
@@ -102,10 +102,10 @@ namespace editor {
     }
 
     void Titlebar::scene_menu(SystemContext& context) {
-        const auto state         = context.scenes.scene_state();
-        const bool is_playing    = (state == SceneState::Play);
+        const auto state = context.scenes.scene_state();
+        const bool is_playing = (state == SceneState::Play);
         const bool is_simulating = (state != SceneState::Edit);
-        const auto& viewport     = context.get<SceneViewport>();
+        const auto& viewport = context.get<SceneViewport>();
 
         if (ImGui::BeginMenu("Scene")) {
             const char* play_label = is_playing ? "Pause" : (state == SceneState::Pause ? "Resume" : "Play");

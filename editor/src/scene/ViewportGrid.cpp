@@ -39,15 +39,15 @@ namespace editor {
         if (!initialized_ || !grid_shader_ || !grid_shader_->valid()) return;
 
         GridUniformData ubo_data;
-        ubo_data.view            = camera.view();
-        ubo_data.projection      = camera.projection();
-        ubo_data.inv_view        = glm::inverse(camera.view());
-        ubo_data.inv_projection  = glm::inverse(camera.projection());
+        ubo_data.view = camera.view();
+        ubo_data.projection = camera.projection();
+        ubo_data.inv_view = glm::inverse(camera.view());
+        ubo_data.inv_projection = glm::inverse(camera.projection());
         ubo_data.camera_position = glm::vec4(camera.position(), camera.distance());
-        ubo_data.near_clip       = camera.near_clip();
-        ubo_data.far_clip        = camera.far_clip();
-        ubo_data.grid_scale      = scale_;
-        ubo_data.fade_distance   = fade_distance_;
+        ubo_data.near_clip = camera.near_clip();
+        ubo_data.far_clip = camera.far_clip();
+        ubo_data.grid_scale = scale_;
+        ubo_data.fade_distance = fade_distance_;
 
         grid_ubo_.set_data(&ubo_data, sizeof(GridUniformData));
 
@@ -62,12 +62,12 @@ namespace editor {
         }
 
         rc.apply_state(RenderState{
-                           .depth_test  = true,
-                           .depth_write = false,
-                           .depth_func  = DepthFunc::Less,
-                           .blend_mode  = BlendMode::Alpha,
-                           .cull_mode   = CullMode::None
-                       });
+            .depth_test  = true,
+            .depth_write = false,
+            .depth_func  = DepthFunc::Less,
+            .blend_mode  = BlendMode::Alpha,
+            .cull_mode   = CullMode::None
+        });
 
         grid_shader_->bind();
         grid_ubo_.bind_uniform(kGridUboBinding);

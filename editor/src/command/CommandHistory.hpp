@@ -19,9 +19,9 @@ namespace editor {
         explicit CommandHistory(size_t capacity = 100);
         ~CommandHistory() = default;
 
-        CommandHistory(const CommandHistory&)                = delete;
-        CommandHistory& operator=(const CommandHistory&)     = delete;
-        CommandHistory(CommandHistory&&) noexcept            = default;
+        CommandHistory(const CommandHistory&) = delete;
+        CommandHistory& operator=(const CommandHistory&) = delete;
+        CommandHistory(CommandHistory&&) noexcept = default;
         CommandHistory& operator=(CommandHistory&&) noexcept = default;
 
         void begin_transaction(std::string_view name);

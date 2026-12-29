@@ -18,7 +18,7 @@ namespace engine {
     struct VertexStream {
         BufferLayout layout;
         uint32_t binding_index = 0;
-        uint32_t divisor       = 0; // 0 = per-vertex, 1 = per-instance
+        uint32_t divisor = 0; // 0 = per-vertex, 1 = per-instance
     };
 
     class VertexArray {
@@ -27,7 +27,7 @@ namespace engine {
         explicit VertexArray(const BufferLayout& layout);
         ~VertexArray();
 
-        VertexArray(const VertexArray&)            = delete;
+        VertexArray(const VertexArray&) = delete;
         VertexArray& operator=(const VertexArray&) = delete;
         VertexArray(VertexArray&& other) noexcept;
         VertexArray& operator=(VertexArray&& other) noexcept;
@@ -52,7 +52,7 @@ namespace engine {
     private:
         void release();
 
-        uint32_t renderer_id_       = 0;
+        uint32_t renderer_id_ = 0;
         uint32_t next_attrib_index_ = 0;
         std::vector<uint32_t> binding_strides_;
     };

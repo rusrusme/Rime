@@ -15,8 +15,8 @@
 namespace editor {
     static void draw_item_icon(ImDrawList* draw_list, const ImVec2 p0, const ImVec2 p1, const bool is_directory) {
         const auto center = ImVec2((p0.x + p1.x) * 0.5f, (p0.y + p1.y) * 0.5f);
-        const float w     = p1.x - p0.x;
-        const float h     = p1.y - p0.y;
+        const float w = p1.x - p0.x;
+        const float h = p1.y - p0.y;
         const float scale = std::clamp(std::min(w, h) / 52.0f, 0.35f, 2.0f);
 
         if (is_directory) {
@@ -80,7 +80,7 @@ namespace editor {
     }
 
     void AssetBrowser::load_config() {
-        visible_        = config::get_value("AssetBrowser_visible", visible_);
+        visible_ = config::get_value("AssetBrowser_visible", visible_);
         thumbnail_size_ = config::get_value("AssetBrowser_thumbnail_size", thumbnail_size_);
         sort_ascending_ = config::get_value("AssetBrowser_sort_ascending", sort_ascending_);
     }
@@ -94,12 +94,12 @@ namespace editor {
     bool AssetBrowser::sync_project_directory(SystemContext& context) {
         const std::filesystem::path resolved = context.assets.resolve_path("assets://");
         if (!resolved.empty() && std::filesystem::exists(resolved)) {
-            root_directory_    = resolved;
+            root_directory_ = resolved;
             current_directory_ = root_directory_;
             return true;
         }
 
-        root_directory_    = "assets";
+        root_directory_ = "assets";
         current_directory_ = root_directory_;
         return false;
     }
@@ -115,7 +115,7 @@ namespace editor {
 
     void AssetBrowser::render_header() {
         // --- Row 1 --- Breadcrumbs Path ---
-        std::filesystem::path accumulated_path             = root_directory_;
+        std::filesystem::path accumulated_path = root_directory_;
         std::optional<std::filesystem::path> new_directory = std::nullopt;
 
         // Get path relative to the asset root
@@ -137,7 +137,7 @@ namespace editor {
                 ImGui::TextDisabled("/");
                 ImGui::SameLine();
 
-                accumulated_path      /= part;
+                accumulated_path /= part;
                 const bool is_current = (accumulated_path == current_directory_);
 
                 ImGui::PushID(accumulated_path.string().c_str());
@@ -163,10 +163,10 @@ namespace editor {
         ImGui::Dummy(ImVec2(0.0f, 2.0f));
 
         // --- Row 2 --- Toolbar Controls ---
-        const float avail_x                  = ImGui::GetContentRegionAvail().x;
-        constexpr float slider_width         = 64.0f;
-        constexpr float sort_btn_width       = 28.0f;
-        constexpr float spacing              = 4.0f;
+        const float avail_x = ImGui::GetContentRegionAvail().x;
+        constexpr float slider_width = 64.0f;
+        constexpr float sort_btn_width = 28.0f;
+        constexpr float spacing = 4.0f;
         constexpr float right_controls_width = sort_btn_width + spacing + slider_width;
 
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4.0f, 3.0f));
@@ -198,7 +198,7 @@ namespace editor {
         if (ImGui::Button("##sort_dir", ImVec2(sort_btn_width, 22.0f))) {
             sort_ascending_ = !sort_ascending_;
         }
-        const ImVec2 btn_min  = ImGui::GetItemRectMin();
+        const ImVec2 btn_min = ImGui::GetItemRectMin();
         const ImVec2 btn_size = ImGui::GetItemRectSize();
         const ImVec2 icon_pos(
             btn_min.x + (btn_size.x - 14.0f) * 0.5f,
@@ -206,8 +206,8 @@ namespace editor {
         );
 
         const ImU32 sort_icon_col = ImGui::IsItemHovered()
-                                        ? IM_COL32(255, 255, 255, 255)
-                                        : IM_COL32(180, 185, 195, 220);
+                                    ? IM_COL32(255, 255, 255, 255)
+                                    : IM_COL32(180, 185, 195, 220);
 
         draw_sort_icon(ImGui::GetWindowDrawList(), icon_pos, sort_ascending_, sort_icon_col);
 
@@ -226,7 +226,7 @@ namespace editor {
         if (is_list_view) {
             const ImVec2 slider_min = ImGui::GetItemRectMin();
             const ImVec2 slider_max = ImGui::GetItemRectMax();
-            const float grab_w      = std::max(ImGui::GetStyle().GrabMinSize, 16.0f);
+            const float grab_w = std::max(ImGui::GetStyle().GrabMinSize, 16.0f);
 
             const ImVec2 grab_center(
                 std::floor(slider_min.x + 2.0f + grab_w * 0.5f),
@@ -234,8 +234,8 @@ namespace editor {
             );
 
             const ImU32 list_icon_col = (ImGui::IsItemHovered() || ImGui::IsItemActive())
-                                            ? IM_COL32(255, 255, 255, 255)
-                                            : IM_COL32(180, 185, 195, 220);
+                                        ? IM_COL32(255, 255, 255, 255)
+                                        : IM_COL32(180, 185, 195, 220);
 
             draw_list_icon(ImGui::GetWindowDrawList(), grab_center, list_icon_col);
         }
@@ -276,11 +276,11 @@ namespace editor {
             );
 
             const ImU32 x_col = ImGui::IsItemHovered()
-                                    ? IM_COL32(255, 255, 255, 255)
-                                    : IM_COL32(160, 165, 175, 200);
+                                ? IM_COL32(255, 255, 255, 255)
+                                : IM_COL32(160, 165, 175, 200);
 
             constexpr float cross_r = 3.0f;
-            ImDrawList* draw_list   = ImGui::GetWindowDrawList();
+            ImDrawList* draw_list = ImGui::GetWindowDrawList();
             draw_list->AddLine(ImVec2(cb_center.x - cross_r, cb_center.y - cross_r), ImVec2(cb_center.x + cross_r, cb_center.y + cross_r), x_col, 1.2f);
             draw_list->AddLine(ImVec2(cb_center.x + cross_r, cb_center.y - cross_r), ImVec2(cb_center.x - cross_r, cb_center.y + cross_r), x_col, 1.2f);
 
@@ -373,9 +373,9 @@ namespace editor {
             ImGui::PopStyleVar();
         }
         else {
-            const float cell_size   = thumbnail_size_ + 10.0f;
+            const float cell_size = thumbnail_size_ + 10.0f;
             const float panel_width = ImGui::GetContentRegionAvail().x;
-            int column_count        = static_cast<int>(panel_width / cell_size);
+            int column_count = static_cast<int>(panel_width / cell_size);
             if (column_count < 1) column_count = 1;
 
             ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(2.0f, 4.0f));
@@ -394,21 +394,21 @@ namespace editor {
 
         // Apply deferred navigation safely outside loop
         if (pending_directory_change_.has_value()) {
-            current_directory_        = *pending_directory_change_;
+            current_directory_ = *pending_directory_change_;
             pending_directory_change_ = std::nullopt;
         }
     }
 
     void AssetBrowser::render_grid_view(const std::filesystem::directory_entry& entry, SystemContext& context) {
-        const auto& path           = entry.path();
+        const auto& path = entry.path();
         const std::string filename = path.filename().string();
-        const bool is_directory    = entry.is_directory();
+        const bool is_directory = entry.is_directory();
 
         ImGui::PushID(path.string().c_str());
 
         const float column_width = ImGui::GetColumnWidth();
-        const float x_offset     = std::max(0.0f, (column_width - thumbnail_size_) * 0.5f);
-        const float start_x      = ImGui::GetCursorPosX() + x_offset;
+        const float x_offset = std::max(0.0f, (column_width - thumbnail_size_) * 0.5f);
+        const float start_x = ImGui::GetCursorPosX() + x_offset;
         ImGui::SetCursorPosX(start_x);
 
         ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4.0f);
@@ -454,23 +454,23 @@ namespace editor {
     }
 
     void AssetBrowser::render_list_view(const std::filesystem::directory_entry& entry, SystemContext& context) {
-        const auto& path           = entry.path();
+        const auto& path = entry.path();
         const std::string filename = path.filename().string();
-        const bool is_directory    = entry.is_directory();
+        const bool is_directory = entry.is_directory();
 
         ImGui::PushID(path.string().c_str());
 
         constexpr float row_height = 24.0f;
-        const float avail_x        = ImGui::GetContentRegionAvail().x;
-        const ImVec2 cursor_pos    = ImGui::GetCursorScreenPos();
+        const float avail_x = ImGui::GetContentRegionAvail().x;
+        const ImVec2 cursor_pos = ImGui::GetCursorScreenPos();
 
         // Use Selectable for clean row selection & automatic line advancing
         ImGui::Selectable("##row", false, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(avail_x, row_height));
         const bool is_row_hovered = ImGui::IsItemHovered();
 
         ImDrawList* draw_list = ImGui::GetWindowDrawList();
-        const ImVec2 p0       = cursor_pos;
-        const ImVec2 p1       = ImVec2(p0.x + avail_x, p0.y + row_height);
+        const ImVec2 p0 = cursor_pos;
+        const ImVec2 p1 = ImVec2(p0.x + avail_x, p0.y + row_height);
 
         // Render Icon on the left
         draw_item_icon(draw_list, ImVec2(p0.x + 4.0f, p0.y + 2.0f), ImVec2(p0.x + 22.0f, p1.y - 2.0f), is_directory);

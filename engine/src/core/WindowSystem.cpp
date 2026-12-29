@@ -122,7 +122,7 @@ namespace engine::window {
         glfwSetFramebufferSizeCallback(window, [](GLFWwindow* win, const int width, const int height) {
             auto* data = static_cast<WindowNativeData*>(glfwGetWindowUserPointer(win));
             if (data && data->event_callback) {
-                data->width  = width;
+                data->width = width;
                 data->height = height;
                 WindowResizedEvent event(width, height);
                 data->event_callback(event);

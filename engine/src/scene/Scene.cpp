@@ -25,9 +25,9 @@ namespace engine {
     std::shared_ptr<Scene> Scene::copy(const std::shared_ptr<Scene>& source) {
         if (!source) return nullptr;
 
-        auto destination = std::make_shared<Scene>(source->name());
+        auto destination = std::make_shared < Scene > (source->name());
         destination->set_path(source->path());
-        auto& final_registry  = destination->registry();
+        auto& final_registry = destination->registry();
         auto& source_registry = source->registry();
 
         std::unordered_map<entt::entity, entt::entity> entity_map;
@@ -49,7 +49,7 @@ namespace engine {
         entity.add_component<IDComponent>(uuid);
 
         auto& tag = entity.add_component<LabelComponent>();
-        tag.tag   = name.empty() ? "Entity" : name;
+        tag.tag = name.empty() ? "Entity" : name;
 
         entity.add_component<TransformComponent>();
         CORE_TRACE("Created entity - {0} [{1}]", tag.tag, static_cast<uint64_t>(uuid));
@@ -58,9 +58,9 @@ namespace engine {
 
     Entity Scene::duplicate_entity(Entity source) {
         std::string new_name = source.has_component<LabelComponent>() ? source.get_component<LabelComponent>().tag : "Entity";
-        Entity destination   = create_entity(new_name);
+        Entity destination = create_entity(new_name);
 
-        const auto source_handle      = source;
+        const auto source_handle = source;
         const auto destination_handle = destination;
 
         for (auto&& [type_id, storage] : registry_.storage()) {
@@ -82,7 +82,7 @@ namespace engine {
     void Scene::destroy_entity(Entity entity) {
         if (registry_.valid(entity)) {
             std::string name = entity.has_component<LabelComponent>() ? entity.get_component<LabelComponent>().tag : "Entity";
-            uint64_t uuid    = entity.has_component<IDComponent>() ? static_cast<uint64_t>(entity.get_component<IDComponent>().id) : 0;
+            uint64_t uuid = entity.has_component<IDComponent>() ? static_cast<uint64_t>(entity.get_component<IDComponent>().id) : 0;
 
             CORE_TRACE("Destroyed entity '{0}' [{1}]", name, uuid);
             registry_.destroy(entity);

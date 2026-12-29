@@ -35,7 +35,7 @@ namespace editor {
         template<typename T, typename... Args>
         T& register_category(Args&&... args) {
             const auto type = std::type_index(typeid(T));
-            auto instance   = std::make_shared<T>(std::forward<Args>(args)...);
+            auto instance = std::make_shared<T>(std::forward<Args>(args)...);
             settings_[type] = instance;
             categories_.push_back(instance);
             instance->load();

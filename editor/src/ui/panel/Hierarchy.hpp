@@ -26,7 +26,7 @@ namespace editor {
 
         void clear() {
             selected_entity = {};
-            selected_uuid   = 0;
+            selected_uuid = 0;
         }
     };
 
@@ -58,7 +58,7 @@ namespace editor {
 
         Entity renaming_entity_{};
         char rename_buffer_[128] = "";
-        bool renaming_           = false;
+        bool renaming_ = false;
 
         bool create_entity_requested_{false};
         Entity entity_to_destroy_{};

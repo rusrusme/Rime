@@ -23,7 +23,7 @@ namespace engine {
         Instrumentor() = default;
         ~Instrumentor();
 
-        Instrumentor(const Instrumentor&)            = delete;
+        Instrumentor(const Instrumentor&) = delete;
         Instrumentor& operator=(const Instrumentor&) = delete;
 
         static Instrumentor& get();
@@ -40,7 +40,7 @@ namespace engine {
         void internal_end_session();
 
         std::ofstream out_stream_;
-        int profile_count_   = 0;
+        int profile_count_ = 0;
         bool active_session_ = false;
         std::mutex mutex_;
     };

@@ -49,15 +49,15 @@ namespace engine {
         };
 
         json root;
-        root["name"]         = mat.name;
-        root["base_color"]   = {mat.base_color_factor.r, mat.base_color_factor.g, mat.base_color_factor.b, mat.base_color_factor.a};
-        root["emissive"]     = {mat.emissive_factor.r, mat.emissive_factor.g, mat.emissive_factor.b};
-        root["metallic"]     = mat.metallic_factor;
-        root["roughness"]    = mat.roughness_factor;
+        root["name"] = mat.name;
+        root["base_color"] = {mat.base_color_factor.r, mat.base_color_factor.g, mat.base_color_factor.b, mat.base_color_factor.a};
+        root["emissive"] = {mat.emissive_factor.r, mat.emissive_factor.g, mat.emissive_factor.b};
+        root["metallic"] = mat.metallic_factor;
+        root["roughness"] = mat.roughness_factor;
         root["normal_scale"] = mat.normal_scale;
-        root["ao_strength"]  = mat.ao_strength;
+        root["ao_strength"] = mat.ao_strength;
         root["alpha_cutoff"] = mat.alpha_cutoff;
-        root["alpha_mode"]   = alpha_mode_to_string(mat.alpha_mode);
+        root["alpha_mode"] = alpha_mode_to_string(mat.alpha_mode);
         root["double_sided"] = mat.double_sided;
 
         json textures = json::object();
@@ -94,39 +94,39 @@ namespace engine {
             return nullptr;
         }
 
-        auto mat  = std::make_shared<Material>();
+        auto mat = std::make_shared<Material>();
         mat->name = root.value("name", filepath.stem().string());
 
         if (root.contains("base_color") && root["base_color"].size() == 4) {
-            const auto& c          = root["base_color"];
+            const auto& c = root["base_color"];
             mat->base_color_factor = {c[0], c[1], c[2], c[3]};
         }
         if (root.contains("emissive") && root["emissive"].size() == 3) {
-            const auto& e        = root["emissive"];
+            const auto& e = root["emissive"];
             mat->emissive_factor = {e[0], e[1], e[2]};
         }
 
-        mat->metallic_factor  = root.value("metallic", 1.0f);
+        mat->metallic_factor = root.value("metallic", 1.0f);
         mat->roughness_factor = root.value("roughness", 1.0f);
-        mat->normal_scale     = root.value("normal_scale", 1.0f);
-        mat->ao_strength      = root.value("ao_strength", 1.0f);
-        mat->alpha_cutoff     = root.value("alpha_cutoff", 0.5f);
-        mat->alpha_mode       = alpha_mode_from_string(root.value("alpha_mode", std::string("Opaque")));
-        mat->double_sided     = root.value("double_sided", false);
+        mat->normal_scale = root.value("normal_scale", 1.0f);
+        mat->ao_strength = root.value("ao_strength", 1.0f);
+        mat->alpha_cutoff = root.value("alpha_cutoff", 0.5f);
+        mat->alpha_mode = alpha_mode_from_string(root.value("alpha_mode", std::string("Opaque")));
+        mat->double_sided = root.value("double_sided", false);
 
         if (root.contains("textures") && root["textures"].is_object()) {
-            const auto& t                  = root["textures"];
-            mat->albedo_handle             = resolve_tex_handle(t, "albedo", assets);
-            mat->normal_handle             = resolve_tex_handle(t, "normal", assets);
+            const auto& t = root["textures"];
+            mat->albedo_handle = resolve_tex_handle(t, "albedo", assets);
+            mat->normal_handle = resolve_tex_handle(t, "normal", assets);
             mat->metallic_roughness_handle = resolve_tex_handle(t, "metallic_roughness", assets);
-            mat->ao_handle                 = resolve_tex_handle(t, "ao", assets);
-            mat->emissive_handle           = resolve_tex_handle(t, "emissive", assets);
+            mat->ao_handle = resolve_tex_handle(t, "ao", assets);
+            mat->emissive_handle = resolve_tex_handle(t, "emissive", assets);
 
-            mat->albedo_map             = assets.get<Texture2D>(mat->albedo_handle);
-            mat->normal_map             = assets.get<Texture2D>(mat->normal_handle);
+            mat->albedo_map = assets.get<Texture2D>(mat->albedo_handle);
+            mat->normal_map = assets.get<Texture2D>(mat->normal_handle);
             mat->metallic_roughness_map = assets.get<Texture2D>(mat->metallic_roughness_handle);
-            mat->ao_map                 = assets.get<Texture2D>(mat->ao_handle);
-            mat->emissive_map           = assets.get<Texture2D>(mat->emissive_handle);
+            mat->ao_map = assets.get<Texture2D>(mat->ao_handle);
+            mat->emissive_map = assets.get<Texture2D>(mat->emissive_handle);
         }
 
         return mat;

@@ -65,9 +65,9 @@ namespace editor {
 
         const float window_padding_x = style.FramePadding.x * 2.0f;
         const float min_window_width
-            = static_cast<float>(min_required_slots) * slot_width
-            + static_cast<float>(min_required_slots - 1) * spacing_x
-            + window_padding_x + 16.0f;
+                = static_cast<float>(min_required_slots) * slot_width
+                + static_cast<float>(min_required_slots - 1) * spacing_x
+                + window_padding_x + 16.0f;
 
         constexpr float window_padding_y = 8.0f;
         constexpr float fixed_window_height = slot_height + window_padding_y;
@@ -79,14 +79,14 @@ namespace editor {
 
         ImGuiWindowClass window_class;
         window_class.DockNodeFlagsOverrideSet = ImGuiDockNodeFlags_NoResize
-            | ImGuiDockNodeFlags_NoSplit
-            | ImGuiDockNodeFlags_NoTabBar;
+                | ImGuiDockNodeFlags_NoSplit
+                | ImGuiDockNodeFlags_NoTabBar;
         ImGui::SetNextWindowClass(&window_class);
 
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(style.FramePadding.x, 4.0f));
         ImGuiWindowFlags flags = ImGuiWindowFlags_NoScrollbar
-            | ImGuiWindowFlags_NoScrollWithMouse
-            | ImGuiWindowFlags_NoTitleBar;
+                | ImGuiWindowFlags_NoScrollWithMouse
+                | ImGuiWindowFlags_NoTitleBar;
 
         if (ImGui::Begin("Toolbar", nullptr, flags)) {
             const ImVec2 avail = ImGui::GetContentRegionAvail();
@@ -163,9 +163,7 @@ namespace editor {
     }
 
     // TODO save / load button positions
-    void Toolbar::load_config() {
-    }
+    void Toolbar::load_config() {}
 
-    void Toolbar::save_config() {
-    }
+    void Toolbar::save_config() {}
 }

@@ -34,14 +34,14 @@ namespace engine {
         [[nodiscard]] static std::expected<PreprocessedShader, std::string> preprocess_file(
             const std::filesystem::path& filepath,
             std::span<const std::filesystem::path> include_roots = {},
-            std::span<const ShaderDefine> defines                = {}
+            std::span<const ShaderDefine> defines = {}
         );
 
         [[nodiscard]] static std::expected<PreprocessedShader, std::string> preprocess_source(
             std::string_view source,
-            const std::filesystem::path& virtual_path            = {},
+            const std::filesystem::path& virtual_path = {},
             std::span<const std::filesystem::path> include_roots = {},
-            std::span<const ShaderDefine> defines                = {}
+            std::span<const ShaderDefine> defines = {}
         );
     };
 }

@@ -189,9 +189,9 @@ namespace engine {
         AssetHandle sound_handle{0};
         std::string filepath{};
 
-        float volume    = 1.0f;
-        float pitch     = 1.0f;
-        bool loop       = false;
+        float volume = 1.0f;
+        float pitch = 1.0f;
+        bool loop = false;
         bool is_spatial = true; // true = 3D Spatial Audio, false = 2D
 
         float min_distance = 1.0f;

@@ -337,7 +337,7 @@ public:
         const uint32_t h = context.window.height();
         if (w == 0 || h == 0) return;
 
-        time_     += dt;
+        time_ += dt;
         auto& ctx = context.render_context;
         ScopedDebugGroup frame_group(ctx, "FramebufferTextureTestLayer");
 
@@ -424,10 +424,10 @@ public:
             Framebuffer::unbind();
 
             if (!readback_verified_) {
-                const uint32_t bg      = mrt_fbo_.read_pixel_uint(1, 10, 10);
-                const uint32_t id1     = mrt_fbo_.read_pixel_uint(1, 70, 128);
-                const uint32_t id2     = mrt_fbo_.read_pixel_uint(1, 128, 128);
-                const uint32_t id3     = mrt_fbo_.read_pixel_uint(1, 185, 128);
+                const uint32_t bg = mrt_fbo_.read_pixel_uint(1, 10, 10);
+                const uint32_t id1 = mrt_fbo_.read_pixel_uint(1, 70, 128);
+                const uint32_t id2 = mrt_fbo_.read_pixel_uint(1, 128, 128);
+                const uint32_t id3 = mrt_fbo_.read_pixel_uint(1, 185, 128);
                 const uint32_t overlap = mrt_fbo_.read_pixel_uint(1, 99, 128); // Quad 1 & 2 overlap; z=0.2 wins
 
                 CORE_ASSERT(bg == 0, "Expected background picking ID 0");
@@ -499,9 +499,9 @@ public:
             ctx.clear(0.03f, 0.03f, 0.04f, 1.0f, ClearFlags::Color);
 
             const uint32_t pad = 6;
-            const uint32_t hw  = w / 2;
-            const uint32_t hh  = h / 2;
-            const uint32_t qw  = w / 4;
+            const uint32_t hw = w / 2;
+            const uint32_t hh = h / 2;
+            const uint32_t qw = w / 4;
 
             auto draw_tex_tile = [&](const uint32_t x, const uint32_t y, const uint32_t tw, const uint32_t th,
                                      const Texture2D& tex, const float lod = 0.0f) {

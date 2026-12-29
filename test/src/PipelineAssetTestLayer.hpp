@@ -156,14 +156,14 @@ vec3 get_shared_tint() {
         // 3. Camera, Floor & Overlay Quad Geometry
         // -----------------------------------------------------------------
         const float aspect = context.window.height() > 0
-                                 ? static_cast<float>(context.window.width()) / static_cast<float>(context.window.height())
-                                 : 16.0f / 9.0f;
+                             ? static_cast<float>(context.window.width()) / static_cast<float>(context.window.height())
+                             : 16.0f / 9.0f;
         camera_ = Camera(45.0f, aspect, 0.1f, 100.0f);
         camera_.set_target({0.0f, 0.4f, 0.0f});
         camera_.set_distance(8.5f);
 
         floor_mesh_ = Mesh::create_plane();
-        floor_mat_  = Material{
+        floor_mat_ = Material{
             .name              = "Floor",
             .base_color_factor = {0.14f, 0.16f, 0.20f, 1.0f},
             .metallic_factor   = 0.2f,
@@ -181,9 +181,9 @@ vec3 get_shared_tint() {
         quad_vbo_ = Buffer(sizeof(quad_verts), quad_verts, BufferUsage::Static);
         quad_ibo_ = Buffer(sizeof(quad_indices), quad_indices, BufferUsage::Static);
         quad_vao_ = VertexArray(BufferLayout{
-                                    {ShaderDataType::Float3, "a_Pos"},
-                                    {ShaderDataType::Float2, "a_UV"}
-                                });
+            {ShaderDataType::Float3, "a_Pos"},
+            {ShaderDataType::Float2, "a_UV"}
+        });
         quad_vao_.bind_vertex_buffer(quad_vbo_);
         quad_vao_.bind_index_buffer(quad_ibo_);
     }
@@ -222,31 +222,31 @@ vec3 get_shared_tint() {
         // -----------------------------------------------------------------
         auto& renderer = context.renderer;
         renderer.begin_scene(
-                             CameraUniformData{
-                                 .view            = camera_.view(),
-                                 .projection      = camera_.projection(),
-                                 .view_projection = camera_.view_projection(),
-                                 .position        = glm::vec4(camera_.position(), 1.0f)
-                             },
-                             FrameUniformData{
-                                 .viewport_size = {static_cast<float>(w), static_cast<float>(h)},
-                                 .time          = time_,
-                                 .delta_time    = dt
-                             }
-                            );
+            CameraUniformData{
+                .view            = camera_.view(),
+                .projection      = camera_.projection(),
+                .view_projection = camera_.view_projection(),
+                .position        = glm::vec4(camera_.position(), 1.0f)
+            },
+            FrameUniformData{
+                .viewport_size = {static_cast<float>(w), static_cast<float>(h)},
+                .time          = time_,
+                .delta_time    = dt
+            }
+        );
 
         renderer.set_directional_light(DirectionalLight{
-                                           .direction = {0.45f, 0.85f, 0.55f},
-                                           .color     = {1.0f, 0.98f, 0.94f},
-                                           .intensity = 2.4f
-                                       });
+            .direction = {0.45f, 0.85f, 0.55f},
+            .color     = {1.0f, 0.98f, 0.94f},
+            .intensity = 2.4f
+        });
         renderer.set_ambient_light({0.7f, 0.78f, 0.92f}, 0.14f);
         renderer.submit_point_light(PointLight{
-                                        .position  = {std::cos(time_) * 3.5f, 2.2f, std::sin(time_) * 3.5f},
-                                        .color     = {0.4f, 0.75f, 1.0f},
-                                        .intensity = 10.0f,
-                                        .radius    = 12.0f
-                                    });
+            .position  = {std::cos(time_) * 3.5f, 2.2f, std::sin(time_) * 3.5f},
+            .color     = {0.4f, 0.75f, 1.0f},
+            .intensity = 10.0f,
+            .radius    = 12.0f
+        });
 
         glm::mat4 floor_xf(1.0f);
         floor_xf = glm::translate(floor_xf, {0.0f, -0.45f, 0.0f});
@@ -266,11 +266,11 @@ vec3 get_shared_tint() {
         {
             ScopedDebugGroup dbg(ctx, "Shader Variant Badges");
             ctx.apply_state(RenderState{
-                                .depth_test  = false,
-                                .depth_write = false,
-                                .blend_mode  = BlendMode::None,
-                                .cull_mode   = CullMode::None
-                            });
+                .depth_test  = false,
+                .depth_write = false,
+                .blend_mode  = BlendMode::None,
+                .cull_mode   = CullMode::None
+            });
 
             quad_vao_.bind();
 
@@ -303,9 +303,9 @@ private:
         std::string out;
         out.reserve(((len + 2) / 3) * 4);
         for (size_t i = 0; i < len; i += 3) {
-            const uint32_t b0     = data[i];
-            const uint32_t b1     = (i + 1 < len) ? data[i + 1] : 0;
-            const uint32_t b2     = (i + 2 < len) ? data[i + 2] : 0;
+            const uint32_t b0 = data[i];
+            const uint32_t b1 = (i + 1 < len) ? data[i + 1] : 0;
+            const uint32_t b2 = (i + 2 < len) ? data[i + 2] : 0;
             const uint32_t triple = (b0 << 16) | (b1 << 8) | b2;
             out.push_back(table[(triple >> 18) & 0x3F]);
             out.push_back(table[(triple >> 12) & 0x3F]);

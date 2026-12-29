@@ -17,14 +17,14 @@ namespace engine {
 
     glm::mat4 TransformComponent::get_matrix() const {
         if (is_dirty_ || position != last_position_ || rotation != last_rotation_ || scale != last_scale_) {
-            glm::mat4 mat  = glm::translate(glm::mat4(1.0f), position);
-            mat            *= glm::toMat4(get_orientation());
+            glm::mat4 mat = glm::translate(glm::mat4(1.0f), position);
+            mat *= glm::toMat4(get_orientation());
             cached_matrix_ = glm::scale(mat, scale);
 
             last_position_ = position;
             last_rotation_ = rotation;
-            last_scale_    = scale;
-            is_dirty_      = false;
+            last_scale_ = scale;
+            is_dirty_ = false;
         }
 
         return cached_matrix_;
@@ -62,8 +62,8 @@ namespace engine {
     void CameraComponent::set_far_clip(float far_c) { far_clip = far_c; }
 
     void CameraComponent::update_matrices(const TransformComponent& transform) {
-        projection_      = glm::perspective(glm::radians(fov), aspect_ratio, near_clip, far_clip);
-        view_            = glm::lookAt(transform.position, transform.position + transform.get_forward(), transform.get_up());
+        projection_ = glm::perspective(glm::radians(fov), aspect_ratio, near_clip, far_clip);
+        view_ = glm::lookAt(transform.position, transform.position + transform.get_forward(), transform.get_up());
         view_projection_ = projection_ * view_;
     }
 }

@@ -33,7 +33,7 @@ public:
         // -----------------------------------------------------------------
         {
             constexpr std::array<uint32_t, 8> src_vals = {10, 20, 30, 40, 50, 60, 70, 80};
-            constexpr std::array<uint32_t, 8> zeros    = {};
+            constexpr std::array<uint32_t, 8> zeros = {};
 
             const Buffer src(sizeof(src_vals), src_vals.data(), BufferUsage::Static);
             Buffer dst(sizeof(src_vals), zeros.data(), BufferUsage::Dynamic);
@@ -196,9 +196,9 @@ public:
         // -----------------------------------------------------------------
         constexpr float positions[] = {
             -0.5f, -0.5f, 0.0f,
-             0.5f, -0.5f, 0.0f,
-             0.5f,  0.5f, 0.0f,
-            -0.5f,  0.5f, 0.0f,
+            0.5f, -0.5f, 0.0f,
+            0.5f, 0.5f, 0.0f,
+            -0.5f, 0.5f, 0.0f,
         };
         constexpr float uvs[] = {
             0.0f, 0.0f,
@@ -208,8 +208,8 @@ public:
         };
         constexpr uint32_t indices[] = {0, 1, 2, 2, 3, 0};
 
-        pos_vbo_  = Buffer(sizeof(positions), positions, BufferUsage::Static);
-        uv_vbo_   = Buffer(sizeof(uvs), uvs, BufferUsage::Static);
+        pos_vbo_ = Buffer(sizeof(positions), positions, BufferUsage::Static);
+        uv_vbo_ = Buffer(sizeof(uvs), uvs, BufferUsage::Static);
         quad_ibo_ = Buffer(sizeof(indices), indices, BufferUsage::Static);
 
         // 3-frame ring buffer using BufferUsage::Persistent (zero-copy mapped memory)
@@ -239,11 +239,11 @@ public:
                 .divisor       = 0
             },
             VertexStream{
-                .layout        = {
-                    {ShaderDataType::Mat4,   "a_Transform"},
+                .layout = {
+                    {ShaderDataType::Mat4, "a_Transform"},
                     {ShaderDataType::Float4, "a_Color"},
-                    {ShaderDataType::UInt,   "a_PatternID"},
-                    {ShaderDataType::UInt3,  "a_Extra"}
+                    {ShaderDataType::UInt, "a_PatternID"},
+                    {ShaderDataType::UInt3, "a_Extra"}
                 },
                 .binding_index = 2,
                 .divisor       = 1
@@ -264,14 +264,16 @@ public:
         };
 
         const size_t ubo_align = static_cast<size_t>(std::max(context.render_context.capabilities().ubo_offset_alignment, 16));
-        ubo_stride_            = align_up(sizeof(RangeBlock), ubo_align);
-        range_ubo_             = Buffer(3 * ubo_stride_, nullptr, BufferUsage::Dynamic);
+        ubo_stride_ = align_up(sizeof(RangeBlock), ubo_align);
+        range_ubo_ = Buffer(3 * ubo_stride_, nullptr, BufferUsage::Dynamic);
 
-        const std::array<RangeBlock, 3> blocks = {{
-            {.rect = {-0.52f, -0.30f, 0.72f, 0.14f}, .color = {0.95f, 0.30f, 0.30f, 1.0f}},
-            {.rect = {-0.52f, -0.52f, 0.72f, 0.14f}, .color = {0.25f, 0.88f, 0.48f, 1.0f}},
-            {.rect = {-0.52f, -0.74f, 0.72f, 0.14f}, .color = {0.25f, 0.58f, 0.98f, 1.0f}},
-        }};
+        const std::array<RangeBlock, 3> blocks = {
+            {
+                {.rect = {-0.52f, -0.30f, 0.72f, 0.14f}, .color = {0.95f, 0.30f, 0.30f, 1.0f}},
+                {.rect = {-0.52f, -0.52f, 0.72f, 0.14f}, .color = {0.25f, 0.88f, 0.48f, 1.0f}},
+                {.rect = {-0.52f, -0.74f, 0.72f, 0.14f}, .color = {0.25f, 0.58f, 0.98f, 1.0f}},
+            }
+        };
         for (size_t i = 0; i < blocks.size(); ++i) {
             range_ubo_.set_data(&blocks[i], sizeof(RangeBlock), i * ubo_stride_);
         }
@@ -280,25 +282,29 @@ public:
         // 4. Packed SSBO for bind_storage_range() + GPU copy_to()
         // -----------------------------------------------------------------
         const size_t ssbo_align = std::max<size_t>(256, ubo_align);
-        ssbo_stride_            = align_up(4 * sizeof(glm::vec4), ssbo_align);
-        range_ssbo_             = Buffer(2 * ssbo_stride_, nullptr, BufferUsage::Dynamic);
+        ssbo_stride_ = align_up(4 * sizeof(glm::vec4), ssbo_align);
+        range_ssbo_ = Buffer(2 * ssbo_stride_, nullptr, BufferUsage::Dynamic);
 
         // Slice 0: uploaded via set_data (warm palette)
-        constexpr std::array<glm::vec4, 4> warm_colors = {{
-            {0.96f, 0.26f, 0.22f, 1.0f},
-            {0.98f, 0.56f, 0.16f, 1.0f},
-            {0.96f, 0.84f, 0.20f, 1.0f},
-            {0.98f, 0.42f, 0.62f, 1.0f},
-        }};
+        constexpr std::array<glm::vec4, 4> warm_colors = {
+            {
+                {0.96f, 0.26f, 0.22f, 1.0f},
+                {0.98f, 0.56f, 0.16f, 1.0f},
+                {0.96f, 0.84f, 0.20f, 1.0f},
+                {0.98f, 0.42f, 0.62f, 1.0f},
+            }
+        };
         range_ssbo_.set_data(warm_colors.data(), sizeof(warm_colors), 0);
 
         // Slice 1: populated via GPU-to-GPU copy_to() (cool palette)
-        constexpr std::array<glm::vec4, 4> cool_colors = {{
-            {0.16f, 0.86f, 0.78f, 1.0f},
-            {0.20f, 0.62f, 0.98f, 1.0f},
-            {0.48f, 0.36f, 0.96f, 1.0f},
-            {0.78f, 0.30f, 0.92f, 1.0f},
-        }};
+        constexpr std::array<glm::vec4, 4> cool_colors = {
+            {
+                {0.16f, 0.86f, 0.78f, 1.0f},
+                {0.20f, 0.62f, 0.98f, 1.0f},
+                {0.48f, 0.36f, 0.96f, 1.0f},
+                {0.78f, 0.30f, 0.92f, 1.0f},
+            }
+        };
         const Buffer cool_src(sizeof(cool_colors), cool_colors.data(), BufferUsage::Static);
         cool_src.copy_to(range_ssbo_, sizeof(cool_colors), 0, ssbo_stride_);
 
@@ -345,28 +351,30 @@ public:
         {
             ScopedDebugGroup dbg(ctx, "2. Multi-Stream Instanced + Persistent Buffer");
 
-            const float aspect      = static_cast<float>(w) / static_cast<float>(h);
+            const float aspect = static_cast<float>(w) / static_cast<float>(h);
             const size_t slot_bytes = INSTANCE_COUNT * sizeof(InstanceData);
-            const size_t byte_off   = ring_index_ * slot_bytes;
+            const size_t byte_off = ring_index_ * slot_bytes;
             auto* dst = reinterpret_cast<InstanceData*>(static_cast<uint8_t*>(instance_vbo_.mapped_data()) + byte_off);
 
-            constexpr std::array<glm::vec4, INSTANCE_COUNT> palette = {{
-                {0.95f, 0.32f, 0.32f, 1.0f},
-                {0.96f, 0.62f, 0.20f, 1.0f},
-                {0.94f, 0.86f, 0.24f, 1.0f},
-                {0.34f, 0.88f, 0.44f, 1.0f},
-                {0.20f, 0.84f, 0.82f, 1.0f},
-                {0.26f, 0.58f, 0.98f, 1.0f},
-                {0.58f, 0.38f, 0.96f, 1.0f},
-                {0.90f, 0.36f, 0.78f, 1.0f},
-            }};
+            constexpr std::array<glm::vec4, INSTANCE_COUNT> palette = {
+                {
+                    {0.95f, 0.32f, 0.32f, 1.0f},
+                    {0.96f, 0.62f, 0.20f, 1.0f},
+                    {0.94f, 0.86f, 0.24f, 1.0f},
+                    {0.34f, 0.88f, 0.44f, 1.0f},
+                    {0.20f, 0.84f, 0.82f, 1.0f},
+                    {0.26f, 0.58f, 0.98f, 1.0f},
+                    {0.58f, 0.38f, 0.96f, 1.0f},
+                    {0.90f, 0.36f, 0.78f, 1.0f},
+                }
+            };
 
             for (uint32_t i = 0; i < INSTANCE_COUNT; ++i) {
                 const uint32_t col = i % 4;
                 const uint32_t row = i / 4;
 
-                const float cx    = -0.66f + static_cast<float>(col) * 0.44f;
-                const float cy    =  0.66f - static_cast<float>(row) * 0.42f;
+                const float cx = -0.66f + static_cast<float>(col) * 0.44f;
+                const float cy = 0.66f - static_cast<float>(row) * 0.42f;
                 const float angle = time_ * (row == 0 ? 0.9f : -0.9f) + static_cast<float>(i) * 0.4f;
                 const float scale = 0.26f + 0.03f * std::sin(time_ * 2.5f + static_cast<float>(i));
 
@@ -441,15 +449,16 @@ private:
         uint32_t pattern_id{0};    // 4 bytes
         glm::uvec3 extra{0};       // 12 bytes
     };
+
     static_assert(sizeof(InstanceData) == 96, "InstanceData must be tightly packed to match BufferLayout");
 
     struct alignas(16) RangeBlock {
-        glm::vec4 rect{0.0f};  // xy = center, zw = scale
+        glm::vec4 rect{0.0f}; // xy = center, zw = scale
         glm::vec4 color{1.0f};
     };
 
     static constexpr uint32_t INSTANCE_COUNT = 8;
-    static constexpr size_t RING_SLOTS       = 3;
+    static constexpr size_t RING_SLOTS = 3;
 
     Shader bg_shader_;
     Shader instanced_shader_;

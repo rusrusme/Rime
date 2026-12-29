@@ -31,23 +31,23 @@ class ScenePipelineTestLayer final : public Layer {
 public:
     void on_attach(SystemContext& context) override {
         const float aspect = context.window.height() > 0
-                                 ? static_cast<float>(context.window.width()) / static_cast<float>(context.window.height())
-                                 : 16.0f / 9.0f;
+                             ? static_cast<float>(context.window.width()) / static_cast<float>(context.window.height())
+                             : 16.0f / 9.0f;
         camera_ = Camera(45.0f, aspect, 0.1f, 100.0f);
         camera_.set_target({0.0f, 0.0f, 0.0f});
         camera_.set_distance(12.0f);
 
         // Configure custom clear color & enable frustum culling
         context.renderer.set_settings(SceneRenderSettings{
-                                                .clear_color     = {0.04f, 0.05f, 0.07f, 1.0f},
-                                                .frustum_culling = true,
-                                                .wireframe       = false
-                                            });
+            .clear_color     = {0.04f, 0.05f, 0.07f, 1.0f},
+            .frustum_culling = true,
+            .wireframe       = false
+        });
 
         // Shared primitives
         sphere_mesh_ = Mesh::create_sphere(32, 32);
-        cube_mesh_   = Mesh::create_cube();
-        plane_mesh_  = Mesh::create_plane();
+        cube_mesh_ = Mesh::create_cube();
+        plane_mesh_ = Mesh::create_plane();
 
         // -----------------------------------------------------------------
         // Materials
@@ -162,10 +162,10 @@ public:
         // 1. Lighting UBO: Dim cool moonlight + 3 orbiting RGB point lights
         // -----------------------------------------------------------------
         renderer.set_directional_light(DirectionalLight{
-                                           .direction = {0.35f, 0.85f, 0.40f},
-                                           .color     = {0.75f, 0.82f, 1.00f},
-                                           .intensity = 0.55f
-                                       });
+            .direction = {0.35f, 0.85f, 0.40f},
+            .color     = {0.75f, 0.82f, 1.00f},
+            .intensity = 0.55f
+        });
         renderer.set_ambient_light({0.55f, 0.65f, 0.85f}, 0.06f);
 
         const std::array<glm::vec3, 3> light_colors = {
@@ -178,15 +178,15 @@ public:
 
         for (size_t i = 0; i < 3; ++i) {
             const float angle = time_ * 0.75f + static_cast<float>(i) * (glm::two_pi<float>() / 3.0f);
-            const float y     = 0.85f + 0.45f * std::sin(time_ * 1.6f + static_cast<float>(i) * 2.1f);
+            const float y = 0.85f + 0.45f * std::sin(time_ * 1.6f + static_cast<float>(i) * 2.1f);
             const glm::vec3 pos{std::cos(angle) * 3.8f, y, std::sin(angle) * 3.8f};
 
             renderer.submit_point_light(PointLight{
-                                            .position  = pos,
-                                            .color     = light_colors[i],
-                                            .intensity = 18.0f,
-                                            .radius    = 11.0f
-                                        });
+                .position  = pos,
+                .color     = light_colors[i],
+                .intensity = 18.0f,
+                .radius    = 11.0f
+            });
 
             // Small emissive bulb marking each point light's position
             glm::mat4 bulb_xf(1.0f);
@@ -211,7 +211,7 @@ public:
         // -----------------------------------------------------------------
         for (uint32_t i = 0; i < INTERLEAVED_COUNT; ++i) {
             const float angle = (static_cast<float>(i) / static_cast<float>(INTERLEAVED_COUNT)) * glm::two_pi<float>();
-            const float rad   = (i % 2 == 0) ? 4.4f : 3.2f;
+            const float rad = (i % 2 == 0) ? 4.4f : 3.2f;
             const glm::vec3 pos{std::cos(angle) * rad, -0.85f, std::sin(angle) * rad};
 
             glm::mat4 xf(1.0f);
@@ -219,7 +219,7 @@ public:
             xf = glm::rotate(xf, -angle, {0.0f, 1.0f, 0.0f});
             xf = glm::scale(xf, glm::vec3(0.95f));
 
-            const Mesh* mesh    = (i % 2 == 0) ? sphere_mesh_.get() : cube_mesh_.get();
+            const Mesh* mesh = (i % 2 == 0) ? sphere_mesh_.get() : cube_mesh_.get();
             const Material* mat = (i % 2 == 0) ? &dark_metal_mat_ : &satin_ceramic_mat_;
             renderer.submit(mesh, xf, mat);
         }
@@ -275,7 +275,7 @@ public:
                       s.material_binds, s.mesh_binds, s.triangle_count);
 
             last_logged_culled_ = s.culled_submeshes;
-            verified_           = true;
+            verified_ = true;
         }
         else if (s.culled_submeshes != last_logged_culled_) {
             CORE_INFO("[RenderStats] visible={}/{} | culled={} | opaque={} | transparent={} | mat_binds={} | mesh_binds={}",
@@ -292,7 +292,7 @@ public:
 
 private:
     static constexpr uint32_t INTERLEAVED_COUNT = 16;
-    static constexpr uint32_t OFFSCREEN_COUNT   = 12;
+    static constexpr uint32_t OFFSCREEN_COUNT = 12;
 
     Camera camera_;
     CameraController camera_controller_;

@@ -13,18 +13,19 @@
 
 namespace engine {
     struct TextureSpec {
-        uint32_t width           = 1;
-        uint32_t height          = 1;
-        uint32_t samples         = 1;
-        TextureFormat format     = TextureFormat::RGBA8;
+        uint32_t width = 1;
+        uint32_t height = 1;
+        uint32_t layers = 1;
+        uint32_t samples = 1;
+        TextureFormat format = TextureFormat::RGBA8;
         TextureFilter min_filter = TextureFilter::Linear;
         TextureFilter mag_filter = TextureFilter::Linear;
-        TextureWrap wrap_s       = TextureWrap::Repeat;
-        TextureWrap wrap_t       = TextureWrap::Repeat;
+        TextureWrap wrap_s = TextureWrap::Repeat;
+        TextureWrap wrap_t = TextureWrap::Repeat;
         std::array<float, 4> border_color{1.0f, 1.0f, 1.0f, 1.0f};
         bool generate_mipmaps = true;
-        bool depth_compare    = false; // Enables hardware PCF (sampler2DShadow) for depth formats
-        float max_anisotropy  = 8.0f;
+        bool depth_compare = false; // Enables hardware PCF (sampler2DShadow) for depth formats
+        float max_anisotropy = 8.0f;
     };
 
     class Texture2D {
@@ -35,7 +36,7 @@ namespace engine {
         explicit Texture2D(const std::filesystem::path& filepath, TextureSpec spec = {}, bool flip_y = true);
         ~Texture2D();
 
-        Texture2D(const Texture2D&)            = delete;
+        Texture2D(const Texture2D&) = delete;
         Texture2D& operator=(const Texture2D&) = delete;
         Texture2D(Texture2D&& other) noexcept;
         Texture2D& operator=(Texture2D&& other) noexcept;
@@ -61,7 +62,7 @@ namespace engine {
         void release();
 
         uint32_t renderer_id_ = 0;
-        uint32_t mip_levels_  = 1;
+        uint32_t mip_levels_ = 1;
         TextureSpec spec_{};
     };
 }

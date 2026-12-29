@@ -59,7 +59,7 @@ namespace engine {
             for (const auto& [stage, source] : preprocessed.stages) {
                 const GLuint shader = glCreateShader(to_gl_stage(stage));
                 const char* src_ptr = source.c_str();
-                const auto src_len  = static_cast<GLint>(source.size());
+                const auto src_len = static_cast<GLint>(source.size());
                 glShaderSource(shader, 1, &src_ptr, &src_len);
                 glCompileShader(shader);
 
@@ -156,14 +156,14 @@ namespace engine {
     Shader& Shader::operator=(Shader&& other) noexcept {
         if (this != &other) {
             release();
-            renderer_id_           = std::exchange(other.renderer_id_, 0);
-            name_                  = std::move(other.name_);
-            filepath_              = std::move(other.filepath_);
-            include_roots_         = std::move(other.include_roots_);
-            defines_               = std::move(other.defines_);
-            dependencies_          = std::move(other.dependencies_);
+            renderer_id_ = std::exchange(other.renderer_id_, 0);
+            name_ = std::move(other.name_);
+            filepath_ = std::move(other.filepath_);
+            include_roots_ = std::move(other.include_roots_);
+            defines_ = std::move(other.defines_);
+            dependencies_ = std::move(other.dependencies_);
             dependency_timestamps_ = std::move(other.dependency_timestamps_);
-            uniform_cache_         = std::move(other.uniform_cache_);
+            uniform_cache_ = std::move(other.uniform_cache_);
         }
         return *this;
     }

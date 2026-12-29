@@ -13,9 +13,9 @@
 
 namespace engine {
     struct FramebufferSpec {
-        uint32_t width     = 0;
-        uint32_t height    = 0;
-        uint32_t samples   = 1;
+        uint32_t width = 0;
+        uint32_t height = 0;
+        uint32_t samples = 1;
         bool depth_compare = false; // Enables hardware PCF on depth attachment (shadow maps)
         std::vector<TextureFormat> attachments;
     };
@@ -26,7 +26,7 @@ namespace engine {
         explicit Framebuffer(FramebufferSpec spec);
         ~Framebuffer();
 
-        Framebuffer(const Framebuffer&)            = delete;
+        Framebuffer(const Framebuffer&) = delete;
         Framebuffer& operator=(const Framebuffer&) = delete;
         Framebuffer(Framebuffer&& other) noexcept;
         Framebuffer& operator=(Framebuffer&& other) noexcept;
@@ -46,10 +46,10 @@ namespace engine {
 
         // Blit or resolve MSAA into another Framebuffer
         void blit_to(const Framebuffer& target,
-                     ClearFlags mask          = ClearFlags::Color,
+                     ClearFlags mask = ClearFlags::Color,
                      uint32_t src_color_index = 0,
                      uint32_t dst_color_index = 0,
-                     TextureFilter filter     = TextureFilter::Linear) const;
+                     TextureFilter filter = TextureFilter::Linear) const;
 
         void blit_to_screen(uint32_t target_width,
                             uint32_t target_height,

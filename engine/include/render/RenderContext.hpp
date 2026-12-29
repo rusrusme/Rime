@@ -31,9 +31,9 @@ namespace engine {
         void set_scissor_test(bool enabled);
         void set_scissor_rect(uint32_t x, uint32_t y, uint32_t width, uint32_t height);
 
-        void clear(float r          = 0.0f, float g = 0.0f, float b = 0.0f, float a = 1.0f,
+        void clear(float r = 0.0f, float g = 0.0f, float b = 0.0f, float a = 1.0f,
                    ClearFlags flags = ClearFlags::ColorDepth,
-                   float depth      = 1.0f, int32_t stencil = 0);
+                   float depth = 1.0f, int32_t stencil = 0);
 
         // Granular cached state setters
         void set_depth_test(bool enabled);
@@ -49,27 +49,27 @@ namespace engine {
 
         // Draw commands
         void draw_indexed(uint32_t index_count,
-                          uint32_t first_index       = 0,
-                          int32_t vertex_offset      = 0,
+                          uint32_t first_index = 0,
+                          int32_t vertex_offset = 0,
                           PrimitiveTopology topology = PrimitiveTopology::Triangles,
-                          IndexType index_type       = IndexType::UInt32) const;
+                          IndexType index_type = IndexType::UInt32) const;
 
         void draw_indexed_instanced(uint32_t index_count,
                                     uint32_t instance_count,
-                                    uint32_t first_index       = 0,
-                                    int32_t vertex_offset      = 0,
-                                    uint32_t base_instance     = 0,
+                                    uint32_t first_index = 0,
+                                    int32_t vertex_offset = 0,
+                                    uint32_t base_instance = 0,
                                     PrimitiveTopology topology = PrimitiveTopology::Triangles,
-                                    IndexType index_type       = IndexType::UInt32) const;
+                                    IndexType index_type = IndexType::UInt32) const;
 
         void draw_arrays(uint32_t vertex_count,
-                         uint32_t first             = 0,
+                         uint32_t first = 0,
                          PrimitiveTopology topology = PrimitiveTopology::Triangles) const;
 
         void draw_arrays_instanced(uint32_t vertex_count,
                                    uint32_t instance_count,
-                                   uint32_t first             = 0,
-                                   uint32_t base_instance     = 0,
+                                   uint32_t first = 0,
+                                   uint32_t base_instance = 0,
                                    PrimitiveTopology topology = PrimitiveTopology::Triangles) const;
 
         // Compute
@@ -96,7 +96,7 @@ namespace engine {
 
         ~ScopedDebugGroup() { ctx_.pop_debug_group(); }
 
-        ScopedDebugGroup(const ScopedDebugGroup&)            = delete;
+        ScopedDebugGroup(const ScopedDebugGroup&) = delete;
         ScopedDebugGroup& operator=(const ScopedDebugGroup&) = delete;
 
     private:

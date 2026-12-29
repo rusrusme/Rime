@@ -54,9 +54,9 @@ namespace engine {
     VertexArray& VertexArray::operator=(VertexArray&& other) noexcept {
         if (this != &other) {
             release();
-            renderer_id_       = std::exchange(other.renderer_id_, 0);
+            renderer_id_ = std::exchange(other.renderer_id_, 0);
             next_attrib_index_ = std::exchange(other.next_attrib_index_, 0);
-            binding_strides_   = std::move(other.binding_strides_);
+            binding_strides_ = std::move(other.binding_strides_);
         }
         return *this;
     }
@@ -91,7 +91,7 @@ namespace engine {
 
         for (const auto& element : layout) {
             const GLenum gl_type = to_gl_base_type(element.type);
-            const auto count     = static_cast<GLint>(element.component_count());
+            const auto count = static_cast<GLint>(element.component_count());
 
             if (element.is_matrix()) {
                 const size_t col_stride = sizeof(float) * static_cast<size_t>(count);

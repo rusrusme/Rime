@@ -47,8 +47,8 @@ public:
 
         // Camera setup (orbitable with RMB, pan with MMB, zoom with scroll)
         const float aspect = context.window.height() > 0
-                                 ? static_cast<float>(context.window.width()) / static_cast<float>(context.window.height())
-                                 : 16.0f / 9.0f;
+                             ? static_cast<float>(context.window.width()) / static_cast<float>(context.window.height())
+                             : 16.0f / 9.0f;
         camera_ = Camera(45.0f, aspect, 0.1f, 100.0f);
         camera_.set_target({0.0f, 0.0f, 0.0f});
         camera_.set_distance(11.5f);
@@ -58,23 +58,23 @@ public:
         // 1. Primitives & Procedural Textures
         // -----------------------------------------------------------------
         sphere_mesh_ = Mesh::create_sphere(32, 32);
-        cube_mesh_   = Mesh::create_cube();
-        plane_mesh_  = Mesh::create_plane();
+        cube_mesh_ = Mesh::create_cube();
+        plane_mesh_ = Mesh::create_plane();
 
         albedo_checker_tex_ = create_checker_albedo_texture(256);
-        mr_checker_tex_     = create_checker_mr_texture(256);
-        normal_studs_tex_   = create_stud_normal_texture(256);
-        ao_panel_tex_       = create_panel_ao_texture(128);
-        emissive_ring_tex_  = create_emissive_ring_texture(256);
-        cutout_grate_tex_   = create_cutout_grate_texture(256);
+        mr_checker_tex_ = create_checker_mr_texture(256);
+        normal_studs_tex_ = create_stud_normal_texture(256);
+        ao_panel_tex_ = create_panel_ao_texture(128);
+        emissive_ring_tex_ = create_emissive_ring_texture(256);
+        cutout_grate_tex_ = create_cutout_grate_texture(256);
 
         // Verify mapped material UBO generation
         {
             Material probe{};
-            probe.normal_map              = normal_studs_tex_;
-            probe.ao_map                  = ao_panel_tex_;
-            probe.alpha_mode              = AlphaMode::Mask;
-            probe.alpha_cutoff            = 0.5f;
+            probe.normal_map = normal_studs_tex_;
+            probe.ao_map = ao_panel_tex_;
+            probe.alpha_mode = AlphaMode::Mask;
+            probe.alpha_cutoff = 0.5f;
             const MaterialUniformData ubo = probe.to_uniform_data();
             CORE_ASSERT(ubo.normal_scale == 1.0f && ubo.ao_strength == 1.0f && ubo.alpha_cutoff == 0.5f,
                         "Mapped Material::to_uniform_data() mismatch");
@@ -261,17 +261,17 @@ public:
         // Same mesh overridden by a temporary rvalue Material (tests transient_materials_ deque)
         const float pulse = 0.5f + 0.5f * std::sin(time_ * 3.0f);
         renderer.submit(
-                        multi_submesh_mesh_.get(),
-                        make_transform({3.3f, -2.0f, 0.0f}, time_ * 0.65f, 0.0f, 1.0f),
-                        Material{
-                            .name              = "TransientPulse",
-                            .emissive_map      = emissive_ring_tex_,
-                            .base_color_factor = {0.15f, 0.20f, 0.30f, 1.0f},
-                            .emissive_factor   = {0.15f, 0.95f * pulse + 0.25f, 1.4f * pulse + 0.3f},
-                            .metallic_factor   = 0.8f,
-                            .roughness_factor  = 0.25f
-                        }
-                       );
+            multi_submesh_mesh_.get(),
+            make_transform({3.3f, -2.0f, 0.0f}, time_ * 0.65f, 0.0f, 1.0f),
+            Material{
+                .name              = "TransientPulse",
+                .emissive_map      = emissive_ring_tex_,
+                .base_color_factor = {0.15f, 0.20f, 0.30f, 1.0f},
+                .emissive_factor   = {0.15f, 0.95f * pulse + 0.25f, 1.4f * pulse + 0.3f},
+                .metallic_factor   = 0.8f,
+                .roughness_factor  = 0.25f
+            }
+        );
 
         renderer.end_scene(nullptr, w, h);
     }
@@ -284,12 +284,12 @@ private:
         const uint32_t cell = size / 6;
         for (uint32_t y = 0; y < size; ++y) {
             for (uint32_t x = 0; x < size; ++x) {
-                const bool alt   = (((x / cell) + (y / cell)) % 2) == 0;
+                const bool alt = (((x / cell) + (y / cell)) % 2) == 0;
                 const size_t idx = (y * size + x) * 4;
-                pixels[idx + 0]  = alt ? 235 : 55;
-                pixels[idx + 1]  = alt ? 195 : 65;
-                pixels[idx + 2]  = alt ? 110 : 85;
-                pixels[idx + 3]  = 255;
+                pixels[idx + 0] = alt ? 235 : 55;
+                pixels[idx + 1] = alt ? 195 : 65;
+                pixels[idx + 2] = alt ? 110 : 85;
+                pixels[idx + 3] = 255;
             }
         }
         return std::make_shared<Texture2D>(TextureSpec{
@@ -306,12 +306,12 @@ private:
         for (uint32_t y = 0; y < size; ++y) {
             for (uint32_t x = 0; x < size; ++x) {
                 const bool metallic_tile = (((x / cell) + (y / cell)) % 2) == 0;
-                const size_t idx         = (y * size + x) * 4;
+                const size_t idx = (y * size + x) * 4;
                 // glTF: G = roughness, B = metallic
-                pixels[idx + 0]          = 255;
-                pixels[idx + 1]          = metallic_tile ? 30 : 235;
-                pixels[idx + 2]          = metallic_tile ? 255 : 0;
-                pixels[idx + 3]          = 255;
+                pixels[idx + 0] = 255;
+                pixels[idx + 1] = metallic_tile ? 30 : 235;
+                pixels[idx + 2] = metallic_tile ? 255 : 0;
+                pixels[idx + 3] = 255;
             }
         }
         return std::make_shared<Texture2D>(TextureSpec{
@@ -327,8 +327,8 @@ private:
         constexpr float tiles = 6.0f;
         for (uint32_t y = 0; y < size; ++y) {
             for (uint32_t x = 0; x < size; ++x) {
-                const float u  = (static_cast<float>(x) + 0.5f) / static_cast<float>(size);
-                const float v  = (static_cast<float>(y) + 0.5f) / static_cast<float>(size);
+                const float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(size);
+                const float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(size);
                 const float lx = (std::fmod(u * tiles, 1.0f) - 0.5f) * 2.0f;
                 const float ly = (std::fmod(v * tiles, 1.0f) - 0.5f) * 2.0f;
                 const float r2 = lx * lx + ly * ly;
@@ -338,14 +338,14 @@ private:
                     const float nx = lx * 1.15f;
                     const float ny = ly * 1.15f;
                     const float nz = std::sqrt(std::max(1.0f - nx * nx - ny * ny, 0.08f));
-                    n              = glm::normalize(glm::vec3(nx, ny, nz));
+                    n = glm::normalize(glm::vec3(nx, ny, nz));
                 }
 
                 const size_t idx = (y * size + x) * 4;
-                pixels[idx + 0]  = static_cast<uint8_t>(std::clamp((n.x * 0.5f + 0.5f) * 255.0f, 0.0f, 255.0f));
-                pixels[idx + 1]  = static_cast<uint8_t>(std::clamp((n.y * 0.5f + 0.5f) * 255.0f, 0.0f, 255.0f));
-                pixels[idx + 2]  = static_cast<uint8_t>(std::clamp((n.z * 0.5f + 0.5f) * 255.0f, 0.0f, 255.0f));
-                pixels[idx + 3]  = 255;
+                pixels[idx + 0] = static_cast<uint8_t>(std::clamp((n.x * 0.5f + 0.5f) * 255.0f, 0.0f, 255.0f));
+                pixels[idx + 1] = static_cast<uint8_t>(std::clamp((n.y * 0.5f + 0.5f) * 255.0f, 0.0f, 255.0f));
+                pixels[idx + 2] = static_cast<uint8_t>(std::clamp((n.z * 0.5f + 0.5f) * 255.0f, 0.0f, 255.0f));
+                pixels[idx + 3] = 255;
             }
         }
         return std::make_shared<Texture2D>(TextureSpec{
@@ -361,12 +361,12 @@ private:
         constexpr float tiles = 4.0f;
         for (uint32_t y = 0; y < size; ++y) {
             for (uint32_t x = 0; x < size; ++x) {
-                const float u        = (static_cast<float>(x) + 0.5f) / static_cast<float>(size);
-                const float v        = (static_cast<float>(y) + 0.5f) / static_cast<float>(size);
-                const float fx       = std::fmod(u * tiles, 1.0f);
-                const float fy       = std::fmod(v * tiles, 1.0f);
-                const float edge     = std::min({fx, 1.0f - fx, fy, 1.0f - fy});
-                const float ao       = std::clamp(edge / 0.22f, 0.05f, 1.0f);
+                const float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(size);
+                const float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(size);
+                const float fx = std::fmod(u * tiles, 1.0f);
+                const float fy = std::fmod(v * tiles, 1.0f);
+                const float edge = std::min({fx, 1.0f - fx, fy, 1.0f - fy});
+                const float ao = std::clamp(edge / 0.22f, 0.05f, 1.0f);
                 pixels[y * size + x] = static_cast<uint8_t>(ao * 255.0f);
             }
         }
@@ -386,16 +386,16 @@ private:
                 const float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(size) - 0.5f;
                 const float r = std::sqrt(u * u + v * v);
 
-                const bool ring  = (r > 0.24f && r < 0.34f);
+                const bool ring = (r > 0.24f && r < 0.34f);
                 const bool cross = (std::abs(u) < 0.035f || std::abs(v) < 0.035f) && r < 0.24f;
                 const bool frame = (std::abs(u) > 0.43f || std::abs(v) > 0.43f);
 
                 const uint8_t v_col = (ring || cross || frame) ? 255 : 0;
-                const size_t idx    = (y * size + x) * 4;
-                pixels[idx + 0]     = v_col;
-                pixels[idx + 1]     = v_col;
-                pixels[idx + 2]     = v_col;
-                pixels[idx + 3]     = 255;
+                const size_t idx = (y * size + x) * 4;
+                pixels[idx + 0] = v_col;
+                pixels[idx + 1] = v_col;
+                pixels[idx + 2] = v_col;
+                pixels[idx + 3] = 255;
             }
         }
         return std::make_shared<Texture2D>(TextureSpec{
@@ -414,18 +414,18 @@ private:
                 const float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(size);
 
                 const bool border = (u < 0.10f || u > 0.90f || v < 0.10f || v > 0.90f);
-                const float cx    = u - 0.5f;
-                const float cy    = v - 0.5f;
-                const float r     = std::sqrt(cx * cx + cy * cy);
-                const bool hub    = r < 0.16f;
-                const bool bars   = (std::abs(cx) < 0.055f || std::abs(cy) < 0.055f);
+                const float cx = u - 0.5f;
+                const float cy = v - 0.5f;
+                const float r = std::sqrt(cx * cx + cy * cy);
+                const bool hub = r < 0.16f;
+                const bool bars = (std::abs(cx) < 0.055f || std::abs(cy) < 0.055f);
 
                 const bool opaque = border || hub || bars;
-                const size_t idx  = (y * size + x) * 4;
-                pixels[idx + 0]   = 240;
-                pixels[idx + 1]   = 240;
-                pixels[idx + 2]   = 240;
-                pixels[idx + 3]   = opaque ? 255 : 0;
+                const size_t idx = (y * size + x) * 4;
+                pixels[idx + 0] = 240;
+                pixels[idx + 1] = 240;
+                pixels[idx + 2] = 240;
+                pixels[idx + 3] = opaque ? 255 : 0;
             }
         }
         return std::make_shared<Texture2D>(TextureSpec{
@@ -447,7 +447,7 @@ private:
         std::vector<Submesh> submeshes;
 
         auto append_box = [&](const glm::vec3& center, const glm::vec3& half_extents, const uint32_t material_index) {
-            const auto first_index   = static_cast<uint32_t>(indices.size());
+            const auto first_index = static_cast<uint32_t>(indices.size());
             const auto vertex_offset = static_cast<int32_t>(vertices.size());
 
             auto add_face = [&](const glm::vec3& p0, const glm::vec3& p1,
@@ -472,12 +472,12 @@ private:
             add_face({mn.x, mn.y, mn.z}, {mn.x, mn.y, mx.z}, {mn.x, mx.y, mx.z}, {mn.x, mx.y, mn.z}, {-1, 0, 0}, {0, 0, 1, 1});
 
             submeshes.push_back(Submesh{
-                                    .index_count    = static_cast<uint32_t>(indices.size()) - first_index,
-                                    .first_index    = first_index,
-                                    .vertex_offset  = vertex_offset,
-                                    .material_index = material_index,
-                                    .bounds         = {.min = mn, .max = mx}
-                                });
+                .index_count    = static_cast<uint32_t>(indices.size()) - first_index,
+                .first_index    = first_index,
+                .vertex_offset  = vertex_offset,
+                .material_index = material_index,
+                .bounds         = {.min = mn, .max = mx}
+            });
         };
 
         append_box({0.0f, -0.35f, 0.0f}, {0.55f, 0.30f, 0.55f}, 0);

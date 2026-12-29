@@ -46,12 +46,12 @@ namespace engine {
     public:
         Mesh(std::span<const Vertex> vertices,
              std::span<const uint32_t> indices,
-             std::vector<Submesh> submeshes  = {},
+             std::vector<Submesh> submeshes = {},
              std::vector<Material> materials = {});
 
-        Mesh(const Mesh&)                = delete;
-        Mesh& operator=(const Mesh&)     = delete;
-        Mesh(Mesh&&) noexcept            = default;
+        Mesh(const Mesh&) = delete;
+        Mesh& operator=(const Mesh&) = delete;
+        Mesh(Mesh&&) noexcept = default;
         Mesh& operator=(Mesh&&) noexcept = default;
 
         [[nodiscard]] static std::shared_ptr<Mesh> load(const std::filesystem::path& filepath);

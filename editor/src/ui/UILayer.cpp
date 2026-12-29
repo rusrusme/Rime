@@ -17,10 +17,10 @@ namespace editor {
         ImguiLayer::on_attach(context);
         set_clear_backbuffer(true);
 
-        ImGuizmo::Style& style         = ImGuizmo::GetStyle();
+        ImGuizmo::Style& style = ImGuizmo::GetStyle();
         style.TranslationLineThickness = 3.0f;
         style.TranslationLineArrowSize = 5.0f;
-        style.CenterCircleSize         = 4.0f;
+        style.CenterCircleSize = 4.0f;
         style.HatchedAxisLineThickness = 0.0f;
 
         components_ = {
@@ -86,7 +86,7 @@ namespace editor {
                     return true;
 
                 case Action::ToggleGrid: {
-                    auto& viewport     = context.get<SceneViewport>();
+                    auto& viewport = context.get<SceneViewport>();
                     viewport.show_grid = !viewport.show_grid;
                     return true;
                 }

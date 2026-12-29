@@ -28,14 +28,14 @@ namespace engine {
         Shader() = default;
         explicit Shader(std::filesystem::path filepath,
                         std::vector<std::filesystem::path> include_roots = {},
-                        std::vector<ShaderDefine> defines                = {});
+                        std::vector<ShaderDefine> defines = {});
         Shader(std::string name,
                std::string_view source,
                std::vector<std::filesystem::path> include_roots = {},
-               std::vector<ShaderDefine> defines                = {});
+               std::vector<ShaderDefine> defines = {});
         ~Shader();
 
-        Shader(const Shader&)            = delete;
+        Shader(const Shader&) = delete;
         Shader& operator=(const Shader&) = delete;
         Shader(Shader&& other) noexcept;
         Shader& operator=(Shader&& other) noexcept;

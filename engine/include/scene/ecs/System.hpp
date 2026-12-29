@@ -39,9 +39,9 @@ namespace engine {
 
     template<typename T>
     concept HasWrongUpdateSignature = (
-                                          requires(float dt) { T::on_update(dt); } ||
-                                          requires(Scene& s) { T::on_update(s); }
-                                      ) && !HasValidOnUpdate<T>;
+        requires(float dt) { T::on_update(dt); } ||
+        requires(Scene& s) { T::on_update(s); }
+    ) && !HasValidOnUpdate<T>;
 
     struct SceneSystemEntry {
         void (*on_update)(Scene&, float) = nullptr;

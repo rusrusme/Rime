@@ -42,7 +42,7 @@ namespace engine {
 
     private:
         entt::entity entity_handle_ = entt::null;
-        Scene* scene_               = nullptr;
+        Scene* scene_ = nullptr;
     };
 
     template<typename T, typename... Args>

@@ -15,7 +15,7 @@ namespace editor {
 
     class Command {
     public:
-        Command()          = default;
+        Command() = default;
         virtual ~Command() = default;
 
         virtual void execute(SystemContext& context) = 0;

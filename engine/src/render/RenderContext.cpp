@@ -140,7 +140,7 @@ namespace engine {
 
     void RenderContext::apply_state_forced(const RenderState& state) {
         cache_valid_ = false;
-        state_       = state;
+        state_ = state;
 
         state.depth_test ? glEnable(GL_DEPTH_TEST) : glDisable(GL_DEPTH_TEST);
         glDepthMask(state.depth_write ? GL_TRUE : GL_FALSE);
@@ -165,7 +165,7 @@ namespace engine {
             glDisable(GL_POLYGON_OFFSET_FILL);
         }
 
-        state_       = state;
+        state_ = state;
         cache_valid_ = true;
     }
 
@@ -185,7 +185,7 @@ namespace engine {
     }
 
     void RenderContext::set_scissor_test(const bool enabled) {
-        if (cache_valid_ && state_.scissor_test == enabled) return;
+        if (cache_valid_&& state_.scissor_test == enabled) return;
         enabled ? glEnable(GL_SCISSOR_TEST) : glDisable(GL_SCISSOR_TEST);
         state_.scissor_test = enabled;
     }
@@ -203,8 +203,8 @@ namespace engine {
         GLbitfield mask = 0;
 
         // Ensure write masks are enabled for buffers being cleared, then restore if needed
-        const bool need_color       = has_flag(flags, ClearFlags::Color);
-        const bool need_depth       = has_flag(flags, ClearFlags::Depth);
+        const bool need_color = has_flag(flags, ClearFlags::Color);
+        const bool need_depth = has_flag(flags, ClearFlags::Depth);
         const bool prev_color_write = state_.color_write;
         const bool prev_depth_write = state_.depth_write;
 
@@ -230,25 +230,25 @@ namespace engine {
     }
 
     void RenderContext::set_depth_test(const bool enabled) {
-        if (cache_valid_ && state_.depth_test == enabled) return;
+        if (cache_valid_&& state_.depth_test == enabled) return;
         enabled ? glEnable(GL_DEPTH_TEST) : glDisable(GL_DEPTH_TEST);
         state_.depth_test = enabled;
     }
 
     void RenderContext::set_depth_write(const bool enabled) {
-        if (cache_valid_ && state_.depth_write == enabled) return;
+        if (cache_valid_&& state_.depth_write == enabled) return;
         glDepthMask(enabled ? GL_TRUE : GL_FALSE);
         state_.depth_write = enabled;
     }
 
     void RenderContext::set_depth_func(const DepthFunc func) {
-        if (cache_valid_ && state_.depth_func == func) return;
+        if (cache_valid_&& state_.depth_func == func) return;
         glDepthFunc(to_gl_depth_func(func));
         state_.depth_func = func;
     }
 
     void RenderContext::set_blend_mode(const BlendMode mode) {
-        if (cache_valid_ && state_.blend_mode == mode) return;
+        if (cache_valid_&& state_.blend_mode == mode) return;
         switch (mode) {
             case BlendMode::None:
                 glDisable(GL_BLEND);
@@ -274,7 +274,7 @@ namespace engine {
     }
 
     void RenderContext::set_cull_mode(const CullMode mode) {
-        if (cache_valid_ && state_.cull_mode == mode) return;
+        if (cache_valid_&& state_.cull_mode == mode) return;
         if (mode == CullMode::None) {
             glDisable(GL_CULL_FACE);
         }
@@ -294,33 +294,34 @@ namespace engine {
     }
 
     void RenderContext::set_front_face(const FrontFace face) {
-        if (cache_valid_ && state_.front_face == face) return;
+        if (cache_valid_&& state_.front_face == face) return;
         glFrontFace(face == FrontFace::Clockwise ? GL_CW : GL_CCW);
         state_.front_face = face;
     }
 
     void RenderContext::set_wireframe(const bool enabled) {
-        if (cache_valid_ && state_.wireframe == enabled) return;
+        if (cache_valid_&& state_.wireframe == enabled) return;
         glPolygonMode(GL_FRONT_AND_BACK, enabled ? GL_LINE : GL_FILL);
         state_.wireframe = enabled;
     }
 
     void RenderContext::set_color_write(const bool enabled) {
-        if (cache_valid_ && state_.color_write == enabled) return;
+        if (cache_valid_&& state_.color_write == enabled) return;
         const GLboolean mask = enabled ? GL_TRUE : GL_FALSE;
         glColorMask(mask, mask, mask, mask);
         state_.color_write = enabled;
     }
 
     void RenderContext::set_srgb_framebuffer(const bool enabled) {
-        if (cache_valid_ && state_.srgb_framebuffer == enabled) return;
+        if (cache_valid_&& state_.srgb_framebuffer == enabled) return;
         enabled ? glEnable(GL_FRAMEBUFFER_SRGB) : glDisable(GL_FRAMEBUFFER_SRGB);
         state_.srgb_framebuffer = enabled;
     }
 
     void RenderContext::set_polygon_offset(const bool enabled, const float factor, const float units) {
-        if (cache_valid_ && state_.polygon_offset == enabled &&
-            (!enabled || (state_.poly_factor == factor && state_.poly_units == units))) {
+        if (cache_valid_&& state_.polygon_offset == enabled &&
+                (!enabled || (state_.poly_factor == factor && state_.poly_units == units)))
+        {
             return;
         }
         if (enabled) {
@@ -331,8 +332,8 @@ namespace engine {
             glDisable(GL_POLYGON_OFFSET_FILL);
         }
         state_.polygon_offset = enabled;
-        state_.poly_factor    = factor;
-        state_.poly_units     = units;
+        state_.poly_factor = factor;
+        state_.poly_units = units;
     }
 
     void RenderContext::draw_indexed(const uint32_t index_count, const uint32_t first_index,

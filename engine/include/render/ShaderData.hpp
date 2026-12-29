@@ -9,16 +9,16 @@
 #include <glm/glm.hpp>
 
 namespace engine {
-    constexpr uint32_t CAMERA_UBO_BINDING   = 0;
-    constexpr uint32_t FRAME_UBO_BINDING    = 1;
+    constexpr uint32_t CAMERA_UBO_BINDING = 0;
+    constexpr uint32_t FRAME_UBO_BINDING = 1;
     constexpr uint32_t MATERIAL_UBO_BINDING = 2;
-    constexpr uint32_t LIGHT_UBO_BINDING    = 3;
+    constexpr uint32_t LIGHT_UBO_BINDING = 3;
 
-    constexpr uint32_t MATERIAL_SLOT_ALBEDO             = 0;
-    constexpr uint32_t MATERIAL_SLOT_NORMAL             = 1;
+    constexpr uint32_t MATERIAL_SLOT_ALBEDO = 0;
+    constexpr uint32_t MATERIAL_SLOT_NORMAL = 1;
     constexpr uint32_t MATERIAL_SLOT_METALLIC_ROUGHNESS = 2;
-    constexpr uint32_t MATERIAL_SLOT_AO                 = 3;
-    constexpr uint32_t MATERIAL_SLOT_EMISSIVE           = 4;
+    constexpr uint32_t MATERIAL_SLOT_AO = 3;
+    constexpr uint32_t MATERIAL_SLOT_EMISSIVE = 4;
 
     constexpr uint32_t MAX_POINT_LIGHTS = 16;
 

@@ -27,7 +27,7 @@ namespace editor {
 
         void set_operation(ImGuizmo::OPERATION op) noexcept {
             operation_ = op;
-            enabled_   = true;
+            enabled_ = true;
         }
 
         [[nodiscard]] ImGuizmo::OPERATION operation() const noexcept { return operation_; }

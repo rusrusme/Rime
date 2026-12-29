@@ -17,13 +17,13 @@ namespace engine::platform::win32 {
         char sz_file[260] = {};
 
         ZeroMemory(&ofn, sizeof(ofn));
-        ofn.lStructSize  = sizeof(ofn);
-        ofn.hwndOwner    = nullptr;
-        ofn.lpstrFile    = sz_file;
-        ofn.nMaxFile     = sizeof(sz_file);
-        ofn.lpstrFilter  = filter;
+        ofn.lStructSize = sizeof(ofn);
+        ofn.hwndOwner = nullptr;
+        ofn.lpstrFile = sz_file;
+        ofn.nMaxFile = sizeof(sz_file);
+        ofn.lpstrFilter = filter;
         ofn.nFilterIndex = 1;
-        ofn.Flags        = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
+        ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
 
         if (GetOpenFileNameA(&ofn) == TRUE) {
             return {ofn.lpstrFile};
@@ -36,14 +36,14 @@ namespace engine::platform::win32 {
         char sz_file[260] = {};
 
         ZeroMemory(&ofn, sizeof(ofn));
-        ofn.lStructSize  = sizeof(ofn);
-        ofn.hwndOwner    = nullptr;
-        ofn.lpstrFile    = sz_file;
-        ofn.nMaxFile     = sizeof(sz_file);
-        ofn.lpstrFilter  = filter;
+        ofn.lStructSize = sizeof(ofn);
+        ofn.hwndOwner = nullptr;
+        ofn.lpstrFile = sz_file;
+        ofn.nMaxFile = sizeof(sz_file);
+        ofn.lpstrFilter = filter;
         ofn.nFilterIndex = 1;
-        ofn.lpstrDefExt  = extension;
-        ofn.Flags        = OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR;
+        ofn.lpstrDefExt = extension;
+        ofn.Flags = OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR;
 
         if (GetSaveFileNameA(&ofn) == TRUE) {
             return {ofn.lpstrFile};

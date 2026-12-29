@@ -123,29 +123,29 @@ namespace engine {
     }
 
     struct GPUCapabilities {
-        float max_anisotropy                  = 1.0f;
-        int32_t max_samples                   = 1;
-        int32_t max_texture_units             = 16;
-        int32_t max_color_attachments         = 8;
-        int32_t max_ubo_bindings              = 36;
-        int32_t max_ssbo_bindings             = 8;
-        int32_t ubo_offset_alignment          = 256;
+        float max_anisotropy = 1.0f;
+        int32_t max_samples = 1;
+        int32_t max_texture_units = 16;
+        int32_t max_color_attachments = 8;
+        int32_t max_ubo_bindings = 36;
+        int32_t max_ssbo_bindings = 8;
+        int32_t ubo_offset_alignment = 256;
         int32_t max_compute_work_group_invocs = 1024;
     };
 
     struct RenderState {
-        bool depth_test       = true;
-        bool depth_write      = true;
-        DepthFunc depth_func  = DepthFunc::Less;
-        BlendMode blend_mode  = BlendMode::None;
-        CullMode cull_mode    = CullMode::Back;
-        FrontFace front_face  = FrontFace::CounterClockwise;
-        bool wireframe        = false;
-        bool scissor_test     = false;
+        bool depth_test = true;
+        bool depth_write = true;
+        DepthFunc depth_func = DepthFunc::Less;
+        BlendMode blend_mode = BlendMode::None;
+        CullMode cull_mode = CullMode::Back;
+        FrontFace front_face = FrontFace::CounterClockwise;
+        bool wireframe = false;
+        bool scissor_test = false;
         bool srgb_framebuffer = false;
-        bool color_write      = true;
-        bool polygon_offset   = false;
-        float poly_factor     = 0.0f;
-        float poly_units      = 0.0f;
+        bool color_write = true;
+        bool polygon_offset = false;
+        float poly_factor = 0.0f;
+        float poly_units = 0.0f;
     };
 }

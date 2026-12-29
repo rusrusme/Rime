@@ -36,10 +36,10 @@ namespace engine {
     Framebuffer& Framebuffer::operator=(Framebuffer&& other) noexcept {
         if (this != &other) {
             release();
-            renderer_id_       = std::exchange(other.renderer_id_, 0);
-            spec_              = std::move(other.spec_);
+            renderer_id_ = std::exchange(other.renderer_id_, 0);
+            spec_ = std::move(other.spec_);
             color_attachments_ = std::move(other.color_attachments_);
-            depth_attachment_  = std::move(other.depth_attachment_);
+            depth_attachment_ = std::move(other.depth_attachment_);
         }
         return *this;
     }
@@ -58,7 +58,7 @@ namespace engine {
         if (width == 0 || height == 0 || (spec_.width == width && spec_.height == height)) {
             return;
         }
-        spec_.width  = width;
+        spec_.width = width;
         spec_.height = height;
         invalidate();
     }
@@ -125,8 +125,8 @@ namespace engine {
         GLbitfield gl_mask = 0;
         bool force_nearest = false;
 
-        const bool blit_color   = has_flag(mask, ClearFlags::Color);
-        const bool blit_depth   = has_flag(mask, ClearFlags::Depth);
+        const bool blit_color = has_flag(mask, ClearFlags::Color);
+        const bool blit_depth = has_flag(mask, ClearFlags::Depth);
         const bool blit_stencil = has_flag(mask, ClearFlags::Stencil);
 
         if (blit_color) {
@@ -141,13 +141,13 @@ namespace engine {
         if (blit_depth) {
             CORE_ASSERT(depth_attachment_.valid() && target.depth_attachment_.valid(),
                         "Depth blit requires depth attachments on both framebuffers");
-            gl_mask       |= GL_DEPTH_BUFFER_BIT;
+            gl_mask |= GL_DEPTH_BUFFER_BIT;
             force_nearest = true;
         }
         if (blit_stencil) {
             CORE_ASSERT(depth_attachment_.valid() && target.depth_attachment_.valid(),
                         "Stencil blit requires depth-stencil attachments on both framebuffers");
-            gl_mask       |= GL_STENCIL_BUFFER_BIT;
+            gl_mask |= GL_STENCIL_BUFFER_BIT;
             force_nearest = true;
         }
 
@@ -189,7 +189,7 @@ namespace engine {
                         "MSAA blit to screen requires matching dimensions");
         }
 
-        const bool is_integer  = color_attachments_[color_index].spec().format == TextureFormat::R32_UINT;
+        const bool is_integer = color_attachments_[color_index].spec().format == TextureFormat::R32_UINT;
         const GLenum gl_filter = (is_integer || filter == TextureFilter::Nearest) ? GL_NEAREST : GL_LINEAR;
 
         glNamedFramebufferReadBuffer(renderer_id_, static_cast<GLenum>(GL_COLOR_ATTACHMENT0 + color_index));
@@ -235,20 +235,20 @@ namespace engine {
 
         color_attachments_.reserve(color_formats.size());
         for (size_t i = 0; i < color_formats.size(); ++i) {
-            const bool is_integer      = color_formats[i] == TextureFormat::R32_UINT;
+            const bool is_integer = color_formats[i] == TextureFormat::R32_UINT;
             const TextureFilter filter = is_integer ? TextureFilter::Nearest : TextureFilter::Linear;
 
             TextureSpec tex_spec{};
-            tex_spec.width            = spec_.width;
-            tex_spec.height           = spec_.height;
-            tex_spec.samples          = spec_.samples;
-            tex_spec.format           = color_formats[i];
-            tex_spec.min_filter       = filter;
-            tex_spec.mag_filter       = filter;
-            tex_spec.wrap_s           = TextureWrap::ClampToEdge;
-            tex_spec.wrap_t           = TextureWrap::ClampToEdge;
+            tex_spec.width = spec_.width;
+            tex_spec.height = spec_.height;
+            tex_spec.samples = spec_.samples;
+            tex_spec.format = color_formats[i];
+            tex_spec.min_filter = filter;
+            tex_spec.mag_filter = filter;
+            tex_spec.wrap_s = TextureWrap::ClampToEdge;
+            tex_spec.wrap_t = TextureWrap::ClampToEdge;
             tex_spec.generate_mipmaps = false;
-            tex_spec.max_anisotropy   = 1.0f;
+            tex_spec.max_anisotropy = 1.0f;
 
             color_attachments_.emplace_back(tex_spec);
             spec_.samples = color_attachments_.back().samples();
@@ -263,25 +263,25 @@ namespace engine {
 
         if (depth_format != TextureFormat::None) {
             TextureSpec depth_spec{};
-            depth_spec.width            = spec_.width;
-            depth_spec.height           = spec_.height;
-            depth_spec.samples          = spec_.samples;
-            depth_spec.format           = depth_format;
-            depth_spec.min_filter       = spec_.depth_compare ? TextureFilter::Linear : TextureFilter::Nearest;
-            depth_spec.mag_filter       = spec_.depth_compare ? TextureFilter::Linear : TextureFilter::Nearest;
-            depth_spec.wrap_s           = TextureWrap::Border;
-            depth_spec.wrap_t           = TextureWrap::Border;
-            depth_spec.border_color     = {1.0f, 1.0f, 1.0f, 1.0f};
+            depth_spec.width = spec_.width;
+            depth_spec.height = spec_.height;
+            depth_spec.samples = spec_.samples;
+            depth_spec.format = depth_format;
+            depth_spec.min_filter = spec_.depth_compare ? TextureFilter::Linear : TextureFilter::Nearest;
+            depth_spec.mag_filter = spec_.depth_compare ? TextureFilter::Linear : TextureFilter::Nearest;
+            depth_spec.wrap_s = TextureWrap::Border;
+            depth_spec.wrap_t = TextureWrap::Border;
+            depth_spec.border_color = {1.0f, 1.0f, 1.0f, 1.0f};
             depth_spec.generate_mipmaps = false;
-            depth_spec.depth_compare    = spec_.depth_compare;
-            depth_spec.max_anisotropy   = 1.0f;
+            depth_spec.depth_compare = spec_.depth_compare;
+            depth_spec.max_anisotropy = 1.0f;
 
             depth_attachment_ = Texture2D(depth_spec);
-            spec_.samples     = depth_attachment_.samples();
+            spec_.samples = depth_attachment_.samples();
 
             const GLenum attachment_type = (depth_format == TextureFormat::Depth24Stencil8)
-                                               ? GL_DEPTH_STENCIL_ATTACHMENT
-                                               : GL_DEPTH_ATTACHMENT;
+                                           ? GL_DEPTH_STENCIL_ATTACHMENT
+                                           : GL_DEPTH_ATTACHMENT;
             glNamedFramebufferTexture(renderer_id_, attachment_type, depth_attachment_.renderer_id(), 0);
         }
 

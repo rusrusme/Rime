@@ -67,7 +67,7 @@ namespace editor::config {
             }
             else if constexpr (std::is_same_v<T, glm::vec4>) {
                 const char* ptr = it->second.c_str();
-                char* end       = nullptr;
+                char* end = nullptr;
                 float components[4];
                 int count = 0;
 

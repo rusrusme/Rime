@@ -137,7 +137,7 @@ namespace engine {
             PreprocessState& state,
             const bool is_root) {
             const std::filesystem::path normalized = normalize_path(current_path);
-            const std::string key                  = normalized.empty() ? "<memory>" : normalized.generic_string();
+            const std::string key = normalized.empty() ? "<memory>" : normalized.generic_string();
 
             if (state.active_pragma_once.contains(key)) {
                 return {};
@@ -155,14 +155,14 @@ namespace engine {
             }
 
             bool in_block_comment = false;
-            uint32_t line_number  = 0;
-            size_t pos            = 0;
+            uint32_t line_number = 0;
+            size_t pos = 0;
 
             while (pos <= source.size()) {
-                const size_t nl       = source.find('\n', pos);
+                const size_t nl = source.find('\n', pos);
                 std::string_view line = nl == std::string_view::npos
-                                            ? source.substr(pos)
-                                            : source.substr(pos, nl - pos);
+                                        ? source.substr(pos)
+                                        : source.substr(pos, nl - pos);
                 pos = nl == std::string_view::npos ? source.size() + 1 : nl + 1;
 
                 if (!line.empty() && line.back() == '\r') {
@@ -171,7 +171,7 @@ namespace engine {
 
                 ++line_number;
 
-                const std::string cleaned        = strip_line_comments(line, in_block_comment);
+                const std::string cleaned = strip_line_comments(line, in_block_comment);
                 const std::string_view directive = trim(cleaned);
 
                 if (directive.starts_with('#')) {
@@ -194,9 +194,9 @@ namespace engine {
                         if (!is_root) {
                             return std::unexpected("#common is not allowed inside included file: " + key);
                         }
-                        state.active_section     = ParseSection::Common;
+                        state.active_section = ParseSection::Common;
                         state.active_pragma_once = state.common_pragma_once;
-                        state.common_source      += "#line " + std::to_string(line_number + 1) + " " + std::to_string(file_id) + "\n";
+                        state.common_source += "#line " + std::to_string(line_number + 1) + " " + std::to_string(file_id) + "\n";
                         continue;
                     }
 
@@ -207,8 +207,8 @@ namespace engine {
                         if (state.stage_sources.contains(stage)) {
                             return std::unexpected("Duplicate shader stage in " + key);
                         }
-                        state.active_section       = section;
-                        state.active_pragma_once   = state.common_pragma_once;
+                        state.active_section = section;
+                        state.active_pragma_once = state.common_pragma_once;
                         state.stage_sources[stage] += "#line " + std::to_string(line_number + 1) + " " + std::to_string(file_id) + "\n";
                         return {};
                     };
@@ -232,15 +232,15 @@ namespace engine {
 
                     if (directive.starts_with("#include")) {
                         const size_t first_quote = directive.find('"');
-                        const size_t last_quote  = first_quote != std::string_view::npos
-                                                      ? directive.find('"', first_quote + 1)
-                                                      : std::string_view::npos;
+                        const size_t last_quote = first_quote != std::string_view::npos
+                                                  ? directive.find('"', first_quote + 1)
+                                                  : std::string_view::npos;
                         if (first_quote == std::string_view::npos || last_quote == std::string_view::npos || last_quote <= first_quote + 1) {
                             return std::unexpected(key + ":" + std::to_string(line_number) + ": malformed #include directive");
                         }
 
                         const std::string_view include_name = directive.substr(first_quote + 1, last_quote - first_quote - 1);
-                        auto resolved                       = resolve_include(include_name, normalized.parent_path(), state.include_roots);
+                        auto resolved = resolve_include(include_name, normalized.parent_path(), state.include_roots);
                         if (!resolved) {
                             return std::unexpected(key + ":" + std::to_string(line_number) + ": " + resolved.error());
                         }
@@ -293,8 +293,8 @@ namespace engine {
             for (auto& [stage, stage_body] : state.stage_sources) {
                 std::string full_source;
                 full_source.reserve(
-                                    state.version_line.size() + defines_block.size() + state.common_source.size() + stage_body.size() + 32
-                                   );
+                    state.version_line.size() + defines_block.size() + state.common_source.size() + stage_body.size() + 32
+                );
                 full_source += state.version_line;
                 full_source += '\n';
                 full_source += defines_block;
@@ -313,7 +313,7 @@ namespace engine {
         const std::span<const std::filesystem::path> include_roots,
         const std::span<const ShaderDefine> defines) {
         const auto normalized = normalize_path(filepath);
-        auto source           = read_text_file(normalized);
+        auto source = read_text_file(normalized);
         if (!source) {
             return std::unexpected(source.error());
         }

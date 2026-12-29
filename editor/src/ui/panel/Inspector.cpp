@@ -55,7 +55,7 @@ namespace {
     }
 
     struct Vec3ControlState {
-        bool activated   = false;
+        bool activated = false;
         bool deactivated = false;
     };
 
@@ -66,7 +66,7 @@ namespace {
         draw_property_label(label.c_str());
 
         const float avail_width = ImGui::GetContentRegionAvail().x;
-        const float item_width  = (avail_width - 8.0f) / 3.0f;
+        const float item_width = (avail_width - 8.0f) / 3.0f;
 
         ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4.0f, 0.0f));
@@ -86,8 +86,8 @@ namespace {
             }
 
             if (ImGui::IsItemHovered() && io.KeyCtrl && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-                val               = reset_value;
-                state.activated   = true;
+                val = reset_value;
+                state.activated = true;
                 state.deactivated = true;
             }
             ImGui::PopStyleColor();
@@ -116,26 +116,26 @@ namespace {
         if (!entity.has_component<T>()) return;
 
         constexpr ImGuiTreeNodeFlags tree_flags = ImGuiTreeNodeFlags_DefaultOpen
-                                                  | ImGuiTreeNodeFlags_Framed
-                                                  | ImGuiTreeNodeFlags_SpanAvailWidth
-                                                  | ImGuiTreeNodeFlags_AllowOverlap
-                                                  | ImGuiTreeNodeFlags_FramePadding;
+                | ImGuiTreeNodeFlags_Framed
+                | ImGuiTreeNodeFlags_SpanAvailWidth
+                | ImGuiTreeNodeFlags_AllowOverlap
+                | ImGuiTreeNodeFlags_FramePadding;
 
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4.0f, 4.0f));
         ImGui::Spacing();
 
         std::string popup_id = title + "_HeaderContextMenu";
-        const bool open      = ImGui::TreeNodeEx(reinterpret_cast<void*>(typeid(T).hash_code()), tree_flags, "%s", title.c_str());
+        const bool open = ImGui::TreeNodeEx(reinterpret_cast<void*>(typeid(T).hash_code()), tree_flags, "%s", title.c_str());
         ImGui::PopStyleVar();
 
         bool remove_component = false;
         if (ImGui::BeginPopupContextItem(popup_id.c_str())) {
             if constexpr (std::is_same_v<T, engine::TransformComponent>) {
                 if (ImGui::MenuItem("Reset Transform")) {
-                    auto& transform    = entity.get_component<engine::TransformComponent>();
+                    auto& transform = entity.get_component<engine::TransformComponent>();
                     transform.position = glm::vec3(0.0f);
                     transform.rotation = glm::vec3(0.0f);
-                    transform.scale    = glm::vec3(1.0f);
+                    transform.scale = glm::vec3(1.0f);
                 }
             }
             else if (allow_removal) {
@@ -272,7 +272,7 @@ namespace editor {
                 return angle < 0.0f ? angle + 360.0f : angle;
             };
 
-            glm::vec3 prev_rotation    = transform.rotation;
+            glm::vec3 prev_rotation = transform.rotation;
             Vec3ControlState rot_state = draw_vec3_control("Rotation", transform.rotation, 0.0f, 1.0f);
             if (prev_rotation != transform.rotation) {
                 transform.rotation.x = wrap_angle_360(transform.rotation.x);
@@ -282,12 +282,12 @@ namespace editor {
 
             Vec3ControlState scale_state = draw_vec3_control("Scale", transform.scale, 1.0f, 0.05f);
 
-            bool any_activated   = pos_state.activated || rot_state.activated || scale_state.activated;
+            bool any_activated = pos_state.activated || rot_state.activated || scale_state.activated;
             bool any_deactivated = pos_state.deactivated || rot_state.deactivated || scale_state.deactivated;
 
             if (any_activated && !s_is_editing) {
-                s_is_editing        = true;
-                s_editing_uuid      = entity.uuid();
+                s_is_editing = true;
+                s_editing_uuid = entity.uuid();
                 s_initial_transform = transform;
             }
 
@@ -299,7 +299,7 @@ namespace editor {
                     Transaction tx("Transform Entity", history);
                     history.record(std::make_unique<ChangeTransformCommand>(entity.uuid(), s_initial_transform, transform), context);
                 }
-                s_is_editing   = false;
+                s_is_editing = false;
                 s_editing_uuid = 0;
             }
         }, false);
@@ -320,7 +320,7 @@ namespace editor {
             if (ImGui::BeginCombo("##MeshCombo", current_label.c_str())) {
                 for (const auto& [handle, meta] : context.assets.registry()) {
                     if (meta.type != Asset::MESH) continue;
-                    const bool is_selected      = (mesh_comp.handle == handle);
+                    const bool is_selected = (mesh_comp.handle == handle);
                     const std::string item_name = asset_display_name(meta);
 
                     push_asset_id(handle);
@@ -355,7 +355,7 @@ namespace editor {
                 }
                 for (const auto& [handle, meta] : context.assets.registry()) {
                     if (meta.type != Asset::MATERIAL) continue;
-                    const bool is_selected      = (mat_comp.handle == handle);
+                    const bool is_selected = (mat_comp.handle == handle);
                     const std::string item_name = asset_display_name(meta);
 
                     push_asset_id(handle);
@@ -371,7 +371,7 @@ namespace editor {
             if (ImGui::BeginDragDropTarget()) {
                 if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_BROWSER_ITEM")) {
                     const AssetHandle dropped_handle = *static_cast<const AssetHandle*>(payload->Data);
-                    const auto& meta                 = context.assets.metadata(dropped_handle);
+                    const auto& meta = context.assets.metadata(dropped_handle);
                     if (meta.valid() && meta.type == Asset::MATERIAL) {
                         mat_comp.handle = dropped_handle;
                     }
@@ -402,7 +402,7 @@ namespace editor {
 
             draw_property_label("Alpha Mode");
             static constexpr const char* kAlphaModes[] = {"Opaque", "Mask", "Blend"};
-            int alpha_idx                              = static_cast<int>(mat->alpha_mode);
+            int alpha_idx = static_cast<int>(mat->alpha_mode);
             if (ImGui::Combo("##AlphaMode", &alpha_idx, kAlphaModes, IM_ARRAYSIZE(kAlphaModes))) {
                 mat->alpha_mode = static_cast<AlphaMode>(alpha_idx);
             }
@@ -437,7 +437,7 @@ namespace editor {
                         push_asset_id(handle);
                         if (ImGui::Selectable(asset_display_name(meta).c_str(), is_selected)) {
                             tex_handle = handle;
-                            tex_map    = context.assets.get<Texture2D>(handle);
+                            tex_map = context.assets.get<Texture2D>(handle);
                         }
                         if (is_selected) ImGui::SetItemDefaultFocus();
                         ImGui::PopID();
@@ -448,10 +448,10 @@ namespace editor {
                 if (!read_only && ImGui::BeginDragDropTarget()) {
                     if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_BROWSER_ITEM")) {
                         const AssetHandle dropped = *static_cast<const AssetHandle*>(payload->Data);
-                        const auto& meta          = context.assets.metadata(dropped);
+                        const auto& meta = context.assets.metadata(dropped);
                         if (meta.valid() && meta.type == Asset::TEXTURE) {
                             tex_handle = dropped;
-                            tex_map    = context.assets.get<Texture2D>(dropped);
+                            tex_map = context.assets.get<Texture2D>(dropped);
                         }
                     }
                     ImGui::EndDragDropTarget();
@@ -476,8 +476,8 @@ namespace editor {
 
                     for (int suffix = 0;; ++suffix) {
                         candidate_name = (suffix == 0) ? base_name : (base_name + "_" + std::to_string(suffix));
-                        v_path         = "assets://materials/" + candidate_name + ".mat";
-                        disk_path      = context.assets.resolve_path(v_path);
+                        v_path = "assets://materials/" + candidate_name + ".mat";
+                        disk_path = context.assets.resolve_path(v_path);
                         if (disk_path.empty() || !std::filesystem::exists(disk_path)) {
                             break;
                         }
@@ -485,7 +485,7 @@ namespace editor {
 
                     if (!disk_path.empty()) {
                         Material copy = *mat;
-                        copy.name     = candidate_name;
+                        copy.name = candidate_name;
                         if (MaterialSerializer::save(disk_path, copy, context.assets)) {
                             if (const AssetHandle new_handle = context.assets.register_file(v_path, true); new_handle != 0) {
                                 mat_comp.handle = new_handle;
@@ -507,22 +507,22 @@ namespace editor {
         draw_component_header<AudioSourceComponent>("Audio Source", entity, [&](auto& audio) {
             draw_property_label("Audio Asset");
             const auto& current_meta = context.assets.metadata(audio.sound_handle);
-            std::string audio_label  = current_meta.valid() ? asset_display_name(current_meta) : "None / Select Audio";
+            std::string audio_label = current_meta.valid() ? asset_display_name(current_meta) : "None / Select Audio";
 
             if (ImGui::BeginCombo("##AudioCombo", audio_label.c_str())) {
                 if (ImGui::Selectable("None", audio.sound_handle == 0)) {
                     audio.sound_handle = {0};
-                    audio.filepath     = "";
+                    audio.filepath = "";
                 }
                 for (const auto& [handle, meta] : context.assets.registry()) {
                     if (meta.type != Asset::AUDIO) continue;
-                    const bool is_selected      = (audio.sound_handle == handle);
+                    const bool is_selected = (audio.sound_handle == handle);
                     const std::string item_name = asset_display_name(meta);
 
                     push_asset_id(handle);
                     if (ImGui::Selectable(item_name.c_str(), is_selected)) {
                         audio.sound_handle = handle;
-                        audio.filepath     = meta.filepath.string();
+                        audio.filepath = meta.filepath.string();
                     }
                     if (is_selected) ImGui::SetItemDefaultFocus();
                     ImGui::PopID();
@@ -532,7 +532,7 @@ namespace editor {
 
             draw_property_label("Playback");
             {
-                const bool has_audio  = (audio.sound_handle != 0);
+                const bool has_audio = (audio.sound_handle != 0);
                 const bool is_playing = context.audio.is_source_playing(audio);
 
                 ImGui::BeginDisabled(!has_audio);

@@ -47,13 +47,13 @@ namespace editor {
 
     void GizmoOverlay::draw_gizmo(SystemContext& context, Entity entity) {
         auto& viewport = context.get<SceneViewport>();
-        auto& camera   = context.get<Camera>();
+        auto& camera = context.get<Camera>();
 
         // Disable ImGuizmo during cancellation until the mouse button is released
         if (gizmo_canceled_) {
             ImGuizmo::Enable(false);
             if (!Input::mouse_button_pressed(Mouse::MOUSE_BUTTON_LEFT)) {
-                gizmo_canceled_  = false;
+                gizmo_canceled_ = false;
                 was_using_gizmo_ = false;
             }
         }
@@ -66,26 +66,26 @@ namespace editor {
         ImGuizmo::SetRect(viewport.bounds_min.x, viewport.bounds_min.y, viewport.size.x, viewport.size.y);
 
         const glm::mat4& view = camera.view();
-        glm::mat4 projection  = camera.projection();
+        glm::mat4 projection = camera.projection();
 
         if (projection[1][1] < 0.0f) {
             projection[1][1] *= -1.0f;
         }
 
-        auto& tc            = entity.get_component<TransformComponent>();
+        auto& tc = entity.get_component<TransformComponent>();
         glm::mat4 transform = tc.get_matrix();
 
-        bool snap          = snap_enabled_ || Input::key_pressed(Key::LEFT_CONTROL);
+        bool snap = snap_enabled_ || Input::key_pressed(Key::LEFT_CONTROL);
         float* snap_values = (operation_ == ImGuizmo::ROTATE)
-                                 ? &snap_rotation_value_
-                                 : (operation_ == ImGuizmo::SCALE)
-                                       ? &snap_scale_value_
-                                       : snap_translation_values_;
+                             ? &snap_rotation_value_
+                             : (operation_ == ImGuizmo::SCALE)
+                             ? &snap_scale_value_
+                             : snap_translation_values_;
 
         // Capture initial transform ONLY on the first frame of a new drag
         if (ImGuizmo::IsUsing() && !was_using_gizmo_ && !gizmo_canceled_) {
             initial_transform_ = tc;
-            was_using_gizmo_   = true;
+            was_using_gizmo_ = true;
         }
 
         ImGuizmo::Manipulate(
@@ -109,9 +109,9 @@ namespace editor {
             );
 
             glm::vec3 delta_rotation = rotation - tc.rotation;
-            tc.position              = position;
-            tc.rotation              += delta_rotation;
-            tc.scale                 = scale;
+            tc.position = position;
+            tc.rotation += delta_rotation;
+            tc.scale = scale;
             tc.set_dirty();
         }
 

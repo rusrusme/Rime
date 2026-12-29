@@ -124,47 +124,47 @@ public:
         // Unit quad (CCW front-facing in NDC)
         constexpr float quad_vertices[] = {
             // pos               // color (white so u_Tint controls color)
-            -0.5f, -0.5f, 0.0f,  1.0f, 1.0f, 1.0f,
-             0.5f, -0.5f, 0.0f,  1.0f, 1.0f, 1.0f,
-             0.5f,  0.5f, 0.0f,  1.0f, 1.0f, 1.0f,
-            -0.5f,  0.5f, 0.0f,  1.0f, 1.0f, 1.0f,
+            -0.5f, -0.5f, 0.0f, 1.0f, 1.0f, 1.0f,
+            0.5f, -0.5f, 0.0f, 1.0f, 1.0f, 1.0f,
+            0.5f, 0.5f, 0.0f, 1.0f, 1.0f, 1.0f,
+            -0.5f, 0.5f, 0.0f, 1.0f, 1.0f, 1.0f,
         };
         constexpr uint32_t quad_indices_u32[] = {0, 1, 2, 2, 3, 0};
         constexpr uint16_t quad_indices_u16[] = {0, 1, 2, 2, 3, 0};
 
-        quad_vbo_     = Buffer(sizeof(quad_vertices), quad_vertices, BufferUsage::Static);
+        quad_vbo_ = Buffer(sizeof(quad_vertices), quad_vertices, BufferUsage::Static);
         quad_ibo_u32_ = Buffer(sizeof(quad_indices_u32), quad_indices_u32, BufferUsage::Static);
         quad_ibo_u16_ = Buffer(sizeof(quad_indices_u16), quad_indices_u16, BufferUsage::Static);
 
         // Non-indexed quad (6 verts) for draw_arrays_instanced
         constexpr float non_indexed_quad[] = {
-            -0.5f, -0.5f, 0.0f,  1.0f, 1.0f, 1.0f,
-             0.5f, -0.5f, 0.0f,  1.0f, 1.0f, 1.0f,
-             0.5f,  0.5f, 0.0f,  1.0f, 1.0f, 1.0f,
-             0.5f,  0.5f, 0.0f,  1.0f, 1.0f, 1.0f,
-            -0.5f,  0.5f, 0.0f,  1.0f, 1.0f, 1.0f,
-            -0.5f, -0.5f, 0.0f,  1.0f, 1.0f, 1.0f,
+            -0.5f, -0.5f, 0.0f, 1.0f, 1.0f, 1.0f,
+            0.5f, -0.5f, 0.0f, 1.0f, 1.0f, 1.0f,
+            0.5f, 0.5f, 0.0f, 1.0f, 1.0f, 1.0f,
+            0.5f, 0.5f, 0.0f, 1.0f, 1.0f, 1.0f,
+            -0.5f, 0.5f, 0.0f, 1.0f, 1.0f, 1.0f,
+            -0.5f, -0.5f, 0.0f, 1.0f, 1.0f, 1.0f,
         };
         array_quad_vbo_ = Buffer(sizeof(non_indexed_quad), non_indexed_quad, BufferUsage::Static);
 
         // Divider lines (PrimitiveTopology::Lines)
         constexpr float line_vertices[] = {
-            -1.0f,  0.30f, 0.0f,  0.35f, 0.35f, 0.40f,
-             1.0f,  0.30f, 0.0f,  0.35f, 0.35f, 0.40f,
-            -1.0f, -0.35f, 0.0f,  0.35f, 0.35f, 0.40f,
-             1.0f, -0.35f, 0.0f,  0.35f, 0.35f, 0.40f,
-             0.0f,  0.30f, 0.0f,  0.35f, 0.35f, 0.40f,
-             0.0f, -1.00f, 0.0f,  0.35f, 0.35f, 0.40f,
+            -1.0f, 0.30f, 0.0f, 0.35f, 0.35f, 0.40f,
+            1.0f, 0.30f, 0.0f, 0.35f, 0.35f, 0.40f,
+            -1.0f, -0.35f, 0.0f, 0.35f, 0.35f, 0.40f,
+            1.0f, -0.35f, 0.0f, 0.35f, 0.35f, 0.40f,
+            0.0f, 0.30f, 0.0f, 0.35f, 0.35f, 0.40f,
+            0.0f, -1.00f, 0.0f, 0.35f, 0.35f, 0.40f,
         };
         line_vbo_ = Buffer(sizeof(line_vertices), line_vertices, BufferUsage::Static);
 
         // Zig-zag strip (PrimitiveTopology::LineStrip & Points)
         constexpr float strip_vertices[] = {
-            -0.85f, -0.88f, 0.0f,  1.0f, 0.4f, 0.2f,
-            -0.65f, -0.78f, 0.0f,  1.0f, 0.8f, 0.2f,
-            -0.45f, -0.88f, 0.0f,  0.4f, 1.0f, 0.4f,
-            -0.25f, -0.78f, 0.0f,  0.2f, 0.8f, 1.0f,
-            -0.08f, -0.88f, 0.0f,  0.8f, 0.4f, 1.0f,
+            -0.85f, -0.88f, 0.0f, 1.0f, 0.4f, 0.2f,
+            -0.65f, -0.78f, 0.0f, 1.0f, 0.8f, 0.2f,
+            -0.45f, -0.88f, 0.0f, 0.4f, 1.0f, 0.4f,
+            -0.25f, -0.78f, 0.0f, 0.2f, 0.8f, 1.0f,
+            -0.08f, -0.88f, 0.0f, 0.8f, 0.4f, 1.0f,
         };
         strip_vbo_ = Buffer(sizeof(strip_vertices), strip_vertices, BufferUsage::Static);
 

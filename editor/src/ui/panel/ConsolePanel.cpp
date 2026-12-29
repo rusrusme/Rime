@@ -41,7 +41,7 @@ namespace editor {
         ImGui::BeginChild("LogScrollArea", ImVec2(0, 0), false, ImGuiWindowFlags_HorizontalScrollbar);
 
         static int selected_index = -1;
-        const auto& entries       = Log::get_entries();
+        const auto& entries = Log::get_entries();
 
         ImGuiListClipper clipper;
         clipper.Begin(static_cast<int>(entries.size()));

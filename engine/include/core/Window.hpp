@@ -18,8 +18,8 @@ namespace engine {
 
     struct WindowNativeData {
         std::string title;
-        int width                                  = 0;
-        int height                                 = 0;
+        int width = 0;
+        int height = 0;
         std::function<void(Event&)> event_callback = nullptr;
     };
 
@@ -30,7 +30,7 @@ namespace engine {
         explicit Window(std::string_view title);
         ~Window();
 
-        Window(const Window&)            = delete;
+        Window(const Window&) = delete;
         Window& operator=(const Window&) = delete;
 
         void set_title(const std::string& title);

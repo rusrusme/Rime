@@ -32,17 +32,17 @@ namespace engine {
         render_context_ = &render_context;
         shader_library_ = &shader_library;
 
-        camera_ubo_   = std::make_unique<Buffer>(sizeof(CameraUniformData), nullptr, BufferUsage::Dynamic);
-        frame_ubo_    = std::make_unique<Buffer>(sizeof(FrameUniformData), nullptr, BufferUsage::Dynamic);
+        camera_ubo_ = std::make_unique<Buffer>(sizeof(CameraUniformData), nullptr, BufferUsage::Dynamic);
+        frame_ubo_ = std::make_unique<Buffer>(sizeof(FrameUniformData), nullptr, BufferUsage::Dynamic);
         material_ubo_ = std::make_unique<Buffer>(sizeof(MaterialUniformData), nullptr, BufferUsage::Dynamic);
-        light_ubo_    = std::make_unique<Buffer>(sizeof(LightUniformData), nullptr, BufferUsage::Dynamic);
+        light_ubo_ = std::make_unique<Buffer>(sizeof(LightUniformData), nullptr, BufferUsage::Dynamic);
 
         camera_ubo_->bind_uniform(CAMERA_UBO_BINDING);
         frame_ubo_->bind_uniform(FRAME_UBO_BINDING);
         material_ubo_->bind_uniform(MATERIAL_UBO_BINDING);
         light_ubo_->bind_uniform(LIGHT_UBO_BINDING);
 
-        constexpr uint8_t white_px[4]       = {255, 255, 255, 255};
+        constexpr uint8_t white_px[4] = {255, 255, 255, 255};
         constexpr uint8_t flat_normal_px[4] = {128, 128, 255, 255};
         constexpr TextureSpec fallback_spec{
             .width            = 1,
@@ -55,7 +55,7 @@ namespace engine {
             .generate_mipmaps = false,
             .max_anisotropy   = 1.0f
         };
-        white_texture_       = std::make_unique<Texture2D>(fallback_spec, white_px, sizeof(white_px));
+        white_texture_ = std::make_unique<Texture2D>(fallback_spec, white_px, sizeof(white_px));
         flat_normal_texture_ = std::make_unique<Texture2D>(fallback_spec, flat_normal_px, sizeof(flat_normal_px));
 
         mesh_vao_ = std::make_unique<VertexArray>(Vertex::layout());
@@ -73,7 +73,7 @@ namespace engine {
         transforms_.clear();
         transient_materials_.clear();
         last_bound_material_ = nullptr;
-        last_bound_mesh_     = nullptr;
+        last_bound_mesh_ = nullptr;
         mesh_shader_.reset();
         mesh_vao_.reset();
         flat_normal_texture_.reset();
@@ -95,9 +95,9 @@ namespace engine {
         transparent_queue_.clear();
         transient_materials_.clear();
         last_bound_material_ = nullptr;
-        last_bound_mesh_     = nullptr;
+        last_bound_mesh_ = nullptr;
 
-        frustum_         = Frustum::from_view_projection(camera_data.view_projection);
+        frustum_ = Frustum::from_view_projection(camera_data.view_projection);
         camera_position_ = glm::vec3(camera_data.position);
 
         // Reset lights to defaults each frame (callers can override via set_* / submit_point_light)
@@ -114,10 +114,10 @@ namespace engine {
     }
 
     void SceneRenderer::set_directional_light(const DirectionalLight& light) {
-        const float len                             = glm::length(light.direction);
-        const glm::vec3 dir                         = len > 1e-6f ? (light.direction / len) : glm::vec3(0.0f, 1.0f, 0.0f);
+        const float len = glm::length(light.direction);
+        const glm::vec3 dir = len > 1e-6f ? (light.direction / len) : glm::vec3(0.0f, 1.0f, 0.0f);
         light_data_.directional.direction_intensity = glm::vec4(dir, light.intensity);
-        light_data_.directional.color_pad           = glm::vec4(light.color, 0.0f);
+        light_data_.directional.color_pad = glm::vec4(light.color, 0.0f);
     }
 
     void SceneRenderer::set_ambient_light(const glm::vec3& color, const float intensity) {
@@ -160,10 +160,10 @@ namespace engine {
 
         static const Material default_material{};
 
-        const Mesh& mesh      = *object.mesh;
+        const Mesh& mesh = *object.mesh;
         const auto& submeshes = mesh.submeshes();
         const auto& materials = mesh.materials();
-        const auto xf_index   = static_cast<uint32_t>(transforms_.size());
+        const auto xf_index = static_cast<uint32_t>(transforms_.size());
         transforms_.push_back(object.transform);
         ++stats_.submitted_objects;
 
@@ -174,8 +174,8 @@ namespace engine {
             ++stats_.submitted_submeshes;
 
             const bool has_sub_bounds = (submesh.bounds.min != submesh.bounds.max);
-            const AABB& local_bounds  = has_sub_bounds ? submesh.bounds : mesh.bounds();
-            const AABB world_bounds   = Frustum::transform_aabb(local_bounds, object.transform);
+            const AABB& local_bounds = has_sub_bounds ? submesh.bounds : mesh.bounds();
+            const AABB world_bounds = Frustum::transform_aabb(local_bounds, object.transform);
 
             if (settings_.frustum_culling && !frustum_.intersects_aabb(world_bounds)) {
                 ++stats_.culled_submeshes;
@@ -183,14 +183,14 @@ namespace engine {
             }
 
             const Material* mat = object.material_override
-                                      ? object.material_override
-                                      : (submesh.material_index < materials.size()
-                                             ? &materials[submesh.material_index]
-                                             : &default_material);
+                                  ? object.material_override
+                                  : (submesh.material_index < materials.size()
+                                     ? &materials[submesh.material_index]
+                                     : &default_material);
 
             const glm::vec3 world_center = (world_bounds.min + world_bounds.max) * 0.5f;
-            const glm::vec3 delta        = world_center - camera_position_;
-            const float dist_sq          = glm::dot(delta, delta);
+            const glm::vec3 delta = world_center - camera_position_;
+            const float dist_sq = glm::dot(delta, delta);
 
             DrawCommand cmd{
                 .mesh            = object.mesh,
@@ -238,7 +238,7 @@ namespace engine {
 
         ScopedDebugGroup debug_group(*render_context_, "Scene Render");
 
-        const uint32_t fb_width  = target_framebuffer ? target_framebuffer->spec().width : context.window.width();
+        const uint32_t fb_width = target_framebuffer ? target_framebuffer->spec().width : context.window.width();
         const uint32_t fb_height = target_framebuffer ? target_framebuffer->spec().height : context.window.height();
         if (fb_width == 0 || fb_height == 0) return;
 
@@ -252,13 +252,13 @@ namespace engine {
 
         CameraUniformData camera_data{};
         if (override_camera) {
-            camera_data.view            = override_camera->view();
-            camera_data.projection      = override_camera->projection();
+            camera_data.view = override_camera->view();
+            camera_data.projection = override_camera->projection();
             camera_data.view_projection = override_camera->view_projection();
-            camera_data.position        = glm::vec4(override_camera->position(), 1.0f);
+            camera_data.position = glm::vec4(override_camera->position(), 1.0f);
         }
         else {
-            auto found_camera        = false;
+            auto found_camera = false;
             const float aspect_ratio = static_cast<float>(fb_width) / static_cast<float>(fb_height);
 
             auto camera_view = scene->view<TransformComponent, CameraComponent>(exclude<DisabledComponent>);
@@ -268,10 +268,10 @@ namespace engine {
                 camera_comp.set_aspect_ratio(aspect_ratio);
                 camera_comp.update_matrices(transform);
 
-                camera_data.view            = camera_comp.view();
-                camera_data.projection      = camera_comp.projection();
+                camera_data.view = camera_comp.view();
+                camera_data.projection = camera_comp.projection();
                 camera_data.view_projection = camera_comp.view_projection();
-                camera_data.position        = glm::vec4(transform.position, 1.0f);
+                camera_data.position = glm::vec4(transform.position, 1.0f);
 
                 found_camera = true;
                 break;
@@ -290,7 +290,7 @@ namespace engine {
         // (so disabling it in the Hierarchy actually turns it off); otherwise keep the default studio light.
         const auto all_dir_lights = scene->view<DirectionalLightComponent>();
         if (!all_dir_lights.empty()) {
-            bool found_active_dir      = false;
+            bool found_active_dir = false;
             const auto active_dir_view = scene->view<TransformComponent, DirectionalLightComponent>(exclude<DisabledComponent>);
             for (const auto& [entity_handle, transform, dir_light] : active_dir_view.each()) {
                 set_directional_light(DirectionalLight{
@@ -361,7 +361,7 @@ namespace engine {
             return a.distance_sq > b.distance_sq;
         });
 
-        stats_.opaque_draws      = static_cast<uint32_t>(opaque_queue_.size());
+        stats_.opaque_draws = static_cast<uint32_t>(opaque_queue_.size());
         stats_.transparent_draws = static_cast<uint32_t>(transparent_queue_.size());
     }
 
@@ -442,7 +442,7 @@ namespace engine {
 
     void SceneRenderer::draw_queue(const std::vector<DrawCommand>& queue, const Shader& shader) {
         last_bound_material_ = nullptr;
-        last_bound_mesh_     = nullptr;
+        last_bound_mesh_ = nullptr;
 
         for (const DrawCommand& cmd : queue) {
             bind_mesh(*cmd.mesh);
@@ -471,9 +471,9 @@ namespace engine {
 
         const Texture2D& albedo = material.albedo_map ? *material.albedo_map : *white_texture_;
         const Texture2D& normal = material.normal_map ? *material.normal_map : *flat_normal_texture_;
-        const Texture2D& mr     = material.metallic_roughness_map ? *material.metallic_roughness_map : *white_texture_;
-        const Texture2D& ao     = material.ao_map ? *material.ao_map : *white_texture_;
-        const Texture2D& emiss  = material.emissive_map ? *material.emissive_map : *white_texture_;
+        const Texture2D& mr = material.metallic_roughness_map ? *material.metallic_roughness_map : *white_texture_;
+        const Texture2D& ao = material.ao_map ? *material.ao_map : *white_texture_;
+        const Texture2D& emiss = material.emissive_map ? *material.emissive_map : *white_texture_;
 
         albedo.bind(MATERIAL_SLOT_ALBEDO);
         normal.bind(MATERIAL_SLOT_NORMAL);

@@ -14,17 +14,17 @@ namespace engine::config {
     constexpr auto ENGINE_TITLE = "Rime";
 
     // Window
-    inline int WINDOW_WIDTH  = 1600;
+    inline int WINDOW_WIDTH = 1600;
     inline int WINDOW_HEIGHT = 900;
-    inline int WINDOW_X      = -1; // -1 indicates default OS centered placement
-    inline int WINDOW_Y      = -1;
+    inline int WINDOW_X = -1; // -1 indicates default OS centered placement
+    inline int WINDOW_Y = -1;
     inline bool IS_MAXIMIZED = false;
-    inline bool IS_VSYNC     = false;
+    inline bool IS_VSYNC = false;
 
     // Frames
     inline int target_fps_index = 0;
-    const int fps_presets[]     = {60, 120, INT32_MAX};
-    constexpr int num_presets   = std::size(fps_presets);
+    const int fps_presets[] = {60, 120, INT32_MAX};
+    constexpr int num_presets = std::size(fps_presets);
 
     inline int target_fps() {
         return fps_presets[target_fps_index];

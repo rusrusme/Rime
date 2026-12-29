@@ -32,14 +32,14 @@ namespace engine {
                 Vertex& v2 = vertices[indices[k + 2]];
 
                 const glm::vec3 face_n = glm::cross(v1.position - v0.position, v2.position - v0.position);
-                v0.normal              += face_n;
-                v1.normal              += face_n;
-                v2.normal              += face_n;
+                v0.normal += face_n;
+                v1.normal += face_n;
+                v2.normal += face_n;
             }
 
             for (auto& v : vertices) {
                 const float len = glm::length(v.normal);
-                v.normal        = len > 1e-6f ? (v.normal / len) : glm::vec3(0.0f, 1.0f, 0.0f);
+                v.normal = len > 1e-6f ? (v.normal / len) : glm::vec3(0.0f, 1.0f, 0.0f);
             }
         }
 
@@ -56,8 +56,8 @@ namespace engine {
                 const Vertex& v1 = vertices[i1];
                 const Vertex& v2 = vertices[i2];
 
-                const glm::vec3 e1   = v1.position - v0.position;
-                const glm::vec3 e2   = v2.position - v0.position;
+                const glm::vec3 e1 = v1.position - v0.position;
+                const glm::vec3 e2 = v2.position - v0.position;
                 const glm::vec2 duv1 = v1.uv - v0.uv;
                 const glm::vec2 duv2 = v2.uv - v0.uv;
 
@@ -81,22 +81,22 @@ namespace engine {
 
             for (size_t i = 0; i < vertices.size(); ++i) {
                 const glm::vec3 n = glm::length(vertices[i].normal) > 1e-6f
-                                        ? glm::normalize(vertices[i].normal)
-                                        : glm::vec3(0.0f, 1.0f, 0.0f);
+                                    ? glm::normalize(vertices[i].normal)
+                                    : glm::vec3(0.0f, 1.0f, 0.0f);
                 const glm::vec3& t1 = tan1[i];
                 const glm::vec3& t2 = tan2[i];
 
                 // Gram-Schmidt orthogonalize T against N
                 const glm::vec3 ortho = t1 - n * glm::dot(n, t1);
                 if (glm::dot(ortho, ortho) > 1e-8f) {
-                    const glm::vec3 t   = glm::normalize(ortho);
-                    const float w       = (glm::dot(glm::cross(n, t1), t2) < 0.0f) ? -1.0f : 1.0f;
+                    const glm::vec3 t = glm::normalize(ortho);
+                    const float w = (glm::dot(glm::cross(n, t1), t2) < 0.0f) ? -1.0f : 1.0f;
                     vertices[i].tangent = glm::vec4(t, w);
                 }
                 else {
                     // Fallback orthogonal tangent when UVs are degenerate or missing
                     const glm::vec3 axis = std::abs(n.y) < 0.99f ? glm::vec3(0.0f, 1.0f, 0.0f) : glm::vec3(1.0f, 0.0f, 0.0f);
-                    vertices[i].tangent  = glm::vec4(glm::normalize(glm::cross(axis, n)), 1.0f);
+                    vertices[i].tangent = glm::vec4(glm::normalize(glm::cross(axis, n)), 1.0f);
                 }
             }
         }
@@ -105,23 +105,23 @@ namespace engine {
             const cgltf_image& img,
             const std::filesystem::path& gltf_filepath,
             const bool is_srgb) {
-            int width       = 0;
-            int height      = 0;
-            int channels    = 0;
+            int width = 0;
+            int height = 0;
+            int channels = 0;
             stbi_uc* pixels = nullptr;
 
             // glTF UV origin is top-left; keeping flip=0 aligns row 0 with v=0 in OpenGL
             stbi_set_flip_vertically_on_load(0);
 
             if (img.buffer_view) {
-                const auto* base_data    = static_cast<const uint8_t*>(img.buffer_view->buffer->data);
+                const auto* base_data = static_cast<const uint8_t*>(img.buffer_view->buffer->data);
                 const uint8_t* raw_bytes = base_data + img.buffer_view->offset;
-                const auto raw_size      = static_cast<int>(img.buffer_view->size);
-                pixels                   = stbi_load_from_memory(raw_bytes, raw_size, &width, &height, &channels, 4);
+                const auto raw_size = static_cast<int>(img.buffer_view->size);
+                pixels = stbi_load_from_memory(raw_bytes, raw_size, &width, &height, &channels, 4);
             }
             else if (img.uri) {
                 const std::filesystem::path img_path = gltf_filepath.parent_path() / img.uri;
-                pixels                               = stbi_load(img_path.string().c_str(), &width, &height, &channels, 4);
+                pixels = stbi_load(img_path.string().c_str(), &width, &height, &channels, 4);
             }
 
             if (!pixels) {
@@ -130,13 +130,13 @@ namespace engine {
             }
 
             TextureSpec spec{};
-            spec.width            = static_cast<uint32_t>(width);
-            spec.height           = static_cast<uint32_t>(height);
-            spec.format           = is_srgb ? TextureFormat::SRGBA8 : TextureFormat::RGBA8;
+            spec.width = static_cast<uint32_t>(width);
+            spec.height = static_cast<uint32_t>(height);
+            spec.format = is_srgb ? TextureFormat::SRGBA8 : TextureFormat::RGBA8;
             spec.generate_mipmaps = true;
 
             const size_t byte_size = static_cast<size_t>(width) * static_cast<size_t>(height) * 4;
-            auto texture           = std::make_shared<Texture2D>(spec, pixels, byte_size);
+            auto texture = std::make_shared<Texture2D>(spec, pixels, byte_size);
             stbi_image_free(pixels);
 
             return texture->valid() ? texture : nullptr;
@@ -159,8 +159,8 @@ namespace engine {
             std::vector<uint32_t>& all_indices,
             std::vector<Submesh>& submeshes) {
             const glm::mat3 linear_mat = glm::mat3(world_transform);
-            const float det            = glm::determinant(linear_mat);
-            const bool mirrored        = det < 0.0f;
+            const float det = glm::determinant(linear_mat);
+            const bool mirrored = det < 0.0f;
             const glm::mat3 normal_mat = std::abs(det) > 1e-8f ? glm::transpose(glm::inverse(linear_mat)) : glm::mat3(1.0f);
 
             for (cgltf_size j = 0; j < mesh.primitives_count; ++j) {
@@ -173,7 +173,7 @@ namespace engine {
 
                 const cgltf_size vertex_count = prim.attributes[0].data->count;
                 std::vector<Vertex> prim_vertices(vertex_count);
-                bool has_normals  = false;
+                bool has_normals = false;
                 bool has_tangents = false;
 
                 for (cgltf_size a = 0; a < prim.attributes_count; ++a) {
@@ -221,12 +221,12 @@ namespace engine {
                     v.position = glm::vec3(world_transform * glm::vec4(v.position, 1.0f));
                     if (has_normals) {
                         const glm::vec3 n = normal_mat * v.normal;
-                        v.normal          = glm::length(n) > 1e-6f ? glm::normalize(n) : glm::vec3(0.0f, 1.0f, 0.0f);
+                        v.normal = glm::length(n) > 1e-6f ? glm::normalize(n) : glm::vec3(0.0f, 1.0f, 0.0f);
                     }
                     if (has_tangents) {
-                        const glm::vec3 t  = linear_mat * glm::vec3(v.tangent);
+                        const glm::vec3 t = linear_mat * glm::vec3(v.tangent);
                         const glm::vec3 tn = glm::length(t) > 1e-6f ? glm::normalize(t) : glm::vec3(1.0f, 0.0f, 0.0f);
-                        v.tangent          = glm::vec4(tn, mirrored ? -v.tangent.w : v.tangent.w);
+                        v.tangent = glm::vec4(tn, mirrored ? -v.tangent.w : v.tangent.w);
                     }
                 }
 
@@ -260,12 +260,12 @@ namespace engine {
                 }
 
                 submeshes.push_back(Submesh{
-                                        .index_count    = static_cast<uint32_t>(prim_indices.size()),
-                                        .first_index    = static_cast<uint32_t>(all_indices.size()),
-                                        .vertex_offset  = static_cast<int32_t>(all_vertices.size()),
-                                        .material_index = mat_index,
-                                        .bounds         = submesh_bounds
-                                    });
+                    .index_count    = static_cast<uint32_t>(prim_indices.size()),
+                    .first_index    = static_cast<uint32_t>(all_indices.size()),
+                    .vertex_offset  = static_cast<int32_t>(all_vertices.size()),
+                    .material_index = mat_index,
+                    .bounds         = submesh_bounds
+                });
 
                 all_vertices.insert(all_vertices.end(), prim_vertices.begin(), prim_vertices.end());
                 all_indices.insert(all_indices.end(), prim_indices.begin(), prim_indices.end());
@@ -355,43 +355,43 @@ namespace engine {
         std::vector<Material> materials(data->materials_count);
         for (cgltf_size i = 0; i < data->materials_count; ++i) {
             const auto& gltf_mat = data->materials[i];
-            Material& mat        = materials[i];
+            Material& mat = materials[i];
 
-            mat.name         = gltf_mat.name ? gltf_mat.name : "Material_" + std::to_string(i);
+            mat.name = gltf_mat.name ? gltf_mat.name : "Material_" + std::to_string(i);
             mat.double_sided = gltf_mat.double_sided;
-            mat.alpha_mode   = to_alpha_mode(gltf_mat.alpha_mode);
+            mat.alpha_mode = to_alpha_mode(gltf_mat.alpha_mode);
             mat.alpha_cutoff = gltf_mat.alpha_cutoff;
 
             if (gltf_mat.has_pbr_metallic_roughness) {
-                const auto& pbr            = gltf_mat.pbr_metallic_roughness;
-                mat.albedo_map             = resolve_texture(pbr.base_color_texture);
+                const auto& pbr = gltf_mat.pbr_metallic_roughness;
+                mat.albedo_map = resolve_texture(pbr.base_color_texture);
                 mat.metallic_roughness_map = resolve_texture(pbr.metallic_roughness_texture);
-                mat.base_color_factor      = glm::vec4(
-                                                  pbr.base_color_factor[0],
-                                                  pbr.base_color_factor[1],
-                                                  pbr.base_color_factor[2],
-                                                  pbr.base_color_factor[3]
-                                                 );
-                mat.metallic_factor  = pbr.metallic_factor;
+                mat.base_color_factor = glm::vec4(
+                    pbr.base_color_factor[0],
+                    pbr.base_color_factor[1],
+                    pbr.base_color_factor[2],
+                    pbr.base_color_factor[3]
+                );
+                mat.metallic_factor = pbr.metallic_factor;
                 mat.roughness_factor = pbr.roughness_factor;
             }
 
             if (gltf_mat.normal_texture.texture) {
-                mat.normal_map   = resolve_texture(gltf_mat.normal_texture);
+                mat.normal_map = resolve_texture(gltf_mat.normal_texture);
                 mat.normal_scale = gltf_mat.normal_texture.scale;
             }
 
             if (gltf_mat.occlusion_texture.texture) {
-                mat.ao_map      = resolve_texture(gltf_mat.occlusion_texture);
+                mat.ao_map = resolve_texture(gltf_mat.occlusion_texture);
                 mat.ao_strength = gltf_mat.occlusion_texture.scale;
             }
 
-            mat.emissive_map    = resolve_texture(gltf_mat.emissive_texture);
+            mat.emissive_map = resolve_texture(gltf_mat.emissive_texture);
             mat.emissive_factor = glm::vec3(
-                                            gltf_mat.emissive_factor[0],
-                                            gltf_mat.emissive_factor[1],
-                                            gltf_mat.emissive_factor[2]
-                                           );
+                gltf_mat.emissive_factor[0],
+                gltf_mat.emissive_factor[1],
+                gltf_mat.emissive_factor[2]
+            );
         }
 
         std::vector<Vertex> all_vertices;

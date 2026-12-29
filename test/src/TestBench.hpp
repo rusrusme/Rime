@@ -32,6 +32,5 @@ public:
     override = default;
 
 protected:
-    void init(SystemContext& context) override {
-    }
+    void init(SystemContext& context) override {}
 };

@@ -50,7 +50,7 @@ namespace engine {
         template<typename T, typename... Args>
         T& emplace(Args&&... args) {
             const auto type = std::type_index(typeid(T));
-            auto instance   = std::make_shared<T>(std::forward<Args>(args)...);
+            auto instance = std::make_shared<T>(std::forward<Args>(args)...);
             if (!user_systems_.contains(type)) {
                 registration_order_.push_back(type);
             }

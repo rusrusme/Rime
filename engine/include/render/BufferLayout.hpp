@@ -45,9 +45,9 @@ namespace engine {
     struct BufferElement {
         std::string_view name;
         ShaderDataType type = ShaderDataType::None;
-        uint32_t size       = 0;
-        size_t offset       = 0;
-        bool normalized     = false;
+        uint32_t size = 0;
+        size_t offset = 0;
+        bool normalized = false;
 
         BufferElement() = default;
 
@@ -116,11 +116,11 @@ namespace engine {
     private:
         void calculate_offsets_and_stride() {
             size_t offset = 0;
-            stride_       = 0;
+            stride_ = 0;
             for (auto& element : elements_) {
                 element.offset = offset;
-                offset         += element.size;
-                stride_        += element.size;
+                offset += element.size;
+                stride_ += element.size;
             }
         }
 

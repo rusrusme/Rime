@@ -14,7 +14,7 @@ namespace engine {
     class ComponentRegistry {
     public:
         using CopyFunction = void(*)(entt::registry& src, entt::registry& dst, const std::unordered_map<entt::entity, entt::entity>& map);
-        using CopierMap    = std::unordered_map<entt::id_type, CopyFunction>;
+        using CopierMap = std::unordered_map<entt::id_type, CopyFunction>;
 
         static CopierMap& get_copiers() {
             static CopierMap local_copiers;
@@ -27,7 +27,7 @@ namespace engine {
 
         template<typename T>
         static void register_type() {
-            auto type_id           = entt::type_hash<T>::value();
+            auto type_id = entt::type_hash<T>::value();
             get_copiers()[type_id] = [](entt::registry& src, entt::registry& dst, const std::unordered_map<entt::entity, entt::entity>& map) {
                 auto view = src.view<T>();
                 for (auto it = view.rbegin(); it != view.rend(); ++it) {

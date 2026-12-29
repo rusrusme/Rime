@@ -47,14 +47,14 @@ namespace engine {
         }
 
         [[nodiscard]] static AABB transform_aabb(const AABB& local_bounds, const glm::mat4& model) noexcept {
-            const glm::vec3 center  = (local_bounds.min + local_bounds.max) * 0.5f;
+            const glm::vec3 center = (local_bounds.min + local_bounds.max) * 0.5f;
             const glm::vec3 extents = (local_bounds.max - local_bounds.min) * 0.5f;
 
             const glm::vec3 world_center = glm::vec3(model * glm::vec4(center, 1.0f));
             const glm::vec3 world_extents =
-                glm::abs(glm::vec3(model[0])) * extents.x +
-                glm::abs(glm::vec3(model[1])) * extents.y +
-                glm::abs(glm::vec3(model[2])) * extents.z;
+                    glm::abs(glm::vec3(model[0])) * extents.x +
+                    glm::abs(glm::vec3(model[1])) * extents.y +
+                    glm::abs(glm::vec3(model[2])) * extents.z;
 
             return AABB{
                 .min = world_center - world_extents,

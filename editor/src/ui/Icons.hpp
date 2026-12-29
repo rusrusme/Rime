@@ -35,7 +35,7 @@ namespace editor {
 
     static void draw_entity_icon(ImDrawList* draw_list, const ImVec2 pos, const EntityType type) {
         constexpr float size = 14.0f;
-        const auto center    = ImVec2(pos.x + size * 0.5f, pos.y + size * 0.5f);
+        const auto center = ImVec2(pos.x + size * 0.5f, pos.y + size * 0.5f);
 
         switch (type) {
             case EntityType::Camera: {
@@ -71,7 +71,7 @@ namespace editor {
                 const auto m = ImVec2(center.x, pos.y + 7.5f);
                 const auto l = ImVec2(pos.x + 1.5f, pos.y + 4.5f);
 
-                const auto b  = ImVec2(center.x, pos.y + 13.5f);
+                const auto b = ImVec2(center.x, pos.y + 13.5f);
                 const auto br = ImVec2(pos.x + 12.5f, pos.y + 10.5f);
                 const auto bl = ImVec2(pos.x + 1.5f, pos.y + 10.5f);
 
@@ -102,11 +102,11 @@ namespace editor {
 
     static void draw_eye_icon(ImDrawList* draw_list, const ImVec2 pos, const bool is_active, const bool is_hovered = false) {
         constexpr float size = 14.0f;
-        const auto center    = ImVec2(pos.x + size * 0.5f, pos.y + size * 0.5f);
+        const auto center = ImVec2(pos.x + size * 0.5f, pos.y + size * 0.5f);
 
         const ImU32 col = is_active
-                              ? (is_hovered ? IM_COL32(240, 240, 245, 255) : IM_COL32(180, 185, 195, 220))
-                              : (is_hovered ? IM_COL32(140, 140, 150, 255) : IM_COL32(80, 80, 90, 160));
+                          ? (is_hovered ? IM_COL32(240, 240, 245, 255) : IM_COL32(180, 185, 195, 220))
+                          : (is_hovered ? IM_COL32(140, 140, 150, 255) : IM_COL32(80, 80, 90, 160));
 
         // Top Eye Arc
         draw_list->AddBezierCubic(
@@ -138,7 +138,7 @@ namespace editor {
     }
 
     static void draw_sort_icon(ImDrawList* draw_list, const ImVec2 pos, const bool sort_ascending, const ImU32 col = IM_COL32(200, 205, 215, 230)) {
-        constexpr float line_right     = 7.5f;
+        constexpr float line_right = 7.5f;
         constexpr float arrow_x_offset = 11.5f;
 
         const float y_top = pos.y + 2.5f;
@@ -149,7 +149,7 @@ namespace editor {
         const float len_top = sort_ascending ? 6.5f : 2.5f;
         const float len_bot = sort_ascending ? 2.5f : 6.5f;
 
-        constexpr float len_mid        = 4.5f;
+        constexpr float len_mid = 4.5f;
         constexpr float line_thickness = 1.4f;
 
         // Draw 3 right-aligned horizontal bars
@@ -175,7 +175,7 @@ namespace editor {
     }
 
     static void draw_list_icon(ImDrawList* draw_list, const ImVec2 center, const ImU32 col = IM_COL32(200, 205, 215, 230)) {
-        constexpr float line_half_w    = 5.0f; // 10px total line length
+        constexpr float line_half_w = 5.0f; // 10px total line length
         constexpr float line_thickness = 1.3f;
 
         const float x0 = center.x - line_half_w;
@@ -251,11 +251,11 @@ namespace editor {
         const bool clicked = ImGui::Button(str_id, size);
 
         ImDrawList* draw_list = ImGui::GetWindowDrawList();
-        const ImVec2 btn_min  = ImGui::GetItemRectMin();
+        const ImVec2 btn_min = ImGui::GetItemRectMin();
         const ImVec2 btn_size = ImGui::GetItemRectSize();
 
         constexpr float icon_size = 14.0f;
-        const auto icon_pos       = ImVec2(
+        const auto icon_pos = ImVec2(
             btn_min.x + (btn_size.x - icon_size) * 0.5f,
             btn_min.y + (btn_size.y - icon_size) * 0.5f
         );

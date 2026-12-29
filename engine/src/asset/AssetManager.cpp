@@ -115,8 +115,8 @@ namespace engine {
         CORE_INFO("[AssetManager] Mounting '{}://' -> '{}'", clean_scheme, root.string());
 
         const bool should_generate_meta = options.generate_meta && !options.read_only;
-        size_t loaded_count             = 0;
-        size_t skipped_count            = 0;
+        size_t loaded_count = 0;
+        size_t skipped_count = 0;
 
         for (const auto& entry : std::filesystem::recursive_directory_iterator(root)) {
             if (!entry.is_regular_file()) continue;
@@ -132,7 +132,7 @@ namespace engine {
             }
 
             const std::string v_path = clean_scheme + "://" + rel_path.generic_string();
-            AssetMetadata meta       = MetafileHandler::resolve(file_path, should_generate_meta);
+            AssetMetadata meta = MetafileHandler::resolve(file_path, should_generate_meta);
 
             if (meta.handle == 0 && meta.type.valid() && !should_generate_meta) {
                 meta.handle = UUID::from_string(v_path);
@@ -145,7 +145,7 @@ namespace engine {
             }
 
             meta.virtual_path = v_path;
-            meta.read_only    = options.read_only;
+            meta.read_only = options.read_only;
 
             if (const auto it = registry_.find(meta.handle);
                 it != registry_.end() && it->second.virtual_path != meta.virtual_path) {
@@ -153,7 +153,7 @@ namespace engine {
                           static_cast<uint64_t>(meta.handle), meta.virtual_path, it->second.virtual_path);
             }
 
-            registry_[meta.handle]             = meta;
+            registry_[meta.handle] = meta;
             path_to_handle_[meta.virtual_path] = meta.handle;
             loaded_count++;
 
@@ -166,13 +166,13 @@ namespace engine {
 
     std::filesystem::path AssetManager::resolve_path(const std::string_view virtual_path) const {
         const std::string normalized = normalize_virtual_path(virtual_path);
-        const size_t sep             = normalized.find("://");
+        const size_t sep = normalized.find("://");
         if (sep == std::string::npos) {
             return std::filesystem::path(normalized).lexically_normal();
         }
 
         const std::string scheme = normalized.substr(0, sep);
-        const std::string rel    = normalized.substr(sep + 3);
+        const std::string rel = normalized.substr(sep + 3);
 
         const auto it = mounts_.find(scheme);
         if (it == mounts_.end()) {
@@ -203,15 +203,15 @@ namespace engine {
         }
 
         const bool should_generate_meta = generate_meta && !read_only;
-        AssetMetadata meta              = MetafileHandler::resolve(filepath, should_generate_meta);
+        AssetMetadata meta = MetafileHandler::resolve(filepath, should_generate_meta);
         if (meta.handle == 0 && meta.type.valid() && !should_generate_meta) {
             meta.handle = UUID::from_string(v_path);
         }
         if (!meta.valid()) return {0};
 
-        meta.virtual_path       = v_path;
-        meta.read_only          = read_only;
-        registry_[meta.handle]  = meta;
+        meta.virtual_path = v_path;
+        meta.read_only = read_only;
+        registry_[meta.handle] = meta;
         path_to_handle_[v_path] = meta.handle;
         return meta.handle;
     }

@@ -11,13 +11,11 @@ using namespace engine;
 
 class Sandbox : public RimeApplication {
 public:
-    Sandbox() : RimeApplication(config::ENGINE_TITLE) {
-    }
+    Sandbox() : RimeApplication(config::ENGINE_TITLE) {}
 
     ~Sandbox()
     override = default;
 
 protected:
-    void init(SystemContext& context) override {
-    }
+    void init(SystemContext& context) override {}
 };
