@@ -94,13 +94,13 @@ set(MINIAUDIO_INSTALL OFF CACHE BOOL "" FORCE)
 fetch_dependency(miniaudio miniaudio DEPENDENCY::MINIAUDIO https://github.com/mackron/miniaudio.git 0.11.25)
 
 # GLAD
-add_library(glad STATIC deps/glad/src/glad.c)
-target_include_directories(glad PUBLIC deps/glad/include)
+add_library(glad STATIC ${CMAKE_CURRENT_LIST_DIR}/deps/glad/src/glad.c)
+target_include_directories(glad PUBLIC ${CMAKE_CURRENT_LIST_DIR}/deps/glad/include)
 add_library(DEPENDENCY::GLAD ALIAS glad)
 
 # stb_image
 add_library(stb_image INTERFACE)
-target_include_directories(stb_image INTERFACE deps/stb_image)
+target_include_directories(stb_image INTERFACE ${CMAKE_CURRENT_LIST_DIR}/deps/stb_image)
 add_library(DEPENDENCY::STB_IMAGE ALIAS stb_image)
 
 unset(CMAKE_FOLDER)

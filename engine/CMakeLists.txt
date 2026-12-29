@@ -14,6 +14,7 @@ target_include_directories(Engine
         PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
         PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
+target_compile_features(Engine PUBLIC cxx_std_23)
 
 find_package(OpenGL REQUIRED)
 target_compile_definitions(Engine PUBLIC GLFW_INCLUDE_NONE)

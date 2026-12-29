@@ -1,4 +1,10 @@
-set(SOURCE_DATA "${PROJECT_SOURCE_DIR}/editor/data")
+set(SOURCE_DATA "${CMAKE_CURRENT_LIST_DIR}/data")
+
+if (CMAKE_RUNTIME_OUTPUT_DIRECTORY)
+    set(RUNTIME_DATA "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/data/editor")
+else ()
+    set(RUNTIME_DATA "${CMAKE_BINARY_DIR}/data/editor")
+endif ()
 
 set(RUNTIME_DATA "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/data/editor")
 

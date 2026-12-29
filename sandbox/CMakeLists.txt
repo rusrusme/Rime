@@ -10,5 +10,5 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
 add_executable(Sandbox ${SOURCES})
 add_executable(Rime::Sandbox ALIAS Sandbox)
 
-target_include_directories(Sandbox PRIVATE ${CMAKE_SOURCE_DIR}/sandbox/src)
-target_link_libraries(Sandbox PUBLIC Engine)
+target_include_directories(Sandbox PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(Sandbox PRIVATE Engine)

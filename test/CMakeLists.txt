@@ -8,6 +8,7 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
 )
 
 add_executable(TestBench ${SOURCES})
+add_executable(Rime::TestBench ALIAS TestBench)
 
-target_include_directories(TestBench PRIVATE ${CMAKE_SOURCE_DIR}/test/src)
-target_link_libraries(TestBench PUBLIC Engine)
+target_include_directories(TestBench PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(TestBench PRIVATE Engine)

@@ -10,14 +10,15 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
 add_executable(Editor ${SOURCES})
 add_executable(Rime::Editor ALIAS Editor)
 
-target_include_directories(Editor PRIVATE ${CMAKE_SOURCE_DIR}/editor/src)
-target_link_libraries(Editor PUBLIC
+target_include_directories(Editor PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(Editor PRIVATE
         Engine
         imguizmo::imguizmo
 )
 
 target_compile_definitions(Editor PRIVATE
         EDITOR_DATA_DIRECTORY="data/editor"
+        # TODO Hardcoded to /assets. Use relative editor project path in Project.hpp
         EDITOR_ASSETS_DIRECTORY="${PROJECT_SOURCE_DIR}/assets"
 )
 
