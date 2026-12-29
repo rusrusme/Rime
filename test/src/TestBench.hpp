@@ -29,7 +29,7 @@ public:
         // push_layer(std::make_unique<ScenePipelineTestLayer>());
         // push_layer(std::make_unique<PipelineAssetTestLayer>());
         // push_layer(std::make_unique<ShadowTestLayer>());
-        push_layer(std::make_unique<SkyTestLayer>());
+        // push_layer(std::make_unique<SkyTestLayer>());
     }
 
     ~TestBench()

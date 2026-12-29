@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2026 rusrusme 
+// Copyright (c) 2026 rusrusme
 // All rights reserved.
 //
 
@@ -7,6 +7,8 @@
 
 #include <cstdint>
 #include <glm/glm.hpp>
+
+#include "math/Ray.hpp"
 
 namespace engine {
     class Camera {
@@ -18,6 +20,14 @@ namespace engine {
         void orbit(float delta_yaw, float delta_pitch);
         void pan(const glm::vec2& delta);
         void zoom(float delta);
+
+        // Unprojects a top-left screen-space coordinate (matching Input::mouse_position()) into a world-space Ray
+        [[nodiscard]] Ray screen_to_ray(const glm::vec2& screen_pos, const glm::vec2& viewport_size) const noexcept;
+        [[nodiscard]] Ray screen_to_ray(const glm::vec2& screen_pos, uint32_t viewport_width, uint32_t viewport_height) const noexcept;
+
+        [[nodiscard]] glm::vec3 forward() const noexcept;
+        [[nodiscard]] glm::vec3 right() const noexcept;
+        [[nodiscard]] glm::vec3 up() const noexcept;
 
         [[nodiscard]] const glm::mat4& view() const noexcept { return view_; }
         [[nodiscard]] const glm::mat4& projection() const noexcept { return projection_; }
@@ -38,6 +48,9 @@ namespace engine {
         void set_far_clip(float far_clip);
         void set_distance(float distance);
         void set_aspect_ratio(float aspect_ratio);
+        void set_yaw(float yaw_degrees);
+        void set_pitch(float pitch_degrees);
+        void set_orientation(float yaw_degrees, float pitch_degrees);
 
     private:
         void update_camera();
