@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <utility>
 #include <glm/gtc/matrix_transform.hpp>
@@ -73,12 +74,20 @@ namespace engine {
         flat_normal_texture_ = std::make_unique<Texture2D>(fallback_spec, flat_normal_px, sizeof(flat_normal_px));
 
         mesh_vao_ = std::make_unique<VertexArray>(Vertex::layout());
+        fullscreen_vao_ = std::make_unique<VertexArray>(VertexArray::create_empty());
 
         mesh_shader_ = shader_library_->load("mesh", "engine://shaders/mesh.shader");
         shadow_opaque_shader_ = shader_library_->load("shadow_opaque", "engine://shaders/shadow.shader");
         shadow_masked_shader_ = shader_library_->load("shadow_masked", "engine://shaders/shadow.shader", {
                                                           {.name = "ALPHA_TEST", .value = ""}
                                                       });
+        bloom_downsample_shader_ = shader_library_->load("bloom_downsample", "engine://shaders/bloom.shader", {
+                                                             {.name = "BLOOM_DOWNSAMPLE", .value = ""}
+                                                         });
+        bloom_upsample_shader_ = shader_library_->load("bloom_upsample", "engine://shaders/bloom.shader", {
+                                                           {.name = "BLOOM_UPSAMPLE", .value = ""}
+                                                       });
+        tonemap_shader_ = shader_library_->load("tonemap", "engine://shaders/tonemap.shader");
 
         transforms_.reserve(1024);
         shadow_queue_.reserve(1024);
@@ -94,12 +103,22 @@ namespace engine {
         transient_materials_.clear();
         last_bound_material_ = nullptr;
         last_bound_mesh_ = nullptr;
+        tonemap_shader_.reset();
+        bloom_upsample_shader_.reset();
+        bloom_downsample_shader_.reset();
         shadow_masked_shader_.reset();
         shadow_opaque_shader_.reset();
         mesh_shader_.reset();
+        fullscreen_vao_.reset();
         mesh_vao_.reset();
         flat_normal_texture_.reset();
         white_texture_.reset();
+        bloom_mips_.clear();
+        hdr_msaa_fbo_.reset();
+        hdr_fbo_.reset();
+        hdr_width_ = 0;
+        hdr_height_ = 0;
+        hdr_samples_ = 1;
         shadow_fbo_.reset();
         shadow_ubo_.reset();
         light_ubo_.reset();
@@ -179,18 +198,30 @@ namespace engine {
                                   const uint32_t default_fb_height) {
         CORE_ASSERT(render_context_ != nullptr);
 
+        const uint32_t out_width = target_framebuffer ? target_framebuffer->width() : default_fb_width;
+        const uint32_t out_height = target_framebuffer ? target_framebuffer->height() : default_fb_height;
+        if (out_width == 0 || out_height == 0) {
+            return;
+        }
+
         // 1. Frame preparation
         upload_lights();
         sort_queues();
+        ensure_hdr_targets(out_width, out_height);
 
         // 2. Offscreen shadow pre-pass
         render_shadow_pass();
 
-        // 3. Main render target passes
-        begin_render_target(target_framebuffer, default_fb_width, default_fb_height);
+        // 3. Linear HDR geometry passes (MSAA or single-sampled)
+        begin_hdr_target();
         render_opaque_pass();
+        // (Future procedural sky pass runs here)
         render_transparent_pass();
-        end_render_target(target_framebuffer);
+        resolve_hdr_target();
+
+        // 4. Bloom + ACES Tone Mapping + Gamma -> Final output target
+        render_bloom_pass();
+        render_post_process_pass(target_framebuffer, default_fb_width, default_fb_height);
     }
 
     void SceneRenderer::submit(const RenderObject& object) {
@@ -328,8 +359,7 @@ namespace engine {
             }
 
             if (!found_camera) {
-                begin_render_target(target_framebuffer, fb_width, fb_height);
-                end_render_target(target_framebuffer);
+                clear_output_target(target_framebuffer, fb_width, fb_height);
                 return;
             }
         }
@@ -400,7 +430,6 @@ namespace engine {
     }
 
     void SceneRenderer::compute_shadow_cascades() {
-        // Extract near/far clip planes from standard right-handed OpenGL perspective projection
         const float p22 = camera_projection_[2][2];
         const float p32 = camera_projection_[3][2];
         float cam_near = 0.1f;
@@ -418,7 +447,6 @@ namespace engine {
         const float shadow_far = std::max(std::min(cam_far, settings_.shadows.max_distance), cam_near + 1.0f);
         const float lambda = std::clamp(settings_.shadows.split_lambda, 0.0f, 1.0f);
 
-        // Practical split scheme (blend between uniform and logarithmic)
         std::array<float, SHADOW_CASCADE_COUNT> splits{};
         for (uint32_t i = 0; i < SHADOW_CASCADE_COUNT; ++i) {
             const float p = static_cast<float>(i + 1) / static_cast<float>(SHADOW_CASCADE_COUNT);
@@ -428,7 +456,6 @@ namespace engine {
             shadow_data_.cascade_splits[static_cast<int>(i)] = splits[i];
         }
 
-        // Unproject the 8 NDC corners of the full camera frustum into world space
         const glm::mat4 inv_vp = glm::inverse(camera_view_projection_);
         std::array<glm::vec3, 4> near_corners{};
         std::array<glm::vec3, 4> far_corners{};
@@ -443,13 +470,12 @@ namespace engine {
         };
 
         for (size_t i = 0; i < 4; ++i) {
-            glm::vec4 n_pt = inv_vp * glm::vec4(ndc_xy[i], -1.0f, 1.0f);
-            glm::vec4 f_pt = inv_vp * glm::vec4(ndc_xy[i], 1.0f, 1.0f);
+            const glm::vec4 n_pt = inv_vp * glm::vec4(ndc_xy[i], -1.0f, 1.0f);
+            const glm::vec4 f_pt = inv_vp * glm::vec4(ndc_xy[i], 1.0f, 1.0f);
             near_corners[i] = glm::vec3(n_pt) / n_pt.w;
             far_corners[i] = glm::vec3(f_pt) / f_pt.w;
         }
 
-        // Fixed light-view orientation (depends only on light direction -> zero rotational drift)
         const glm::vec3 light_dir = glm::normalize(glm::vec3(light_data_.directional.direction_intensity));
         const glm::vec3 up = (std::abs(light_dir.y) > 0.99f) ? glm::vec3(0.0f, 0.0f, 1.0f) : glm::vec3(0.0f, 1.0f, 0.0f);
         const glm::mat4 light_view = glm::lookAt(glm::vec3(0.0f), -light_dir, up);
@@ -471,7 +497,6 @@ namespace engine {
             }
             center *= 0.125f;
 
-            // Rotationally invariant bounding sphere prevents shadow swimming during camera turns
             float radius = 0.0f;
             for (const glm::vec3& corner : slice_corners) {
                 radius = std::max(radius, glm::length(corner - center));
@@ -481,12 +506,10 @@ namespace engine {
             const float texel_size = (2.0f * radius) / resolution;
             shadow_data_.cascade_texel_sizes[static_cast<int>(c)] = texel_size;
 
-            // Snap cascade center in light-view space to integer texel increments
             glm::vec3 ls_center = glm::vec3(light_view * glm::vec4(center, 1.0f));
             ls_center.x = std::floor(ls_center.x / texel_size) * texel_size;
             ls_center.y = std::floor(ls_center.y / texel_size) * texel_size;
 
-            // Extend closer-to-light Z boundary so tall off-screen casters (mountains/towers) stay inside
             const float z_pad = std::max(radius * 2.0f, settings_.shadows.caster_padding);
             const float max_ls_z = ls_center.z + radius + z_pad;
             const float min_ls_z = ls_center.z - radius;
@@ -510,21 +533,18 @@ namespace engine {
     }
 
     void SceneRenderer::sort_queues() {
-        // Group shadow casters: opaque first (sorted by mesh), then alpha-masked (sorted by material, mesh)
         std::ranges::sort(shadow_queue_, [](const ShadowDrawCommand& a, const ShadowDrawCommand& b) {
             if (a.alpha_masked != b.alpha_masked) return !a.alpha_masked;
             if (a.alpha_masked && a.material != b.material) return a.material < b.material;
             return a.mesh < b.mesh;
         });
 
-        // Minimize material switches -> mesh switches -> front-to-back early-Z
         std::ranges::sort(opaque_queue_, [](const DrawCommand& a, const DrawCommand& b) {
             if (a.material != b.material) return a.material < b.material;
             if (a.mesh != b.mesh) return a.mesh < b.mesh;
             return a.distance_sq < b.distance_sq;
         });
 
-        // Strict back-to-front ordering for alpha blending
         std::ranges::sort(transparent_queue_, [](const DrawCommand& a, const DrawCommand& b) {
             return a.distance_sq > b.distance_sq;
         });
@@ -533,30 +553,120 @@ namespace engine {
         stats_.transparent_draws = static_cast<uint32_t>(transparent_queue_.size());
     }
 
-    void SceneRenderer::begin_render_target(Framebuffer* target_framebuffer,
+    void SceneRenderer::ensure_hdr_targets(const uint32_t width, const uint32_t height) {
+        const auto max_samples = static_cast<uint32_t>(std::max(render_context_->capabilities().max_samples, 1));
+        uint32_t samples = std::clamp(settings_.post_process.msaa_samples, 1u, max_samples);
+        samples = std::bit_floor(samples);
+
+        const bool size_changed = (hdr_width_ != width || hdr_height_ != height);
+        const bool samples_changed = (hdr_samples_ != samples);
+
+        if (!hdr_fbo_ || size_changed || samples_changed) {
+            hdr_width_ = width;
+            hdr_height_ = height;
+            hdr_samples_ = samples;
+
+            if (samples > 1) {
+                hdr_msaa_fbo_ = std::make_unique<Framebuffer>(FramebufferSpec{
+                    .width       = width,
+                    .height      = height,
+                    .samples     = samples,
+                    .attachments = {TextureFormat::RGBA16F, TextureFormat::Depth24Stencil8}
+                });
+                hdr_fbo_ = std::make_unique<Framebuffer>(FramebufferSpec{
+                    .width       = width,
+                    .height      = height,
+                    .samples     = 1,
+                    .attachments = {TextureFormat::RGBA16F}
+                });
+            }
+            else {
+                hdr_msaa_fbo_.reset();
+                hdr_fbo_ = std::make_unique<Framebuffer>(FramebufferSpec{
+                    .width       = width,
+                    .height      = height,
+                    .samples     = 1,
+                    .attachments = {TextureFormat::RGBA16F, TextureFormat::Depth24Stencil8}
+                });
+            }
+
+            if (settings_.post_process.bloom_enabled) {
+                ensure_bloom_targets(width, height);
+            }
+            else {
+                bloom_mips_.clear();
+            }
+        }
+        else if (settings_.post_process.bloom_enabled && bloom_mips_.empty()) {
+            ensure_bloom_targets(width, height);
+        }
+    }
+
+    void SceneRenderer::ensure_bloom_targets(const uint32_t width, const uint32_t height) {
+        bloom_mips_.clear();
+        bloom_mips_.reserve(BLOOM_MIP_COUNT);
+
+        uint32_t mip_w = width / 2;
+        uint32_t mip_h = height / 2;
+
+        for (uint32_t i = 0; i < BLOOM_MIP_COUNT; ++i) {
+            if (mip_w < 2 || mip_h < 2) {
+                break;
+            }
+            bloom_mips_.emplace_back(FramebufferSpec{
+                .width       = mip_w,
+                .height      = mip_h,
+                .samples     = 1,
+                .attachments = {TextureFormat::RGBA16F}
+            });
+            mip_w /= 2;
+            mip_h /= 2;
+        }
+    }
+
+    void SceneRenderer::begin_hdr_target() {
+        Framebuffer& target = (hdr_samples_ > 1 && hdr_msaa_fbo_) ? *hdr_msaa_fbo_ : *hdr_fbo_;
+        target.bind();
+
+        // Convert sRGB clear_color into linear space so HDR + gamma output matches user expectations
+        const float gamma = std::max(settings_.post_process.gamma, 1.0f);
+        const auto& cc = settings_.clear_color;
+        const float r = std::pow(std::max(cc.r, 0.0f), gamma);
+        const float g = std::pow(std::max(cc.g, 0.0f), gamma);
+        const float b = std::pow(std::max(cc.b, 0.0f), gamma);
+
+        target.clear_color(0, r, g, b, cc.a);
+        target.clear_depth(1.0f);
+    }
+
+    void SceneRenderer::resolve_hdr_target() {
+        render_context_->set_depth_write(true);
+        if (settings_.wireframe) {
+            render_context_->set_wireframe(false);
+        }
+
+        if (hdr_samples_ > 1 && hdr_msaa_fbo_ && hdr_fbo_) {
+            ScopedDebugGroup dbg(*render_context_, "HDR MSAA Resolve");
+            hdr_msaa_fbo_->blit_to(*hdr_fbo_, ClearFlags::Color);
+        }
+    }
+
+    void SceneRenderer::clear_output_target(Framebuffer* target_framebuffer,
                                             const uint32_t default_fb_width,
                                             const uint32_t default_fb_height) {
         const auto& cc = settings_.clear_color;
         if (target_framebuffer) {
             target_framebuffer->bind();
             target_framebuffer->clear_color(0, cc.r, cc.g, cc.b, cc.a);
-            target_framebuffer->clear_depth(1.0f);
+            if (target_framebuffer->has_depth_attachment()) {
+                target_framebuffer->clear_depth(1.0f);
+            }
+            Framebuffer::unbind();
         }
         else {
             render_context_->bind_default_framebuffer();
             render_context_->set_viewport(default_fb_width, default_fb_height);
             render_context_->clear(cc.r, cc.g, cc.b, cc.a, ClearFlags::ColorDepth);
-        }
-    }
-
-    void SceneRenderer::end_render_target(Framebuffer* target_framebuffer) {
-        render_context_->set_depth_write(true);
-        if (settings_.wireframe) {
-            render_context_->set_wireframe(false);
-        }
-
-        if (target_framebuffer) {
-            Framebuffer::unbind();
         }
     }
 
@@ -588,8 +698,6 @@ namespace engine {
         shadow_ubo_->bind_uniform(SHADOW_UBO_BINDING);
         shadow_ubo_->set_data(&shadow_data_, sizeof(ShadowUniformData), 0);
 
-        // Keep back-face culling (not front-face) so open terrain meshes still cast shadows;
-        // polygon_offset + shader normal bias handle shadow acne cleanly.
         render_context_->apply_state(RenderState{
             .depth_test     = true,
             .depth_write    = true,
@@ -653,7 +761,6 @@ namespace engine {
         render_context_->set_color_write(true);
         render_context_->set_polygon_offset(false);
 
-        // Bind cascaded shadow map array for opaque & transparent passes
         shadow_fbo_->depth_attachment().bind(SHADOW_MAP_SLOT);
     }
 
@@ -695,6 +802,118 @@ namespace engine {
         mesh_vao_->bind();
         draw_queue(transparent_queue_, *mesh_shader_);
         Shader::unbind();
+    }
+
+    void SceneRenderer::render_bloom_pass() {
+        const auto& pp = settings_.post_process;
+        if (!pp.bloom_enabled || pp.bloom_intensity <= 0.0f || bloom_mips_.empty() ||
+            !bloom_downsample_shader_ || !bloom_downsample_shader_->valid() ||
+            !bloom_upsample_shader_ || !bloom_upsample_shader_->valid() ||
+            !hdr_fbo_ || !hdr_fbo_->valid()) {
+            return;
+        }
+
+        ScopedDebugGroup debug_group(*render_context_, "Bloom Pass");
+        render_context_->apply_state(RenderState{
+            .depth_test  = false,
+            .depth_write = false,
+            .blend_mode  = BlendMode::None,
+            .cull_mode   = CullMode::None,
+            .wireframe   = false
+        });
+
+        fullscreen_vao_->bind();
+
+        // 1. Progressive 13-tap downsample (mip 0 applies soft-knee threshold + Karis average)
+        bloom_downsample_shader_->bind();
+        bloom_downsample_shader_->set_float("u_Threshold", std::max(pp.bloom_threshold, 0.0f));
+        bloom_downsample_shader_->set_float("u_SoftKnee", std::clamp(pp.bloom_soft_knee, 0.0f, 1.0f));
+
+        const Texture2D* src_tex = &hdr_fbo_->color_attachment(0);
+        uint32_t src_w = hdr_fbo_->width();
+        uint32_t src_h = hdr_fbo_->height();
+
+        for (size_t i = 0; i < bloom_mips_.size(); ++i) {
+            bloom_mips_[i].bind();
+            src_tex->bind(0);
+
+            bloom_downsample_shader_->set_vec2("u_SrcTexelSize", {1.0f / static_cast<float>(src_w), 1.0f / static_cast<float>(src_h)});
+            bloom_downsample_shader_->set_int("u_FirstPass", i == 0 ? 1 : 0);
+            render_context_->draw_arrays(3);
+
+            src_tex = &bloom_mips_[i].color_attachment(0);
+            src_w = bloom_mips_[i].width();
+            src_h = bloom_mips_[i].height();
+        }
+
+        // 2. Progressive 9-tap tent upsample with additive blending back up to mip 0
+        if (bloom_mips_.size() > 1) {
+            render_context_->set_blend_mode(BlendMode::Additive);
+            bloom_upsample_shader_->bind();
+
+            const float aspect = static_cast<float>(hdr_width_) / static_cast<float>(std::max(hdr_height_, 1u));
+            const float radius = std::max(pp.bloom_filter_radius, 0.0f);
+            const glm::vec2 uv_r = {radius / std::max(aspect, 1e-4f), radius};
+            bloom_upsample_shader_->set_vec2("u_FilterRadius", uv_r);
+
+            for (size_t i = bloom_mips_.size() - 1; i > 0; --i) {
+                bloom_mips_[i - 1].bind();
+                bloom_mips_[i].color_attachment(0).bind(0);
+                render_context_->draw_arrays(3);
+            }
+        }
+
+        Shader::unbind();
+    }
+
+    void SceneRenderer::render_post_process_pass(Framebuffer* target_framebuffer,
+                                                 const uint32_t default_fb_width,
+                                                 const uint32_t default_fb_height) {
+        if (!hdr_fbo_ || !hdr_fbo_->valid() || !tonemap_shader_ || !tonemap_shader_->valid()) {
+            return;
+        }
+
+        ScopedDebugGroup debug_group(*render_context_, "Tone Map + Gamma Pass");
+
+        if (target_framebuffer) {
+            target_framebuffer->bind();
+        }
+        else {
+            render_context_->bind_default_framebuffer();
+            render_context_->set_viewport(default_fb_width, default_fb_height);
+        }
+
+        render_context_->apply_state(RenderState{
+            .depth_test  = false,
+            .depth_write = false,
+            .blend_mode  = BlendMode::None,
+            .cull_mode   = CullMode::None,
+            .wireframe   = false
+        });
+
+        const auto& pp = settings_.post_process;
+        const bool apply_bloom = pp.bloom_enabled && pp.bloom_intensity > 0.0f && !bloom_mips_.empty();
+        const Texture2D& bloom = apply_bloom ? bloom_mips_[0].color_attachment(0) : *white_texture_;
+
+        hdr_fbo_->color_attachment(0).bind(0);
+        bloom.bind(1);
+
+        tonemap_shader_->bind();
+        tonemap_shader_->set_int("u_ToneMapMode", static_cast<int>(pp.tonemap));
+        tonemap_shader_->set_float("u_Exposure", std::max(pp.exposure, 0.0f));
+        tonemap_shader_->set_float("u_Gamma", std::max(pp.gamma, 0.1f));
+        tonemap_shader_->set_float("u_BloomIntensity", apply_bloom ? pp.bloom_intensity : 0.0f);
+
+        fullscreen_vao_->bind();
+        render_context_->draw_arrays(3);
+
+        Shader::unbind();
+        render_context_->set_depth_test(true);
+        render_context_->set_depth_write(true);
+
+        if (target_framebuffer) {
+            Framebuffer::unbind();
+        }
     }
 
     // -------------------------------------------------------------------------

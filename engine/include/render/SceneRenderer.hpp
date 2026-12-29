@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <deque>
 #include <memory>
+#include <string_view>
 #include <vector>
 #include <glm/glm.hpp>
 
@@ -54,11 +55,31 @@ namespace engine {
         bool debug_cascades{false};
     };
 
+    enum class ToneMapMode : uint8_t {
+        None = 0, // Clamped linear (for A/B comparison)
+        Reinhard,
+        ACES
+    };
+
+    struct PostProcessSettings {
+        uint32_t msaa_samples{4}; // 1 = single-sampled, 2/4/8 = MSAA resolved before bloom & tonemap
+        ToneMapMode tonemap{ToneMapMode::ACES};
+        float exposure{1.0f};
+        float gamma{2.2f};
+
+        bool bloom_enabled{true};
+        float bloom_threshold{1.0f};       // Linear brightness threshold
+        float bloom_soft_knee{0.5f};       // Soft knee transition in [0, 1]
+        float bloom_intensity{0.25f};      // Additive bloom strength
+        float bloom_filter_radius{0.004f}; // UV tent-filter radius during upsample
+    };
+
     struct SceneRenderSettings {
-        glm::vec4 clear_color{0.1f, 0.1f, 0.12f, 1.0f};
+        glm::vec4 clear_color{0.1f, 0.1f, 0.12f, 1.0f}; // sRGB clear color (converted to linear for HDR)
         bool frustum_culling{true};
         bool wireframe{false};
         ShadowSettings shadows{};
+        PostProcessSettings post_process{};
     };
 
     struct RenderStats {
@@ -117,8 +138,11 @@ namespace engine {
         [[nodiscard]] const Texture2D& white_texture() const noexcept { return *white_texture_; }
         [[nodiscard]] const Texture2D& flat_normal_texture() const noexcept { return *flat_normal_texture_; }
         [[nodiscard]] const Framebuffer* shadow_framebuffer() const noexcept { return shadow_fbo_.get(); }
+        [[nodiscard]] const Framebuffer* hdr_framebuffer() const noexcept { return hdr_fbo_.get(); }
 
     private:
+        static constexpr uint32_t BLOOM_MIP_COUNT = 5;
+
         struct DrawCommand {
             const Mesh* mesh{nullptr};
             const Material* material{nullptr};
@@ -140,13 +164,18 @@ namespace engine {
         void upload_lights();
         void compute_shadow_cascades();
         void sort_queues();
-        void begin_render_target(Framebuffer* target_framebuffer, uint32_t default_fb_width, uint32_t default_fb_height);
-        void end_render_target(Framebuffer* target_framebuffer);
+        void ensure_hdr_targets(uint32_t width, uint32_t height);
+        void ensure_bloom_targets(uint32_t width, uint32_t height);
+        void begin_hdr_target();
+        void resolve_hdr_target();
+        void clear_output_target(Framebuffer* target_framebuffer, uint32_t default_fb_width, uint32_t default_fb_height);
 
         // Render passes
         void render_shadow_pass();
         void render_opaque_pass();
         void render_transparent_pass();
+        void render_bloom_pass();
+        void render_post_process_pass(Framebuffer* target_framebuffer, uint32_t default_fb_width, uint32_t default_fb_height);
 
         // Low-level draw helpers
         void draw_queue(const std::vector<DrawCommand>& queue, const Shader& shader);
@@ -162,16 +191,27 @@ namespace engine {
         std::unique_ptr<Buffer> light_ubo_;
         std::unique_ptr<Buffer> shadow_ubo_;
         std::unique_ptr<Framebuffer> shadow_fbo_;
+        std::unique_ptr<Framebuffer> hdr_msaa_fbo_;
+        std::unique_ptr<Framebuffer> hdr_fbo_;
+        std::vector<Framebuffer> bloom_mips_;
         std::unique_ptr<VertexArray> mesh_vao_;
+        std::unique_ptr<VertexArray> fullscreen_vao_;
         std::shared_ptr<Shader> mesh_shader_;
         std::shared_ptr<Shader> shadow_opaque_shader_;
         std::shared_ptr<Shader> shadow_masked_shader_;
+        std::shared_ptr<Shader> bloom_downsample_shader_;
+        std::shared_ptr<Shader> bloom_upsample_shader_;
+        std::shared_ptr<Shader> tonemap_shader_;
 
         std::unique_ptr<Texture2D> white_texture_;
         std::unique_ptr<Texture2D> flat_normal_texture_;
 
         SceneRenderSettings settings_{};
         RenderStats stats_{};
+
+        uint32_t hdr_width_{0};
+        uint32_t hdr_height_{0};
+        uint32_t hdr_samples_{1};
 
         Frustum frustum_{};
         glm::mat4 camera_view_{1.0f};
