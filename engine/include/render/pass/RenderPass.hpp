@@ -8,8 +8,10 @@
 #include <cstdint>
 #include <vector>
 #include <glm/glm.hpp>
+#include <array>
 
 #include "render/Frustum.hpp"
+#include "render/ShaderData.hpp"
 
 namespace engine {
     class Buffer;
@@ -58,6 +60,7 @@ namespace engine {
         // Lighting & sky
         const LightUniformData& light_data;
         bool directional_cast_shadows{true};
+        const std::array<bool, MAX_POINT_LIGHTS>& point_light_cast_shadows;
         const SkySettings& active_sky;
 
         // Submitted queues

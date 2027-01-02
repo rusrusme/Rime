@@ -30,7 +30,7 @@ namespace editor {
         void draw_mesh_component(Entity entity, SystemContext& context) const;
         void draw_material_component(Entity entity, SystemContext& context) const;
         // void draw_lod_component(Entity entity, const SystemContext& context) const;
-        // void draw_lighting_components(Entity entity) const;
+        void draw_lighting_components(Entity entity) const;
         // void draw_box_collider_component(Entity entity, SystemContext& context) const;
         void draw_audio_source_component(Entity entity, SystemContext& context) const;
         void draw_rigid_body_component(Entity entity, SystemContext& context) const;

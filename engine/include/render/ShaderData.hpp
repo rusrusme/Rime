@@ -15,6 +15,7 @@ namespace engine {
     constexpr uint32_t LIGHT_UBO_BINDING = 3;
     constexpr uint32_t SHADOW_UBO_BINDING = 4;
     constexpr uint32_t ENVIRONMENT_UBO_BINDING = 5;
+    constexpr uint32_t POINT_SHADOW_UBO_BINDING = 7;
 
     constexpr uint32_t MATERIAL_SLOT_ALBEDO = 0;
     constexpr uint32_t MATERIAL_SLOT_NORMAL = 1;
@@ -23,9 +24,11 @@ namespace engine {
     constexpr uint32_t MATERIAL_SLOT_EMISSIVE = 4;
     constexpr uint32_t SHADOW_MAP_SLOT = 5;
     constexpr uint32_t SKY_CUBEMAP_SLOT = 6;
-    constexpr uint32_t CUSTOM_TEXTURE_SLOT_START = 7;
+    constexpr uint32_t POINT_SHADOW_MAP_SLOT = 7;
+    constexpr uint32_t CUSTOM_TEXTURE_SLOT_START = 8;
 
     constexpr uint32_t MAX_POINT_LIGHTS = 16;
+    constexpr uint32_t MAX_SHADOW_POINT_LIGHTS = 8;
     constexpr uint32_t SHADOW_CASCADE_COUNT = 4;
 
     struct alignas(16) CameraUniformData {
@@ -101,4 +104,14 @@ namespace engine {
     };
 
     static_assert(sizeof(EnvironmentUniformData) == 96, "EnvironmentUniformData must match std140 96-byte layout");
+
+    struct alignas(16) PointShadowUniformData {
+        // Indexed by point light index [0..MAX_POINT_LIGHTS-1]:
+        // x = cubemap array layer index (< 0.0 means unshadowed), y = near_plane, z = far_plane (radius), w = unused
+        glm::vec4 light_shadow_info[MAX_POINT_LIGHTS]{}; // offset 0   (256 bytes)
+        // x = depth_bias (world meters), y = normal_bias (texels), z = enabled (0/1), w = pcf_radius (texels)
+        glm::vec4 params{0.015f, 1.5f, 0.0f, 1.5f};      // offset 256 (16 bytes)
+    };
+
+    static_assert(sizeof(PointShadowUniformData) == 272, "PointShadowUniformData must match std140 272-byte layout");
 }

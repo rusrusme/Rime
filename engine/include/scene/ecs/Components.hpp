@@ -161,11 +161,15 @@ namespace engine {
         glm::vec3 color{1.0f, 1.0f, 1.0f};
         float intensity{1.0f};
         float radius{10.0f};
+        bool cast_shadows{false};
 
         PointLightComponent() = default;
 
-        PointLightComponent(const glm::vec3& color, const float intensity = 1.0f, const float radius = 10.0f)
-            : color(color), intensity(intensity), radius(radius) {}
+        PointLightComponent(const glm::vec3& color,
+                            const float intensity = 1.0f,
+                            const float radius = 10.0f,
+                            const bool cast_shadows = false)
+            : color(color), intensity(intensity), radius(radius), cast_shadows(cast_shadows) {}
     };
 
     struct SkyComponent {

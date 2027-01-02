@@ -134,12 +134,13 @@ void main() {
     float shadow      = calculate_directional_shadow(v_WorldPos, view_depth, N, dir_L);
     vec3 direct       = evaluate_pbr(N, V, dir_L, base_color.rgb, metallic, roughness, f0) * dir_radiance * shadow;
 
-    // Point lights (smooth windowed inverse-square attenuation)
+    // Point lights (smooth windowed inverse-square attenuation + omnidirectional shadows)
     uint count = min(u_PointLightCount, MAX_POINT_LIGHTS);
     for (uint i = 0u; i < count; ++i) {
-        vec3 to_light = u_PointLights[i].position_radius.xyz - v_WorldPos;
-        float dist    = length(to_light);
-        float radius  = max(u_PointLights[i].position_radius.w, 1e-4);
+        vec3 light_pos = u_PointLights[i].position_radius.xyz;
+        vec3 to_light  = light_pos - v_WorldPos;
+        float dist     = length(to_light);
+        float radius   = max(u_PointLights[i].position_radius.w, 1e-4);
 
         if (dist < radius) {
             vec3 L            = to_light / max(dist, 1e-4);
@@ -147,8 +148,9 @@ void main() {
             float falloff     = clamp(1.0 - ratio * ratio * ratio * ratio, 0.0, 1.0);
             float attenuation = (falloff * falloff) / (dist * dist + 1.0);
             vec3 radiance     = u_PointLights[i].color_intensity.rgb * u_PointLights[i].color_intensity.w * attenuation;
+            float p_shadow    = calculate_point_shadow(i, light_pos, v_WorldPos, N, L);
 
-            direct += evaluate_pbr(N, V, L, base_color.rgb, metallic, roughness, f0) * radiance;
+            direct += evaluate_pbr(N, V, L, base_color.rgb, metallic, roughness, f0) * radiance * p_shadow;
         }
     }
 

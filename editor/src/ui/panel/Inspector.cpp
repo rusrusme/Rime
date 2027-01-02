@@ -5,6 +5,8 @@
 
 #include "Inspector.hpp"
 
+#include <algorithm>
+
 #include "Config.hpp"
 #include "asset/AssetManager.hpp"
 #include "audio/AudioSystem.hpp"
@@ -223,7 +225,7 @@ namespace editor {
         draw_mesh_component(entity, context);
         draw_material_component(entity, context);
         // draw_lod_component(entity, context);
-        // draw_lighting_components(entity);
+        draw_lighting_components(entity);
         // draw_box_collider_component(entity, context);
         draw_audio_source_component(entity, context);
         draw_rigid_body_component(entity, context);
@@ -503,6 +505,39 @@ namespace editor {
         });
     }
 
+    void Inspector::draw_lighting_components(Entity entity) const {
+        draw_component_header<DirectionalLightComponent>("Directional Light", entity, [&](auto& light) {
+            draw_property_label("Color");
+            ImGui::ColorEdit3("##DirColor", glm::value_ptr(light.color));
+
+            draw_property_label("Intensity");
+            if (ImGui::DragFloat("##DirIntensity", &light.intensity, 0.05f, 0.0f, 100.0f, "%.2f")) {
+                light.intensity = std::max(light.intensity, 0.0f);
+            }
+
+            draw_property_label("Cast Shadows");
+            ImGui::Checkbox("##DirCastShadows", &light.cast_shadows);
+        });
+
+        draw_component_header<PointLightComponent>("Point Light", entity, [&](auto& light) {
+            draw_property_label("Color");
+            ImGui::ColorEdit3("##PointColor", glm::value_ptr(light.color));
+
+            draw_property_label("Intensity");
+            if (ImGui::DragFloat("##PointIntensity", &light.intensity, 0.1f, 0.0f, 1000.0f, "%.2f")) {
+                light.intensity = std::max(light.intensity, 0.0f);
+            }
+
+            draw_property_label("Radius");
+            if (ImGui::DragFloat("##PointRadius", &light.radius, 0.1f, 0.1f, 500.0f, "%.2f")) {
+                light.radius = std::max(light.radius, 0.1f);
+            }
+
+            draw_property_label("Cast Shadows");
+            ImGui::Checkbox("##PointCastShadows", &light.cast_shadows);
+        });
+    }
+
     void Inspector::draw_audio_source_component(Entity entity, SystemContext& context) const {
         draw_component_header<AudioSourceComponent>("Audio Source", entity, [&](auto& audio) {
             draw_property_label("Audio Asset");
@@ -609,6 +644,18 @@ namespace editor {
             //         ImGui::CloseCurrentPopup();
             //     }
             // }
+            if (!entity.has_component<DirectionalLightComponent>()) {
+                if (ImGui::MenuItem("Directional Light")) {
+                    entity.add_component<DirectionalLightComponent>();
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+            if (!entity.has_component<PointLightComponent>()) {
+                if (ImGui::MenuItem("Point Light")) {
+                    entity.add_component<PointLightComponent>();
+                    ImGui::CloseCurrentPopup();
+                }
+            }
             if (!entity.has_component<AudioSourceComponent>()) {
                 if (ImGui::MenuItem("Audio Source")) {
                     entity.add_component<AudioSourceComponent>();

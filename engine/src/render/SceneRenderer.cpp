@@ -25,6 +25,7 @@
 #include "render/pass/BloomPass.hpp"
 #include "render/pass/HdrResolvePass.hpp"
 #include "render/pass/OpaquePass.hpp"
+#include "render/pass/PointShadowPass.hpp"
 #include "render/pass/PostProcessPass.hpp"
 #include "render/pass/ShadowPass.hpp"
 #include "render/pass/SkyPass.hpp"
@@ -39,6 +40,10 @@ namespace engine {
 
     const Framebuffer* SceneRenderer::shadow_framebuffer() const noexcept {
         return shadow_pass_ ? shadow_pass_->framebuffer() : nullptr;
+    }
+
+    uint32_t SceneRenderer::point_shadow_map_id() const noexcept {
+        return point_shadow_pass_ ? point_shadow_pass_->depth_texture_id() : 0;
     }
 
     void SceneRenderer::init(RenderContext& render_context, ShaderLibrary& shader_library) {
@@ -93,10 +98,15 @@ namespace engine {
 
         // Build ordered render pipeline
         passes_.clear();
+
         auto shadow_pass = std::make_unique<ShadowPass>();
         shadow_pass_ = shadow_pass.get();
 
+        auto point_shadow_pass = std::make_unique<PointShadowPass>();
+        point_shadow_pass_ = point_shadow_pass.get();
+
         passes_.push_back(std::move(shadow_pass));
+        passes_.push_back(std::move(point_shadow_pass));
         passes_.push_back(std::make_unique<OpaquePass>());
         passes_.push_back(std::make_unique<SkyPass>());
         passes_.push_back(std::make_unique<TransparentPass>());
@@ -121,6 +131,7 @@ namespace engine {
         }
         passes_.clear();
         shadow_pass_ = nullptr;
+        point_shadow_pass_ = nullptr;
 
         shadow_queue_.clear();
         opaque_queue_.clear();
@@ -156,6 +167,7 @@ namespace engine {
     void SceneRenderer::set_settings(const SceneRenderSettings& settings) {
         settings_ = settings;
         settings_.shadows.resolution = std::max(settings_.shadows.resolution, 256u);
+        settings_.point_shadows.resolution = std::max(settings_.point_shadows.resolution, 128u);
 
         for (auto& pass : passes_) {
             pass->on_settings_changed(settings_);
@@ -224,6 +236,7 @@ namespace engine {
         opaque_queue_.clear();
         transparent_queue_.clear();
         transient_materials_.clear();
+        point_light_cast_shadows_.fill(false);
 
         camera_view_ = camera_data.view;
         camera_projection_ = camera_data.projection;
@@ -264,10 +277,12 @@ namespace engine {
         if (light_data_.point_light_count >= MAX_POINT_LIGHTS) {
             return;
         }
-        light_data_.point_lights[light_data_.point_light_count++] = PointLightGPU{
+        const uint32_t idx = light_data_.point_light_count++;
+        light_data_.point_lights[idx] = PointLightGPU{
             .position_radius = glm::vec4(light.position, light.radius),
             .color_intensity = glm::vec4(light.color, light.intensity)
         };
+        point_light_cast_shadows_[idx] = light.cast_shadows;
     }
 
     void SceneRenderer::set_sky(const SkySettings& sky) {
@@ -306,6 +321,7 @@ namespace engine {
             .camera_position          = camera_position_,
             .light_data               = light_data_,
             .directional_cast_shadows = directional_cast_shadows_,
+            .point_light_cast_shadows = point_light_cast_shadows_,
             .active_sky               = active_sky_,
             .transforms               = transforms_,
             .shadow_queue             = shadow_queue_,
@@ -361,7 +377,7 @@ namespace engine {
                                      ? &materials[submesh.material_index]
                                      : &default_material);
 
-            if (settings_.shadows.enabled && mat->alpha_mode != AlphaMode::Blend) {
+            if ((settings_.shadows.enabled || settings_.point_shadows.enabled) && mat->alpha_mode != AlphaMode::Blend) {
                 shadow_queue_.push_back(ShadowDrawCommand{
                     .mesh            = object.mesh,
                     .material        = mat,
@@ -548,10 +564,11 @@ namespace engine {
         const auto point_light_view = scene->view<TransformComponent, PointLightComponent>(exclude<DisabledComponent>);
         for (const auto& [entity_handle, transform, point_light] : point_light_view.each()) {
             submit_point_light(PointLight{
-                .position  = transform.position,
-                .color     = point_light.color,
-                .intensity = point_light.intensity,
-                .radius    = point_light.radius
+                .position     = transform.position,
+                .color        = point_light.color,
+                .intensity    = point_light.intensity,
+                .radius       = point_light.radius,
+                .cast_shadows = point_light.cast_shadows
             });
         }
 

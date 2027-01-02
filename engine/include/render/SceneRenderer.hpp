@@ -11,6 +11,7 @@
 #include <memory>
 #include <vector>
 #include <glm/glm.hpp>
+#include <array>
 
 #include "asset/Asset.hpp"
 #include "render/Buffer.hpp"
@@ -24,6 +25,7 @@
 #include "render/pass/RenderPass.hpp"
 
 namespace engine {
+    class PointShadowPass;
     class Camera;
     class Mesh;
     class RenderContext;
@@ -46,6 +48,16 @@ namespace engine {
         glm::vec3 color{1.0f, 1.0f, 1.0f};
         float intensity{1.0f};
         float radius{10.0f};
+        bool cast_shadows{false};
+    };
+
+    struct PointShadowSettings {
+        bool enabled{true};
+        uint32_t resolution{1024};
+        float near_plane{0.1f};
+        float depth_bias{0.015f}; // World-space bias (meters)
+        float normal_bias{1.5f};  // Normal-offset bias in shadow texels
+        float pcf_radius{1.5f};   // PCF filter radius in shadow texels
     };
 
     struct ShadowSettings {
@@ -106,6 +118,7 @@ namespace engine {
         bool frustum_culling{true};
         bool wireframe{false};
         ShadowSettings shadows{};
+        PointShadowSettings point_shadows{};
         PostProcessSettings post_process{};
         SkySettings sky{};
         FogSettings fog{};
@@ -116,6 +129,7 @@ namespace engine {
         uint32_t submitted_submeshes{0};
         uint32_t culled_submeshes{0};
         uint32_t shadow_draws{0};
+        uint32_t point_shadow_draws{0};
         uint32_t opaque_draws{0};
         uint32_t transparent_draws{0};
         uint32_t draw_calls{0};
@@ -177,6 +191,7 @@ namespace engine {
         [[nodiscard]] const Texture2D& white_texture() const noexcept { return *white_texture_; }
         [[nodiscard]] const Texture2D& flat_normal_texture() const noexcept { return *flat_normal_texture_; }
         [[nodiscard]] const Framebuffer* shadow_framebuffer() const noexcept;
+        [[nodiscard]] uint32_t point_shadow_map_id() const noexcept;
         [[nodiscard]] const Framebuffer* hdr_framebuffer() const noexcept { return hdr_fbo_.get(); }
         [[nodiscard]] ShaderLibrary* shader_library() const noexcept { return shader_library_; }
 
@@ -193,6 +208,8 @@ namespace engine {
 
         std::vector<std::unique_ptr<RenderPass> > passes_;
         ShadowPass* shadow_pass_{nullptr};
+        PointShadowPass* point_shadow_pass_{nullptr};
+        std::array<bool, MAX_POINT_LIGHTS> point_light_cast_shadows_{};
 
         std::unique_ptr<Buffer> camera_ubo_;
         std::unique_ptr<Buffer> frame_ubo_;
