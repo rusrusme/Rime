@@ -34,7 +34,7 @@ namespace editor {
 
     class ViewportGrid {
     public:
-        static constexpr uint32_t kGridUboBinding = 4;
+        static constexpr uint32_t kGridUboBinding = 6;
 
         void init(SystemContext& context);
         void render(SystemContext& context,

@@ -117,20 +117,14 @@ namespace editor {
             context.scenes.create();
         }
 
-        msaa_fb_ = std::make_unique<Framebuffer>(FramebufferSpec{
-            .width       = 1280,
-            .height      = 720,
-            .samples     = 4,
-            .attachments = {TextureFormat::RGBA8, TextureFormat::Depth24Stencil8}
-        });
-        resolve_fb_ = std::make_unique<Framebuffer>(FramebufferSpec{
+        viewport_fb_ = std::make_unique<Framebuffer>(FramebufferSpec{
             .width       = 1280,
             .height      = 720,
             .samples     = 1,
-            .attachments = {TextureFormat::RGBA8}
+            .attachments = {TextureFormat::RGBA8, TextureFormat::Depth24Stencil8}
         });
 
-        context.get<SceneViewport>().framebuffer = resolve_fb_.get();
+        context.get<SceneViewport>().framebuffer = viewport_fb_.get();
 
         auto& cam = context.get<Camera>();
         cam.set_viewport_size(1280, 720);
@@ -180,8 +174,7 @@ namespace editor {
 
     void CoreLayer::on_detach(SystemContext& context) {
         context.get<SceneViewport>().framebuffer = nullptr;
-        resolve_fb_.reset();
-        msaa_fb_.reset();
+        viewport_fb_.reset();
 
         context.get<EditorSettings>().save_all();
         config::save();
@@ -233,9 +226,8 @@ namespace editor {
         const auto height = static_cast<uint32_t>(viewport.size.y);
 
         if (width > 0 && height > 0 &&
-            (width != msaa_fb_->width() || height != msaa_fb_->height())) {
-            msaa_fb_->resize(width, height);
-            resolve_fb_->resize(width, height);
+            (width != viewport_fb_->width() || height != viewport_fb_->height())) {
+            viewport_fb_->resize(width, height);
             cam.set_viewport_size(width, height);
         }
 
@@ -248,14 +240,12 @@ namespace editor {
             dt,
             // TODO: If camera exists in ECS use it otherwise the editor camera: &cam
             /* active_cam, */ &cam,
-            msaa_fb_.get()
+            viewport_fb_.get()
         );
 
         if (is_edit_mode && viewport.show_grid) {
-            grid_.render(context, cam, msaa_fb_.get());
+            grid_.render(context, cam, viewport_fb_.get());
         }
-
-        msaa_fb_->blit_to(*resolve_fb_, ClearFlags::Color);
     }
 
     void CoreLayer::on_event(SystemContext& context, Event& event) {

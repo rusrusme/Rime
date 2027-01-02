@@ -1112,6 +1112,14 @@ namespace engine {
         render_context_->set_depth_write(true);
 
         if (target_framebuffer) {
+            if (target_framebuffer->has_depth_attachment()) {
+                Framebuffer& depth_src = (hdr_samples_ > 1 && hdr_msaa_fbo_) ? *hdr_msaa_fbo_ : *hdr_fbo_;
+                if (depth_src.has_depth_attachment() &&
+                    (target_framebuffer->spec().samples == 1 ||
+                        target_framebuffer->spec().samples == depth_src.spec().samples)) {
+                    depth_src.blit_to(*target_framebuffer, ClearFlags::Depth);
+                }
+            }
             Framebuffer::unbind();
         }
     }

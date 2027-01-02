@@ -72,8 +72,7 @@ namespace editor {
         bool controlling_cam_ = false;
         std::string last_window_title_;
 
-        std::unique_ptr<Framebuffer> msaa_fb_{nullptr};
-        std::unique_ptr<Framebuffer> resolve_fb_{nullptr};
+        std::unique_ptr<Framebuffer> viewport_fb_{nullptr};
 
         ViewportGrid grid_;
     };

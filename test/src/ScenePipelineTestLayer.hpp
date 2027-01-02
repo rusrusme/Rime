@@ -265,7 +265,7 @@ public:
             CORE_ASSERT(s.culled_submeshes == OFFSCREEN_COUNT, "Expected all 12 behind-camera cubes to be frustum-culled");
             CORE_ASSERT(s.opaque_draws == 20, "Expected 20 visible opaque draws");
             CORE_ASSERT(s.transparent_draws == 3, "Expected 3 transparent draws");
-            CORE_ASSERT(s.draw_calls == 23, "Expected 23 total draw calls");
+            CORE_ASSERT(s.draw_calls == s.shadow_draws + 23, "Expected 23 geometry draws plus shadow pass draws");
             // 6 unique opaque materials (floor + 2 interleaved + 3 bulbs) + 3 transparent = 9 binds
             CORE_ASSERT(s.material_binds == 9, "Opaque sorting failed to deduplicate interleaved material binds");
             CORE_ASSERT(s.point_light_count == 3, "Expected 3 active point lights");
