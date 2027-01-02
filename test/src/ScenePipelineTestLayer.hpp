@@ -283,6 +283,46 @@ public:
                       s.opaque_draws, s.transparent_draws, s.material_binds, s.mesh_binds);
             last_logged_culled_ = s.culled_submeshes;
         }
+
+        if (verified_ && settings_test_stage_ < 5) {
+            auto cfg = renderer.settings();
+
+            switch (settings_test_stage_) {
+                case 0: // 1. Shadow resolution resize + shadows off
+                    cfg.shadows.resolution = 1024;
+                    cfg.shadows.enabled = false;
+                    renderer.set_settings(cfg);
+                    CORE_ASSERT(renderer.shadow_framebuffer()->width() == 1024, "ShadowPass failed to resize FBO");
+                    break;
+
+                case 1: // Verify previous frame ran with 0 shadow draws, then disable bloom & drop to 1x MSAA
+                    CORE_ASSERT(s.shadow_draws == 0, "Expected 0 shadow draws with shadows disabled");
+                    cfg.post_process.bloom_enabled = false;
+                    cfg.post_process.msaa_samples = 1;
+                    renderer.set_settings(cfg);
+                    break;
+
+                case 2: // Verify 1x HDR target owns depth, then re-enable bloom & 4x MSAA
+                    CORE_ASSERT(renderer.hdr_framebuffer()->has_depth_attachment(), "1x HDR FBO should own depth");
+                    cfg.post_process.bloom_enabled = true;
+                    cfg.post_process.msaa_samples = 4;
+                    cfg.shadows.enabled = true;
+                    cfg.shadows.resolution = 2048;
+                    renderer.set_settings(cfg);
+                    CORE_ASSERT(renderer.shadow_framebuffer()->width() == 2048, "ShadowPass failed to restore 2048");
+                    break;
+
+                case 3: // Verify 4x MSAA restored (depth moved back to hdr_msaa_fbo_)
+                    CORE_ASSERT(!renderer.hdr_framebuffer()->has_depth_attachment(), "4x resolve HDR FBO should not own depth");
+                    CORE_ASSERT(s.shadow_draws > 0, "Expected shadow draws after re-enabling shadows");
+                    CORE_INFO("All on_settings_changed() & fallback assertions passed!");
+                    break;
+
+                default:
+                    break;
+            }
+            ++settings_test_stage_;
+        }
     }
 
     void on_detach(SystemContext& context) override {
@@ -311,4 +351,5 @@ private:
     float time_{0.0f};
     bool verified_{false};
     uint32_t last_logged_culled_{0};
+    uint32_t settings_test_stage_{0};
 };

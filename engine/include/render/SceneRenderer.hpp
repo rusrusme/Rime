@@ -21,6 +21,7 @@
 #include "render/ShaderData.hpp"
 #include "render/TextureCube.hpp"
 #include "render/VertexArray.hpp"
+#include "render/pass/RenderPass.hpp"
 
 namespace engine {
     class Camera;
@@ -29,6 +30,7 @@ namespace engine {
     class Scene;
     class Shader;
     class ShaderLibrary;
+    class ShadowPass;
     class Texture2D;
     struct SystemContext;
 
@@ -174,78 +176,35 @@ namespace engine {
 
         [[nodiscard]] const Texture2D& white_texture() const noexcept { return *white_texture_; }
         [[nodiscard]] const Texture2D& flat_normal_texture() const noexcept { return *flat_normal_texture_; }
-        [[nodiscard]] const Framebuffer* shadow_framebuffer() const noexcept { return shadow_fbo_.get(); }
+        [[nodiscard]] const Framebuffer* shadow_framebuffer() const noexcept;
         [[nodiscard]] const Framebuffer* hdr_framebuffer() const noexcept { return hdr_fbo_.get(); }
         [[nodiscard]] ShaderLibrary* shader_library() const noexcept { return shader_library_; }
 
     private:
-        static constexpr uint32_t BLOOM_MIP_COUNT = 5;
-
-        struct DrawCommand {
-            const Shader* shader{nullptr};
-            const Mesh* mesh{nullptr};
-            const Material* material{nullptr};
-            uint32_t transform_index{0};
-            uint32_t submesh_index{0};
-            float distance_sq{0.0f};
-        };
-
-        struct ShadowDrawCommand {
-            const Mesh* mesh{nullptr};
-            const Material* material{nullptr};
-            uint32_t transform_index{0};
-            uint32_t submesh_index{0};
-            AABB world_bounds{};
-            bool alpha_masked{false};
-        };
-
         // Frame preparation & target lifecycle
         void upload_lights();
         void upload_environment();
-        void compute_shadow_cascades();
         void sort_queues();
         void ensure_hdr_targets(uint32_t width, uint32_t height);
-        void ensure_bloom_targets(uint32_t width, uint32_t height);
-        void begin_hdr_target();
-        void resolve_hdr_target();
         void clear_output_target(Framebuffer* target_framebuffer, uint32_t default_fb_width, uint32_t default_fb_height);
-
-        // Render passes
-        void render_shadow_pass();
-        void render_opaque_pass();
-        void render_sky_pass();
-        void render_transparent_pass();
-        void render_bloom_pass();
-        void render_post_process_pass(Framebuffer* target_framebuffer, uint32_t default_fb_width, uint32_t default_fb_height);
-
-        // Low-level draw helpers
-        void draw_queue(const std::vector<DrawCommand>& queue);
-        void bind_material(const Material& material, const Shader* active_shader = nullptr);
-        void bind_mesh(const Mesh& mesh);
 
         RenderContext* render_context_{nullptr};
         ShaderLibrary* shader_library_{nullptr};
+
+        std::vector<std::unique_ptr<RenderPass> > passes_;
+        ShadowPass* shadow_pass_{nullptr};
 
         std::unique_ptr<Buffer> camera_ubo_;
         std::unique_ptr<Buffer> frame_ubo_;
         std::unique_ptr<Buffer> material_ubo_;
         std::unique_ptr<Buffer> light_ubo_;
-        std::unique_ptr<Buffer> shadow_ubo_;
         std::unique_ptr<Buffer> environment_ubo_;
-        std::unique_ptr<Framebuffer> shadow_fbo_;
         std::unique_ptr<Framebuffer> hdr_msaa_fbo_;
         std::unique_ptr<Framebuffer> hdr_fbo_;
-        std::vector<Framebuffer> bloom_mips_;
         std::unique_ptr<VertexArray> mesh_vao_;
         std::unique_ptr<VertexArray> fullscreen_vao_;
         std::shared_ptr<Shader> mesh_shader_;
-        std::shared_ptr<Shader> shadow_opaque_shader_;
-        std::shared_ptr<Shader> shadow_masked_shader_;
-        std::shared_ptr<Shader> sky_shader_;
         std::shared_ptr<Shader> equirect_to_cubemap_shader_;
-        std::shared_ptr<Shader> bloom_downsample_shader_;
-        std::shared_ptr<Shader> bloom_upsample_shader_;
-        std::shared_ptr<Shader> tonemap_shader_;
 
         std::unique_ptr<Texture2D> white_texture_;
         std::unique_ptr<Texture2D> flat_normal_texture_;
@@ -272,7 +231,6 @@ namespace engine {
         glm::vec3 camera_position_{0.0f};
 
         LightUniformData light_data_{};
-        ShadowUniformData shadow_data_{};
         EnvironmentUniformData env_data_{};
         bool directional_cast_shadows_{true};
 
@@ -282,9 +240,6 @@ namespace engine {
         std::vector<DrawCommand> transparent_queue_;
         std::deque<Material> transient_materials_;
 
-        const Shader* last_bound_shader_{nullptr};
-        const Material* last_bound_material_{nullptr};
-        const Mesh* last_bound_mesh_{nullptr};
         float total_time_{0.0f};
     };
 }
